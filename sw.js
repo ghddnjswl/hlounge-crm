@@ -1,4 +1,14 @@
-// 홈 화면 앱용 서비스워커 (알림은 다음 단계에서 추가)
+// 홈 화면 앱 + 휴대폰 알림
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',()=>{});
+self.addEventListener('push',e=>{
+  let d={title:'고객관리',body:'',url:'./'};
+  try{d={...d,...e.data.json()}}catch(_){try{d.body=e.data.text()}catch(__){}}
+  e.waitUntil(self.registration.showNotification(d.title,{body:d.body,icon:'icon-192.png',badge:'icon-192.png',data:{url:d.url},tag:'crm-'+Date.now()}));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const url=new URL(e.notification.data?.url||'./',self.registration.scope).href;
+  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(ws=>{for(const w of ws){if(w.url.startsWith(self.registration.scope))return w.focus()}return clients.openWindow(url)}));
+});

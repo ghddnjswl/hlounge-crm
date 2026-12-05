@@ -1,0 +1,135 @@
+// 방문예약을 네이버 공유 캘린더("우리끼리 스케줄")에 자동으로 넣고, 바뀌면 고치고, 취소되면 지우는 기능
+// Supabase → Edge Functions → 함수 이름: naver-cal
+// 필요한 비밀값(Secrets): NAVER_ID, NAVER_APP_PW, (선택) NAVER_CAL_NAME
+import { createClient } from "npm:@supabase/supabase-js@2.119.2";
+
+const BASE = "https://caldav.calendar.naver.com";
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+
+const ID = Deno.env.get("NAVER_ID") ?? "";
+const PW = Deno.env.get("NAVER_APP_PW") ?? "";
+const CAL_NAME = Deno.env.get("NAVER_CAL_NAME") ?? "우리끼리";
+const AUTH = "Basic " + btoa(unescape(encodeURIComponent(ID + ":" + PW)));
+
+const abs = (href: string) => (href.startsWith("http") ? href : BASE + href);
+const dec = (s: string) =>
+  s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").trim();
+const tag = (xml: string, name: string) => {
+  const m = new RegExp("<(?:[\\w-]+:)?" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w-]+:)?" + name + ">", "i").exec(xml);
+  return m ? m[1] : "";
+};
+const hrefIn = (xml: string) => dec(tag(xml, "href"));
+
+async function dav(method: string, url: string, body?: string, depth = "0", ctype = "application/xml; charset=utf-8") {
+  const r = await fetch(url, {
+    method,
+    headers: { Authorization: AUTH, "Content-Type": ctype, Depth: depth },
+    body,
+    redirect: "follow",
+  });
+  return { status: r.status, text: await r.text(), r };
+}
+
+async function calendars() {
+  const p1 = `<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:current-user-principal/></d:prop></d:propfind>`;
+  let res = await dav("PROPFIND", BASE + "/", p1);
+  if (res.status === 401) throw new Error("네이버 아이디나 앱 비밀번호가 맞지 않아요");
+  let principal = hrefIn(tag(res.text, "current-user-principal"));
+  if (!principal) {
+    res = await dav("PROPFIND", BASE + "/.well-known/caldav", p1);
+    principal = hrefIn(tag(res.text, "current-user-principal"));
+  }
+  if (!principal) throw new Error("네이버 캘린더 계정을 찾지 못했어요 (" + res.status + ")");
+  const p2 = `<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-home-set/></d:prop></d:propfind>`;
+  const r2 = await dav("PROPFIND", abs(principal), p2);
+  const home = hrefIn(tag(r2.text, "calendar-home-set"));
+  if (!home) throw new Error("네이버 캘린더 목록 위치를 찾지 못했어요 (" + r2.status + ")");
+  const p3 = `<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:displayname/><d:resourcetype/></d:prop></d:propfind>`;
+  const r3 = await dav("PROPFIND", abs(home), p3, "1");
+  const out: { name: string; href: string }[] = [];
+  for (const m of r3.text.matchAll(/<(?:[\w-]+:)?response[\s>][\s\S]*?<\/(?:[\w-]+:)?response>/gi)) {
+    const block = m[0];
+    if (!/calendar\s*\/?>/i.test(tag(block, "resourcetype")) && !/<(?:[\w-]+:)?calendar\b/i.test(block)) continue;
+    out.push({ name: dec(tag(block, "displayname")), href: hrefIn(block) });
+  }
+  return out;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const esc = (s: string) => String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+function utc(d: Date) {
+  return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + "T" + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + "00Z";
+}
+function ics(c: Record<string, string>, owner: string) {
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//hlounge-crm//KO", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+    "UID:" + c.id + "@hlounge-crm", "DTSTAMP:" + utc(new Date())];
+  const [y, m, d] = c.visit_date.split("-").map(Number);
+  if (c.visit_time) {
+    const [hh, mm] = c.visit_time.split(":").map(Number);
+    const start = new Date(Date.UTC(y, m - 1, d, hh - 9, mm)); // 한국시간 → UTC
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    L.push("DTSTART:" + utc(start), "DTEND:" + utc(end));
+    L.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + esc(c.name + " 님 방문 30분 전"), "TRIGGER:-PT30M", "END:VALARM");
+  } else {
+    const n = new Date(Date.UTC(y, m - 1, d + 1));
+    L.push("DTSTART;VALUE=DATE:" + c.visit_date.replace(/-/g, ""),
+      "DTEND;VALUE=DATE:" + n.getUTCFullYear() + pad(n.getUTCMonth() + 1) + pad(n.getUTCDate()));
+  }
+  const title = "🏠 " + c.name + " 님 방문" + (c.site ? " · " + c.site : "");
+  const desc = [c.phone && "연락처 " + c.phone, c.grade && "분류 " + c.grade, c.heat && "감도 " + c.heat, owner && "담당 " + owner,
+    c.last_memo && "메모 " + c.last_memo].filter(Boolean).join("\n");
+  L.push("SUMMARY:" + esc(title), "DESCRIPTION:" + esc(desc), c.site ? "LOCATION:" + esc(c.site + " 견본주택") : "", "END:VEVENT", "END:VCALENDAR");
+  return L.filter(Boolean).join("\r\n") + "\r\n";
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    if (!ID || !PW) return json({ error: "네이버 아이디/앱 비밀번호가 설정되지 않았어요" }, 500);
+    const url = Deno.env.get("SUPABASE_URL")!;
+    const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SB_SECRET_KEY")!;
+    const admin = createClient(url, svc);
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: u } = await admin.auth.getUser(token);
+    if (!u?.user) return json({ error: "login" }, 401);
+    const { data: me } = await admin.from("profiles").select("approved").eq("id", u.user.id).single();
+    if (!me?.approved) return json({ error: "not approved" }, 403);
+
+    const { action, customer_id } = await req.json();
+    if (action === "list") return json({ calendars: await calendars() });
+
+    const { data: c } = await admin.from("customers").select("*").eq("id", customer_id).single();
+    if (!c) return json({ error: "customer" }, 404);
+
+    if (action === "delete" || c.stage !== "방문예약" || !c.visit_date) {
+      if (c.naver_href) await dav("DELETE", abs(c.naver_href));
+      await admin.from("customers").update({ naver_href: "", naver_status: "" }).eq("id", c.id);
+      return json({ ok: true, removed: !!c.naver_href });
+    }
+
+    let href = c.naver_href;
+    if (!href) {
+      const cals = await calendars();
+      const cal = cals.find((x) => x.name.replace(/\s/g, "").includes(CAL_NAME.replace(/\s/g, "")));
+      if (!cal) return json({ error: "'" + CAL_NAME + "' 캘린더를 찾지 못했어요", calendars: cals.map((x) => x.name) }, 404);
+      href = (cal.href.endsWith("/") ? cal.href : cal.href + "/") + c.id + ".ics";
+    }
+    const { data: o } = await admin.from("profiles").select("name").eq("id", c.owner_id).single();
+    const put = await dav("PUT", abs(href), ics(c, o?.name ?? ""), "0", "text/calendar; charset=utf-8");
+    if (put.status >= 300) {
+      await admin.from("customers").update({ naver_status: "fail" }).eq("id", c.id);
+      return json({ error: "네이버에 저장하지 못했어요 (" + put.status + ")", detail: put.text.slice(0, 300) }, 502);
+    }
+    await admin.from("customers").update({ naver_href: href, naver_status: "ok" }).eq("id", c.id);
+    return json({ ok: true });
+  } catch (e) {
+    return json({ error: String((e as Error)?.message ?? e) }, 500);
+  }
+});

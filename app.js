@@ -2,6 +2,7 @@
 {
 const SB_URL='https://vjaqsytzdlhhgqabhkhw.supabase.co';
 const SB_KEY='sb_publishable_AjNsE9FgkrAS6bpgC9wrfw__WFOwIp-';
+const VAPID='BDVPXEOAxP44dKUTHsgtX22nOYjmCxQUBNiITYwYGGIz8hijDDraiBHpd_Apf3WkqdMVVIXCxzcW_ctSgiUENHU';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 const HI=['코르디아 용산','더파크사이드 서울','상지카일룸 밤섬 석경','더파크사이드 스위트','에테르노 용산','르엘 어퍼하우스','에테르노 압구정','포제스 한강','보스크 남산','라브르27','세레노 삼성','아페르 파크','더 갤러리832','브라이튼 N40','앙사나 레지던스 여의도'];
@@ -33,7 +34,7 @@ const nameOf=id=>(staff[id]?.name)||'팀원';
 
 // DB 행 → 화면용
 function fromRow(r){return{id:r.id,ownerId:r.owner_id,name:r.name,phone:r.phone,grade:r.grade,site:r.site,birth:r.birth,addr:r.addr,stage:r.stage,
-  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at}}
+  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||''}}
 
 function whenText(c){
   if(!c.nextAt)return'';
@@ -79,7 +80,7 @@ async function enter(session){
   owner=p.role==='owner';
   $('authView').hidden=true;$('appView').hidden=false;$('foot').hidden=false;
   $('meName').textContent=(p.name||'')+(owner?' · 대표':'');
-  $('addBtn').hidden=false;$('assignTop').hidden=!owner;$('tabs').hidden=false;
+  $('addBtn').hidden=false;$('assignTop').hidden=!owner;$('tabs').hidden=false;pushState().catch(()=>{});
   if(!started){started=true;await loadAll();
     chan=sb.channel('crm').on('postgres_changes',{event:'*',schema:'public',table:'customers'},()=>soon())
       .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>soon()).subscribe(st=>{if(st==='SUBSCRIBED')$('sync').textContent='저장됨 · 실시간 동기화'})}
@@ -106,7 +107,7 @@ function card(c,dueView,ro){
   const tel=c.phone?'<a class="tel" href="tel:'+esc(c.phone.replace(/[^0-9+]/g,''))+'">'+esc(c.phone)+'</a>':'';
   const acts=ro?'<button type="button" data-a="view">기록 보기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" data-a="edit">열기 / 수정</button>'+(c.stage==='방문예약'&&c.nextAt&&c.nextAt>=today()?'<button type="button" class="cbtn" data-a="copy">📋 일정 복사</button>':'');
   return '<article class="'+cls+'" data-id="'+esc(c.id)+'">'+
-    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(w?'<span class="when">'+(c.stage==='방문예약'?'방문 ':'')+esc(w)+'</span>':'')+'</div>'+
+    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(w?'<span class="when">'+(c.stage==='방문예약'?'방문 ':'')+esc(w)+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버 등록</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 등록 실패</span>':'')+'</div>'+
     '<div class="row">'+tel+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+'<span class="tag">'+esc(c.stage)+'</span>'+(c.grade?'<span class="tag '+(c.grade==='하이엔드'?'hi':'lo')+'">'+esc(c.grade)+'</span>':'')+(c.site?'<span class="tag">'+esc(c.site)+'</span>':'')+(c.addr?'<span class="tag">'+esc(c.addr)+'</span>':'')+'</div>'+
     (c.todo?'<div class="todoB">📌 대표님 요청 · '+esc(c.todo)+'</div>':'')+(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
 }
@@ -138,6 +139,32 @@ function renderTeam(){
 }
 $('pendList').addEventListener('click',async e=>{const b=e.target.closest('[data-ok]');if(!b)return;b.disabled=true;const {error}=await sb.from('profiles').update({approved:true}).eq('id',b.dataset.ok);if(error){b.disabled=false;alertMsg('승인하지 못했어요.')}else loadAll()});
 function alertMsg(t){$('sync').textContent=t}
+let toastT=null;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,6000)}
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)))}
+async function pushState(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)){$('pushBtn').hidden=!isIOS();return}
+  const reg=await navigator.serviceWorker.ready;const s=await reg.pushManager.getSubscription();
+  $('pushBtn').textContent=s&&Notification.permission==='granted'?'🔔 알림 켜짐':'🔔 알림 켜기';
+}
+$('pushBtn').addEventListener('click',async()=>{
+  if(isIOS()&&!standalone()){toast('아이폰은 사파리에서 "홈 화면에 추가"한 아이콘으로 열어야 알림을 켤 수 있어요');return}
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast('이 브라우저는 알림을 지원하지 않아요. 크롬이나 사파리로 열어 주세요');return}
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast('알림이 허용되지 않았어요. 휴대폰 설정에서 이 앱 알림을 켜 주세요');return}
+    const reg=await navigator.serviceWorker.ready;
+    let s=await reg.pushManager.getSubscription();
+    if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+    const j=s.toJSON();
+    const {error}=await sb.from('push_subs').upsert({user_id:uid,endpoint:j.endpoint,sub:j},{onConflict:'endpoint'});
+    if(error)throw error;
+    const r=await sb.functions.invoke('notify',{body:{kind:'test'}});
+    toast(r.error?'알림 등록은 됐는데 시험 알림을 못 보냈어요':'✓ 알림을 켰어요. 시험 알림이 곧 와요');
+    pushState();
+  }catch(e){toast('알림을 켜지 못했어요: '+(e?.message||e))}
+});
 
 // ---------- 고객 창 ----------
 function tickNow(){const d=new Date();$('memoNow').textContent='🕒 '+(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+') '+pad(d.getHours())+':'+pad(d.getMinutes())+' 기록'}
@@ -194,10 +221,15 @@ async function save(e){
     if(memo)notes.push({customer_id:id,kind:afterCall?'call':'memo',body:memo});
     if(notes.length){const {error}=await sb.from('notes').insert(notes);if(error)throw error}
     close('dlg');loadAll();
-    const doc={...prev,...fromRow({...row,id,owner_id:row.owner_id||prev.ownerId,last_memo:row.last_memo,todo:row.todo??prev.todo})};
-    const changed=doc.nextAt&&(doc.nextAt!==prev.nextAt||doc.nextTime!==prev.nextTime);
-    if(assignMode)openAssignCopy({...doc,todo:todoTxt},nameOf(assignTo));
-    else if(changed){lastSaved=doc;openCopy(doc)}
+    const doc={...prev,...fromRow({...row,id,owner_id:row.owner_id||prev.ownerId,last_memo:row.last_memo,todo:row.todo??prev.todo,naver_href:prev.naverHref,naver_status:prev.naverStatus})};
+    const visitChanged=(doc.nextAt||'')!==(prev.nextAt||'')||(doc.nextTime||'')!==(prev.nextTime||'')||(doc.nextAt&&(doc.name!==prev.name||doc.site!==prev.site||doc.phone!==prev.phone));
+    if(assignMode){toast('배정했어요. 알림 보내는 중…');sb.functions.invoke('notify',{body:{kind:'assign',customer_id:id}}).then(({data,error})=>{
+      if(!error&&data?.sent)toast('✓ '+nameOf(assignTo)+'님 휴대폰으로 알림을 보냈어요');
+      else{toast(nameOf(assignTo)+'님이 아직 알림을 안 켜서 카톡으로 알려 주세요');openAssignCopy({...doc,todo:todoTxt},nameOf(assignTo))}})}
+    if(visitChanged&&(doc.nextAt||prev.naverHref)){toast('네이버 캘린더에 저장하는 중…');
+      sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:id}}).then(({data,error})=>{
+        if(!error&&data?.ok){toast(doc.nextAt?'✓ 네이버 "우리끼리 스케줄"에 등록했어요':'✓ 네이버 캘린더에서 지웠어요');loadAll()}
+        else if(doc.nextAt&&!assignMode){toast('네이버 자동 등록이 안 됐어요. 복사해서 넣어 주세요');lastSaved=doc;openCopy(doc);loadAll()}})}
   }catch(err){$('err').textContent='저장하지 못했어요. 다시 눌러 주세요. ('+(err?.message||'')+')'}
   finally{$('save').disabled=false}
 }
@@ -285,7 +317,7 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   $('meView').hidden=t;$('teamView').hidden=!t;$('myStats').hidden=t;$('addBtn').hidden=t;$('hTitle').textContent=t?'팀 고객관리 현황':'분양 고객관리';renderTeam()});
 $('delBtn').addEventListener('click',()=>{$('cfmTxt').textContent=(editing?.name||'')+' 님의 정보와 통화 기록이 모두 지워지고 되돌릴 수 없어요.';show('cfm')});
 $('cfmNo').addEventListener('click',()=>close('cfm'));
-$('cfmYes').addEventListener('click',async()=>{if(editing){await sb.from('customers').delete().eq('id',editing.id)}close('cfm');close('dlg');loadAll()});
+$('cfmYes').addEventListener('click',async()=>{if(editing){if(editing.naverHref){try{await sb.functions.invoke('naver-cal',{body:{action:'delete',customer_id:editing.id}})}catch(_){}}await sb.from('customers').delete().eq('id',editing.id)}close('cfm');close('dlg');loadAll()});
 
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
