@@ -1,0 +1,292 @@
+// 에이치라운지 고객관리 — Supabase 버전
+{
+const SB_URL='https://vjaqsytzdlhhgqabhkhw.supabase.co';
+const SB_KEY='sb_publishable_AjNsE9FgkrAS6bpgC9wrfw__WFOwIp-';
+const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+
+const HI=['코르디아 용산','더파크사이드 서울','상지카일룸 밤섬 석경','더파크사이드 스위트','에테르노 용산','르엘 어퍼하우스','에테르노 압구정','포제스 한강','보스크 남산','라브르27','세레노 삼성','아페르 파크','더 갤러리832','브라이튼 N40','앙사나 레지던스 여의도'];
+const LO=['목동 윤슬 자이','의정부역 펠리스타워 양우내안애','옥정중앙역 디에트르','더샵 퍼스트월드 서울','향남역 그로브 스위첸','힐스테이트 송파더그리드','제일풍경채 포에듀','상동역 롯데캐슬 시그니처','아크메르 동탄','더샵 분당하이스트','회천 대광로제비앙 모아엘가','덕계역 지웰 엘리움','구리 센트레빌 인더포레 단지내상가','왕십리역 어반홈스','파크로쉬 서울원','중화역 라온프라이빗 센트로'];
+const HEAT={A:'아주좋음',B:'좋음',C:'보통',D:'관심없음'};
+const SITES=[...HI.map(n=>({n,g:'하이엔드'})),...LO.map(n=>({n,g:'일반'}))];
+const STAGES=['관심고객','방문예약'];
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const cho=t=>[...t].map(ch=>{const c=ch.charCodeAt(0)-0xAC00;return c>=0&&c<11172?CHO[Math.floor(c/588)]:ch}).join('');
+const norm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
+const gradeOf=n=>(SITES.find(x=>x.n===n)||{}).g||'';
+
+let heat='',grade='',ctype='관심고객',hl=-1,matches=[];
+let hfilter='전체',gfilter='전체',filter='전체';
+let uid=null,meP=null,owner=false,all=[],list=[],staff={},pending=[],teamPick=null;
+let editing=null,assignMode=false,assignTo=null,signup=false,lastSaved=null;
+
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DOW='일월화수목금토';
+const fmtDate=s=>{if(!s)return'';const [y,m,d]=s.split('-').map(Number);return m+'/'+d+'('+DOW[new Date(y,m-1,d).getDay()]+')'};
+function show(id){const d=$(id);try{d.showModal()}catch(e){d.setAttribute('open','')}}
+function close(id){const d=$(id);try{d.close()}catch(e){d.removeAttribute('open')}}
+const nameOf=id=>(staff[id]?.name)||'팀원';
+
+// DB 행 → 화면용
+function fromRow(r){return{id:r.id,ownerId:r.owner_id,name:r.name,phone:r.phone,grade:r.grade,site:r.site,birth:r.birth,addr:r.addr,stage:r.stage,
+  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at}}
+
+function whenText(c){
+  if(!c.nextAt)return'';
+  const t=today(),tm=c.nextTime?' '+c.nextTime:'';
+  if(c.nextAt<t){const days=Math.round((new Date(t+'T00:00')-new Date(c.nextAt+'T00:00'))/864e5);return days+'일 지남 · '+fmtDate(c.nextAt)}
+  if(c.nextAt===t)return'오늘'+tm;
+  if(c.nextAt===addDays(1))return'내일'+tm;
+  return fmtDate(c.nextAt)+tm;
+}
+const isDue=c=>c.nextAt&&c.nextAt<=today();
+const isLate=c=>c.nextAt&&c.nextAt<today();
+const sortKey=c=>(c.nextAt||'9999')+(c.nextTime||'99:99');
+const byKey=(a,b)=>sortKey(a)<sortKey(b)?-1:1;
+
+// ---------- 로그인 ----------
+function authMode(up){signup=up;$('nameRow').hidden=!up;$('aGo').textContent=up?'회원가입':'로그인';$('aToggle').textContent=up?'이미 가입했어요? 로그인':'처음이세요? 회원가입';
+  $('authSub').textContent=up?'이름·이메일·비밀번호로 가입하면, 대표님 승인 후 쓸 수 있어요.':'팀원 전용이에요. 로그인해 주세요.';$('aPw').autocomplete=up?'new-password':'current-password';$('aErr').textContent=''}
+$('aToggle').addEventListener('click',()=>authMode(!signup));
+$('authForm').addEventListener('submit',async e=>{
+  e.preventDefault();const email=$('aEmail').value.trim(),pw=$('aPw').value,name=$('aName').value.trim();
+  if(signup&&!name){$('aErr').textContent='이름을 적어 주세요.';return}
+  if(!email||pw.length<6){$('aErr').textContent='이메일과 6자 이상 비밀번호를 적어 주세요.';return}
+  $('aGo').disabled=true;$('aErr').textContent='';
+  try{
+    if(signup){const {data,error}=await sb.auth.signUp({email,password:pw,options:{data:{name}}});if(error)throw error;
+      if(!data.session){$('aErr').textContent='가입 확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해 주세요.';authMode(false);return}}
+    else{const {error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
+  }catch(err){const m=String(err?.message||'');$('aErr').textContent=/Invalid login/i.test(m)?'이메일이나 비밀번호가 맞지 않아요.':/already registered/i.test(m)?'이미 가입된 이메일이에요. 로그인해 주세요.':/Email not confirmed/i.test(m)?'가입 확인 메일의 링크를 먼저 눌러 주세요.':'잠시 후 다시 해 주세요. ('+m+')'}
+  finally{$('aGo').disabled=false}
+});
+async function logout(){await sb.auth.signOut();location.reload()}
+$('logout').addEventListener('click',logout);$('waitOut').addEventListener('click',logout);
+
+let started=false,chan=null,waitTimer=null;
+async function enter(session){
+  if(!session){$('authView').hidden=false;$('authForm').hidden=false;$('waitCard').hidden=true;$('appView').hidden=true;$('foot').hidden=true;return}
+  uid=session.user.id;
+  const {data:p}=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();
+  meP=p;
+  if(!p||!p.approved){$('authView').hidden=false;$('authForm').hidden=true;$('waitCard').hidden=false;$('appView').hidden=true;
+    clearTimeout(waitTimer);waitTimer=setTimeout(()=>enter(session),15000);return}
+  clearTimeout(waitTimer);
+  owner=p.role==='owner';
+  $('authView').hidden=true;$('appView').hidden=false;$('foot').hidden=false;
+  $('meName').textContent=(p.name||'')+(owner?' · 대표':'');
+  $('addBtn').hidden=false;$('assignTop').hidden=!owner;$('tabs').hidden=false;
+  if(!started){started=true;await loadAll();
+    chan=sb.channel('crm').on('postgres_changes',{event:'*',schema:'public',table:'customers'},()=>soon())
+      .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>soon()).subscribe(st=>{if(st==='SUBSCRIBED')$('sync').textContent='저장됨 · 실시간 동기화'})}
+}
+let soonT=null;const soon=()=>{clearTimeout(soonT);soonT=setTimeout(loadAll,300)};
+async function loadAll(){
+  const [c,p]=await Promise.all([sb.from('customers').select('*').order('created_at'),sb.from('profiles').select('*')]);
+  if(c.error||p.error){$('sync').textContent='불러오지 못했어요. 새로고침해 주세요.';return}
+  staff={};pending=[];for(const r of p.data){if(r.approved)staff[r.id]=r;else pending.push(r)}
+  all=c.data.map(fromRow);list=all.filter(x=>x.ownerId===uid);
+  if(meP&&staff[uid])meP=staff[uid];
+  render();
+}
+sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'||ev==='SIGNED_OUT')setTimeout(()=>enter(session),0)});
+
+// ---------- 화면 ----------
+$('today').textContent=(()=>{const d=new Date();return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+DOW[d.getDay()]+'요일'})();
+$('hchips').innerHTML=['전체','A','B','C','D'].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-h="'+s+'">'+(s==='전체'?'모든 감도':s+' '+HEAT[s])+'</button>').join('');
+$('gchips').innerHTML=['전체','하이엔드','일반'].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-g="'+s+'">'+(s==='전체'?'모든 분류':s)+'</button>').join('');
+$('chips').innerHTML=['전체',...STAGES].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-s="'+s+'">'+s+'</button>').join('');
+
+function card(c,dueView,ro){
+  const w=whenText(c),cls='c'+(isLate(c)?' late':'')+(dueView&&!isLate(c)&&c.nextAt===today()?' now':'');
+  const tel=c.phone?'<a class="tel" href="tel:'+esc(c.phone.replace(/[^0-9+]/g,''))+'">'+esc(c.phone)+'</a>':'';
+  const acts=ro?'<button type="button" data-a="view">기록 보기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" data-a="edit">열기 / 수정</button>'+(c.stage==='방문예약'&&c.nextAt&&c.nextAt>=today()?'<button type="button" class="cbtn" data-a="copy">📋 일정 복사</button>':'');
+  return '<article class="'+cls+'" data-id="'+esc(c.id)+'">'+
+    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(w?'<span class="when">'+(c.stage==='방문예약'?'방문 ':'')+esc(w)+'</span>':'')+'</div>'+
+    '<div class="row">'+tel+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+'<span class="tag">'+esc(c.stage)+'</span>'+(c.grade?'<span class="tag '+(c.grade==='하이엔드'?'hi':'lo')+'">'+esc(c.grade)+'</span>':'')+(c.site?'<span class="tag">'+esc(c.site)+'</span>':'')+(c.addr?'<span class="tag">'+esc(c.addr)+'</span>':'')+'</div>'+
+    (c.todo?'<div class="todoB">📌 대표님 요청 · '+esc(c.todo)+'</div>':'')+(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
+}
+function render(){
+  const todoL=list.filter(c=>c.todo).sort((a,b)=>(a.todoAt||'')<(b.todoAt||'')?-1:1);
+  $('todoWrap').hidden=!todoL.length;$('todoList').innerHTML=todoL.map(c=>card(c,true)).join('');
+  $('sTodo').hidden=!todoL.length;$('sTodo').textContent='요청 '+todoL.length+'건';
+  const due=list.filter(c=>isDue(c)&&!c.todo).sort(byKey);
+  $('due').innerHTML=due.length?due.map(c=>card(c,true)).join(''):'<div class="empty">오늘 방문 예약이 없어요.</div>';
+  const q=$('q').value.trim().toLowerCase();
+  const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!q||[c.name,c.phone,c.memo,c.site,c.addr].join(' ').toLowerCase().includes(q))).sort(byKey);
+  $('all').innerHTML=shown.length?shown.map(c=>card(c,false)).join(''):'<div class="empty">'+(list.length?'조건에 맞는 고객이 없어요.':'아직 고객이 없어요. 위의 "+ 고객 추가"로 시작하세요.')+'</div>';
+  $('sToday').textContent='오늘 방문 '+list.filter(c=>c.nextAt===today()).length+'명';
+  $('sLate').textContent='지난 예약 '+list.filter(isLate).length+'명';
+  $('sAll').textContent='전체 '+list.length+'명';
+  renderTeam();
+}
+function renderTeam(){
+  $('pendSec').hidden=!owner||!pending.length;
+  $('pendList').innerHTML=pending.map(p=>'<div class="c"><div><b>'+esc(p.name||'이름 없음')+'</b><div class="muted">'+esc(String(p.created_at||'').slice(0,10))+' 가입</div></div><button class="pri" type="button" data-ok="'+esc(p.id)+'">승인</button></div>').join('');
+  const weekAgo=new Date(Date.now()-7*864e5).toISOString();
+  const rows=Object.keys(staff).map(id=>{const cs=all.filter(c=>c.ownerId===id);return{id,name:staff[id].name||'이름 없음',n:cs.length,t:cs.filter(c=>c.nextAt===today()).length,l:cs.filter(isLate).length,w:cs.filter(c=>(c.updatedAt||'')>=weekAgo).length,k:cs.filter(c=>c.stage==='방문예약').length,a:cs.filter(c=>c.heat==='A').length,q:cs.filter(c=>c.todo).length}}).sort((a,b)=>b.l-a.l||a.name.localeCompare(b.name));
+  $('teamRows').innerHTML=rows.length?rows.map(r=>'<tr class="pick" data-sid="'+esc(r.id)+'" tabindex="0"><td class="who">'+esc(r.name)+(staff[r.id].role==='owner'?' · 대표':'')+'</td><td class="n" data-l="고객">'+r.n+'</td><td class="n" data-l="오늘 방문">'+r.t+'</td><td data-l="지난 예약" class="n'+(r.l?' bad':'')+'">'+r.l+'</td><td class="n" data-l="최근 7일 활동">'+r.w+'</td><td class="n" data-l="방문예약">'+r.k+'</td><td class="n" data-l="A 고객">'+r.a+'</td><td data-l="요청 대기" class="n'+(r.q?' bad':'')+'">'+r.q+'</td></tr>').join(''):'<tr><td colspan="8" class="muted">아직 팀원이 없어요.</td></tr>';
+  if(teamPick&&staff[teamPick]){
+    $('teamList').hidden=false;$('teamWho').textContent=nameOf(teamPick)+'의 고객';$('assignBtn').hidden=!owner||teamPick===uid;
+    const cs=all.filter(c=>c.ownerId===teamPick).sort(byKey);
+    $('teamCards').innerHTML=cs.length?cs.map(c=>card(c,false,true)).join(''):'<div class="empty">고객이 없어요.</div>';
+  }else $('teamList').hidden=true;
+}
+$('pendList').addEventListener('click',async e=>{const b=e.target.closest('[data-ok]');if(!b)return;b.disabled=true;const {error}=await sb.from('profiles').update({approved:true}).eq('id',b.dataset.ok);if(error){b.disabled=false;alertMsg('승인하지 못했어요.')}else loadAll()});
+function alertMsg(t){$('sync').textContent=t}
+
+// ---------- 고객 창 ----------
+function tickNow(){const d=new Date();$('memoNow').textContent='🕒 '+(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+') '+pad(d.getHours())+':'+pad(d.getMinutes())+' 기록'}
+setInterval(()=>{if($('dlg').open)tickNow()},10000);
+function noteAt(iso){const d=new Date(iso),ds=ymd(d);return (ds===today()?'오늘':(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+')')+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+const KIND={call:'통화',request:'대표 요청',memo:''};
+async function loadNotes(c){
+  $('logWrap').hidden=true;$('logs').innerHTML='';if(!c)return;
+  const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
+  if(!data||!data.length)return;
+  $('logWrap').hidden=false;
+  $('logs').innerHTML=data.map(n=>'<div class="log"><b>'+esc(noteAt(n.created_at)+(KIND[n.kind]?' · '+KIND[n.kind]:'')+(n.author_id&&staff[n.author_id]?' · '+staff[n.author_id].name:''))+'</b>'+esc(n.body)+'</div>').join('');
+}
+function open(c,mode,preTo){
+  const ro=mode==='view',afterCall=mode==='call';assignMode=mode==='assign';assignTo=assignMode?(preTo||null):null;
+  if(assignMode){const ids=Object.keys(staff).filter(id=>id!==uid);
+    $('fWho').innerHTML=ids.length?ids.map(id=>'<button type="button" role="radio" data-sid="'+esc(id)+'" aria-checked="'+(id===assignTo)+'">'+esc(nameOf(id))+'</button>').join(''):'<button type="button" disabled>승인된 팀원이 없어요</button>'}
+  editing=ro?null:(c||null);$('err').textContent='';
+  $('dTitle').textContent=assignMode?'고객 배정':c?(afterCall?c.name+' 님 메모 추가':(ro?c.name+' 님 (보기 전용)':'고객 정보')):'고객 추가';
+  $('todoGrp').hidden=!assignMode;$('fTodo').value=assignMode?'콜 부탁해요':'';
+  setGrade(c?.grade||'');closeList();$('fName').value=c?.name||'';$('fPhone').value=c?.phone||'';$('fSite').value=c?.site||'';$('fBirth').value=fmtBirth(c?.birth);setHeat(c?.heat||'');$('fAddr').value=c?.addr||'';
+  setType(STAGES.includes(c?.stage)?c.stage:'관심고객');
+  $('fDate').value=c?.nextAt||'';setTimeOpt(c?.nextTime||'');
+  $('fMemo').value='';tickNow();$('memoNow').hidden=ro;$('fMemo').closest('label').hidden=ro;
+  $('memoLbl').textContent=assignMode?'참고 메모 (선택)':(c?'통화 메모 추가':'통화 메모');
+  for(const el of $('form').querySelectorAll('input,select,textarea,.seg button'))el.disabled=ro;
+  $('delBtn').hidden=!c||ro;$('save').hidden=ro;
+  $('form').dataset.call=afterCall?'1':'';
+  loadNotes(c);
+  show('dlg');if(!c&&!assignMode)$('fName').focus();
+}
+async function save(e){
+  e.preventDefault();
+  const name=$('fName').value.trim();
+  if(!name){$('err').textContent='성명을 적어 주세요.';$('fName').focus();return}
+  if(ctype==='방문예약'&&!$('fDate').value){$('err').textContent='방문 예약 날짜를 적어 주세요.';$('fDate').focus();return}
+  if(assignMode&&!assignTo){$('err').textContent='담당자를 골라 주세요.';return}
+  if(assignMode&&!$('fTodo').value.trim()){$('err').textContent='요청할 일을 적어 주세요.';$('fTodo').focus();return}
+  const afterCall=!!$('form').dataset.call,memo=$('fMemo').value.trim(),prev=editing||{};
+  const todoTxt=assignMode?$('fTodo').value.trim():'';
+  const clearTodo=afterCall&&memo&&prev.todo;
+  const row={name,phone:fmtPhone($('fPhone').value),grade,site:$('fSite').value.trim(),birth:fmtBirth($('fBirth').value),addr:$('fAddr').value.trim(),heat,
+    stage:ctype,visit_date:ctype==='방문예약'?$('fDate').value:null,visit_time:ctype==='방문예약'?($('fTime').value||''):'',
+    last_memo:memo||prev.memo||'',updated_at:new Date().toISOString()};
+  if(assignMode){row.todo=todoTxt;row.todo_at=new Date().toISOString()}
+  if(clearTodo){row.todo='';row.todo_at=null}
+  $('save').disabled=true;
+  try{
+    let id=prev.id;
+    if(editing){const {error}=await sb.from('customers').update(row).eq('id',id);if(error)throw error}
+    else{row.owner_id=assignMode?assignTo:uid;row.created_by=uid;const {data,error}=await sb.from('customers').insert(row).select('id').single();if(error)throw error;id=data.id}
+    const notes=[];
+    if(assignMode)notes.push({customer_id:id,kind:'request',body:'→ '+nameOf(assignTo)+' · '+todoTxt});
+    if(memo)notes.push({customer_id:id,kind:afterCall?'call':'memo',body:memo});
+    if(notes.length){const {error}=await sb.from('notes').insert(notes);if(error)throw error}
+    close('dlg');loadAll();
+    const doc={...prev,...fromRow({...row,id,owner_id:row.owner_id||prev.ownerId,last_memo:row.last_memo,todo:row.todo??prev.todo})};
+    const changed=doc.nextAt&&(doc.nextAt!==prev.nextAt||doc.nextTime!==prev.nextTime);
+    if(assignMode)openAssignCopy({...doc,todo:todoTxt},nameOf(assignTo));
+    else if(changed){lastSaved=doc;openCopy(doc)}
+  }catch(err){$('err').textContent='저장하지 못했어요. 다시 눌러 주세요. ('+(err?.message||'')+')'}
+  finally{$('save').disabled=false}
+}
+
+// ---------- 복사 ----------
+function copyText(c){
+  let when='';if(c.nextAt){const [y,m,d]=c.nextAt.split('-').map(Number);when=m+'/'+d+'('+DOW[new Date(y,m-1,d).getDay()]+')';
+    if(c.nextTime){const h=+c.nextTime.slice(0,2);when+=' '+(h<12?'오전 ':'오후 ')+((h+11)%12+1)+':'+c.nextTime.slice(3)}}
+  const l1=(c.stage==='방문예약'?'🏠 '+c.name+' 님 방문':'📞 '+c.name+' 님 연락')+(c.site?' · '+c.site:'');
+  const who=c.ownerId?nameOf(c.ownerId):(meP?.name||'');
+  const l3=[c.phone,c.grade,c.heat&&HEAT[c.heat]?c.heat+' '+HEAT[c.heat]:'',who?'담당 '+who:''].filter(Boolean).join(' · ');
+  return [l1,when,l3].filter(Boolean).join('\n');
+}
+function openCopy(c){$('cpH').textContent='방문예약 저장했어요';$('cpP').textContent='아래 내용을 복사해서 네이버 캘린더 새 일정에 붙여넣고, 날짜·시간만 고른 뒤 공유 캘린더에 저장하세요.';$('copyBtn').textContent='📋 네이버 캘린더용 복사';$('copyBtn').style.cssText='';$('copyTxt').value=copyText(c);$('copyOk').textContent='';show('alarm')}
+function openAssignCopy(c,who){$('cpH').textContent=who+'님에게 배정했어요';$('cpP').textContent='아래 문구를 복사해서 카톡으로 보내 주세요.';$('copyBtn').textContent='💬 카톡으로 보낼 문구 복사';$('copyBtn').style.cssText='background:#fee500;color:#191919;border-color:#fee500';
+  $('copyTxt').value=['[고객 배정] '+who+'님',c.name+(c.phone?' '+c.phone:'')+(c.site?' · '+c.site:''),'요청: '+c.todo,'고객관리에서 확인해 주세요 🙏'].join('\n');$('copyOk').textContent='';show('alarm')}
+$('copyBtn').addEventListener('click',async()=>{
+  const t=$('copyTxt').value;
+  try{await navigator.clipboard.writeText(t);$('copyOk').textContent='✓ 복사했어요. 붙여넣기 하세요.'}
+  catch(e){$('copyTxt').focus();$('copyTxt').select();try{document.execCommand('copy');$('copyOk').textContent='✓ 복사했어요. 붙여넣기 하세요.'}catch(_){$('copyOk').textContent='위 글자를 길게 눌러 직접 복사해 주세요.'}}
+});
+$('alarmNo').addEventListener('click',()=>close('alarm'));
+
+// ---------- 입력 도우미 ----------
+function fmtBirth(v){const d=String(v||'').replace(/\D/g,'');return d.length===8?d.slice(2):d.slice(0,6)}
+$('fBirth').addEventListener('input',()=>{const v=$('fBirth').value.replace(/\D/g,'').slice(0,6);if(v!==$('fBirth').value)$('fBirth').value=v});
+function setHeat(h){heat=h;for(const b of $('fHeat').children)b.setAttribute('aria-checked',b.dataset.h===h)}
+$('fHeat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;setHeat(heat===b.dataset.h?'':b.dataset.h)});
+function fmtPhone(v){const d=String(v||'').replace(/\D/g,'').slice(0,11);
+  if(d.startsWith('02')){if(d.length<=2)return d;if(d.length<=5)return d.slice(0,2)+'-'+d.slice(2);if(d.length<=9)return d.slice(0,2)+'-'+d.slice(2,d.length-4)+'-'+d.slice(-4);return d.slice(0,2)+'-'+d.slice(2,6)+'-'+d.slice(6,10)}
+  if(/^1[5-9]/.test(d)&&d.length<=8)return d.length<=4?d:d.slice(0,4)+'-'+d.slice(4);
+  if(d.length<=3)return d;if(d.length<=7)return d.slice(0,3)+'-'+d.slice(3);
+  if(d.length<=10&&!d.startsWith('01'))return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);
+  if(d.length===10&&d.startsWith('01')&&!d.startsWith('010'))return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);
+  return d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7)}
+$('fPhone').addEventListener('input',()=>{const f=fmtPhone($('fPhone').value);if(f!==$('fPhone').value)$('fPhone').value=f});
+const TIMES=[];for(let m=8*60;m<=21*60;m+=30)TIMES.push(pad(Math.floor(m/60))+':'+pad(m%60));
+function setTimeOpt(v){const ts=v&&!TIMES.includes(v)?[...TIMES,v].sort():TIMES;
+  $('fTime').innerHTML='<option value="">시간 미정</option>'+ts.map(t=>{const h=+t.slice(0,2);return '<option value="'+t+'">'+(h<12?'오전 ':'오후 ')+((h+11)%12+1)+':'+t.slice(3)+'</option>'}).join('');$('fTime').value=v||''}
+setTimeOpt('');
+function setType(t){ctype=t;for(const b of $('fType').children)b.setAttribute('aria-checked',b.dataset.t===t);$('visitRow').hidden=t!=='방문예약'}
+$('fType').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;setType(b.dataset.t);if(ctype==='방문예약'&&!$('fDate').value)$('fDate').focus()});
+function setGrade(g){grade=g;for(const b of $('fGrade').children)b.setAttribute('aria-checked',b.dataset.g===g)}
+$('fGrade').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;setGrade(grade===b.dataset.g?'':b.dataset.g);if($('siteList').hidden===false)fillList()});
+function closeList(){$('siteList').hidden=true;$('fSite').setAttribute('aria-expanded','false');hl=-1}
+function fillList(){
+  const q=norm($('fSite').value),qc=cho(q);
+  const pool=SITES.filter(x=>!grade||x.g===grade);
+  matches=(q?pool.filter(x=>{const n=norm(x.n);return n.includes(q)||cho(n).includes(qc)}):pool).slice(0,40);
+  $('siteList').innerHTML=matches.length?matches.map((x,i)=>'<li role="option" id="so'+i+'" data-i="'+i+'" aria-selected="'+(i===hl)+'"><span>'+esc(x.n)+'</span><span class="g '+(x.g==='하이엔드'?'hi':'lo')+'">'+x.g+'</span></li>').join(''):'<li class="muted" style="cursor:default">목록에 없어요. 그대로 저장하면 새 현장으로 기록돼요.</li>';
+  $('siteList').hidden=false;$('fSite').setAttribute('aria-expanded','true');
+}
+function pickSite(i){const x=matches[i];if(!x)return;$('fSite').value=x.n;setGrade(x.g);closeList()}
+$('fSite').addEventListener('focus',()=>{hl=-1;fillList()});
+$('fSite').addEventListener('input',()=>{hl=-1;fillList();const g=gradeOf($('fSite').value.trim());if(g)setGrade(g)});
+$('fSite').addEventListener('keydown',e=>{
+  if($('siteList').hidden)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hl=Math.max(0,Math.min(matches.length-1,hl+(e.key==='ArrowDown'?1:-1)));fillList();$('so'+hl)?.scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'&&hl>=0){e.preventDefault();pickSite(hl)}
+  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeList()}
+});
+$('siteList').addEventListener('mousedown',e=>e.preventDefault());
+$('siteList').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(li)pickSite(+li.dataset.i)});
+$('fSite').addEventListener('blur',()=>setTimeout(closeList,120));
+
+// ---------- 버튼 연결 ----------
+$('hchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hfilter=b.dataset.h;for(const x of $('hchips').children)x.setAttribute('aria-pressed',x===b);render()});
+$('gchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;gfilter=b.dataset.g;for(const x of $('gchips').children)x.setAttribute('aria-pressed',x===b);render()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.s;for(const x of $('chips').children)x.setAttribute('aria-pressed',x===b);render()});
+$('form').addEventListener('submit',save);
+$('assignBtn').addEventListener('click',()=>{if(teamPick)open(null,'assign',teamPick)});
+$('assignTop').addEventListener('click',()=>open(null,'assign'));
+$('fWho').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||!b.dataset.sid)return;assignTo=b.dataset.sid;for(const x of $('fWho').children)x.setAttribute('aria-checked',x===b)});
+$('todoQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('fTodo').value=b.textContent});
+const cardClick=src=>e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=src().find(x=>x.id===b.closest('[data-id]').dataset.id);if(!c)return;if(b.dataset.a==='copy')openCopy(c);else open(c,b.dataset.a)};
+$('todoList').addEventListener('click',cardClick(()=>list));
+$('meView').addEventListener('click',e=>{if(e.target.closest('#todoList'))return;cardClick(()=>list)(e)});
+$('teamCards').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=all.find(x=>x.id===b.closest('[data-id]').dataset.id);if(c)open(c,owner?'edit':'view')});
+$('addBtn').addEventListener('click',()=>open(null));
+$('cancel').addEventListener('click',()=>close('dlg'));
+$('q').addEventListener('input',render);
+const pick=e=>{const r=e.target.closest('tr[data-sid]');if(!r)return;if(e.type==='keydown'&&e.key!=='Enter')return;teamPick=r.dataset.sid;renderTeam();$('teamList').scrollIntoView({behavior:'smooth'})};
+$('teamRows').addEventListener('click',pick);$('teamRows').addEventListener('keydown',pick);
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.v==='team';for(const x of $('tabs').children)x.setAttribute('aria-pressed',x===b);
+  $('meView').hidden=t;$('teamView').hidden=!t;$('myStats').hidden=t;$('addBtn').hidden=t;$('hTitle').textContent=t?'팀 고객관리 현황':'분양 고객관리';renderTeam()});
+$('delBtn').addEventListener('click',()=>{$('cfmTxt').textContent=(editing?.name||'')+' 님의 정보와 통화 기록이 모두 지워지고 되돌릴 수 없어요.';show('cfm')});
+$('cfmNo').addEventListener('click',()=>close('cfm'));
+$('cfmYes').addEventListener('click',async()=>{if(editing){await sb.from('customers').delete().eq('id',editing.id)}close('cfm');close('dlg');loadAll()});
+
+setInterval(render,60000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
