@@ -312,7 +312,7 @@ $('fPhone').addEventListener('input',()=>{const f=fmtPhone($('fPhone').value);if
 const TIMES=[];for(let m=8*60;m<=21*60;m+=30)TIMES.push(pad(Math.floor(m/60))+':'+pad(m%60));
 function fillTimes(sel,v,none){const ts=v&&!TIMES.includes(v)?[...TIMES,v].sort():TIMES;
   sel.innerHTML='<option value="">'+(none||'시간 미정')+'</option>'+ts.map(t=>{const h=+t.slice(0,2);return '<option value="'+t+'">'+(h<12?'오전 ':'오후 ')+((h+11)%12+1)+':'+t.slice(3)+'</option>'}).join('');sel.value=v||''}
-$('callQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const n=+b.dataset.d;$('fCallDate').value=n<0?'':addDays(n);if(n<0)$('fCallTime').value=''});
+$('callQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=addDays(+b.dataset.d);if($('fCallDate').value===d){$('fCallDate').value='';$('fCallTime').value=''}else $('fCallDate').value=d});
 function setTimeOpt(v){const ts=v&&!TIMES.includes(v)?[...TIMES,v].sort():TIMES;
   $('fTime').innerHTML='<option value="">시간 미정</option>'+ts.map(t=>{const h=+t.slice(0,2);return '<option value="'+t+'">'+(h<12?'오전 ':'오후 ')+((h+11)%12+1)+':'+t.slice(3)+'</option>'}).join('');$('fTime').value=v||''}
 setTimeOpt('');
