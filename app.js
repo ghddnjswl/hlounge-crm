@@ -162,8 +162,9 @@ $('pushBtn').addEventListener('click',async()=>{
     step(true,'알림 권한 허용');
     const reg=await Promise.race([navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready),new Promise((_,r)=>setTimeout(()=>r(new Error('서비스워커 응답 없음')),10000))]);
     step(true,'서비스워커 준비');
-    let sub=await reg.pushManager.getSubscription();
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+    const old=await reg.pushManager.getSubscription();
+    if(old){const oe=old.endpoint;try{await old.unsubscribe()}catch(_){}await sb.from('push_subs').delete().eq('endpoint',oe);step(true,'예전 등록 정리')}
+    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
     const j=sub.toJSON();step(true,'기기 등록 ('+(new URL(j.endpoint).host)+')');
     const {error}=await sb.from('push_subs').upsert({user_id:uid,endpoint:j.endpoint,sub:j},{onConflict:'endpoint'});
     if(error){step(false,'서버 저장 실패: '+error.message);return}
