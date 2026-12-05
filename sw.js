@@ -5,7 +5,7 @@ self.addEventListener('fetch',()=>{});
 self.addEventListener('push',e=>{
   let d={title:'고객관리',body:'',url:'./'};
   try{d={...d,...e.data.json()}}catch(_){try{d.body=e.data.text()}catch(__){}}
-  e.waitUntil(self.registration.showNotification(d.title,{body:d.body,icon:'icon-192.png',badge:'icon-192.png',data:{url:d.url},tag:'crm-'+Date.now()}));
+  e.waitUntil(self.registration.showNotification(d.title,{body:d.body,icon:'icon-192.png',badge:'icon-192.png',data:{url:d.url},tag:'crm-'+Date.now(),vibrate:[300,120,300],renotify:true,requireInteraction:true,silent:false}));
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
