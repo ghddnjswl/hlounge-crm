@@ -34,7 +34,7 @@ const nameOf=id=>(staff[id]?.name)||'팀원';
 
 // DB 행 → 화면용
 function fromRow(r){return{id:r.id,ownerId:r.owner_id,name:r.name,phone:r.phone,grade:r.grade,site:r.site,birth:r.birth,addr:r.addr,stage:r.stage,
-  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||''}}
+  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||'',callDate:r.call_date||'',callTime:r.call_time||''}}
 
 function whenText(c){
   if(!c.nextAt)return'';
@@ -44,9 +44,11 @@ function whenText(c){
   if(c.nextAt===addDays(1))return'내일'+tm;
   return fmtDate(c.nextAt)+tm;
 }
-const isDue=c=>c.nextAt&&c.nextAt<=today();
-const isLate=c=>c.nextAt&&c.nextAt<today();
-const sortKey=c=>(c.nextAt||'9999')+(c.nextTime||'99:99');
+const isCallDue=c=>c.callDate&&c.callDate<=today();
+const isDue=c=>(c.nextAt&&c.nextAt<=today())||isCallDue(c);
+const isLate=c=>(c.nextAt&&c.nextAt<today())||(c.callDate&&c.callDate<today());
+const sortKey=c=>{const a=(c.nextAt||'9999')+(c.nextTime||'99:99'),b=(c.callDate||'9999')+(c.callTime||'99:99');return a<b?a:b};
+function callText(c){if(!c.callDate)return'';const t=today(),tm=c.callTime?' '+c.callTime:'';if(c.callDate<t)return'📞 콜 '+Math.round((new Date(t+'T00:00')-new Date(c.callDate+'T00:00'))/864e5)+'일 지남';if(c.callDate===t)return'📞 콜 오늘'+tm;if(c.callDate===addDays(1))return'📞 콜 내일'+tm;return'📞 콜 '+fmtDate(c.callDate)+tm}
 const byKey=(a,b)=>sortKey(a)<sortKey(b)?-1:1;
 
 // ---------- 로그인 ----------
@@ -108,7 +110,7 @@ function card(c,dueView,ro,showOwner){
   const needAssign=owner&&!ro&&/배정해 주세요/.test(c.todo||'');
   const acts=needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" data-a="edit">열기 / 수정</button>':ro?'<button type="button" data-a="view">기록 보기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" data-a="edit">열기 / 수정</button>'+(c.stage==='방문예약'&&c.nextAt&&c.nextAt>=today()?'<button type="button" class="cbtn" data-a="copy">📋 일정 복사</button>':'');
   return '<article class="'+cls+'" data-id="'+esc(c.id)+'">'+
-    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(w?'<span class="when">'+(c.stage==='방문예약'?'방문 ':'')+esc(w)+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버 등록</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 등록 실패</span>':'')+'</div>'+
+    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(w?'<span class="when">'+(c.stage==='방문예약'?'방문 ':'')+esc(w)+'</span>':'')+(c.callDate?'<span class="callB">'+esc(callText(c))+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버 등록</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 등록 실패</span>':'')+'</div>'+
     '<div class="row">'+(showOwner?'<span class="tag own">담당 '+esc(nameOf(c.ownerId))+'</span>':'')+tel+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+'<span class="tag">'+esc(c.stage)+'</span>'+(c.grade?'<span class="tag '+(c.grade==='하이엔드'?'hi':'lo')+'">'+esc(c.grade)+'</span>':'')+(c.site?'<span class="tag">'+esc(c.site)+'</span>':'')+(c.addr?'<span class="tag">'+esc(c.addr)+'</span>':'')+'</div>'+
     (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📌 대표님 요청 · '+esc(c.todo))+'</div>':'')+(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
 }
@@ -117,11 +119,12 @@ function render(){
   $('todoWrap').hidden=!todoL.length;$('todoWrap').querySelector('h2').textContent=owner?'📥 배정할 고객 · 요청':'📌 대표님 요청';$('todoList').innerHTML=todoL.map(c=>card(c,true)).join('');
   $('sTodo').hidden=!todoL.length;$('sTodo').textContent='요청 '+todoL.length+'건';
   const due=list.filter(c=>isDue(c)&&!c.todo).sort(byKey);
-  $('due').innerHTML=due.length?due.map(c=>card(c,true)).join(''):'<div class="empty">오늘 방문 예약이 없어요.</div>';
+  $('due').innerHTML=due.length?due.map(c=>card(c,true)).join(''):'<div class="empty">오늘 방문 예약이나 콜할 고객이 없어요.</div>';
   const q=$('q').value.trim().toLowerCase();
   const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(!q||[c.name,c.phone,c.memo,c.site,c.addr].join(' ').toLowerCase().includes(q))).sort(byKey);
   $('all').innerHTML=shown.length?shown.map(c=>card(c,false)).join(''):'<div class="empty">'+(list.length?'조건에 맞는 고객이 없어요.':'아직 고객이 없어요. 위의 "+ 고객 추가"로 시작하세요.')+'</div>';
   $('sToday').textContent='오늘 방문 '+list.filter(c=>c.nextAt===today()).length+'명';
+  $('sCall').textContent='오늘 콜 '+list.filter(isCallDue).length+'명';
   $('sLate').textContent='지난 예약 '+list.filter(isLate).length+'명';
   $('sAll').textContent='전체 '+list.length+'명';
   const sc={};for(const c of list){const k=c.site||'(현장 미입력)';sc[k]=(sc[k]||0)+1}
@@ -219,9 +222,10 @@ function open(c,mode,preTo){
   setGrade(c?.grade||'');closeList();$('fName').value=c?.name||'';$('fPhone').value=c?.phone||'';syncCall();$('fSite').value=c?.site||'';$('fBirth').value=fmtBirth(c?.birth);setHeat(c?.heat||'');$('fAddr').value=c?.addr||'';
   setType(STAGES.includes(c?.stage)?c.stage:'관심고객');
   $('fDate').value=c?.nextAt||'';setTimeOpt(c?.nextTime||'');
+  $('fCallDate').value=afterCall?'':(c?.callDate||'');fillTimes($('fCallTime'),afterCall?'':(c?.callTime||''),'시간 미정 (오전 9시 알림)');
   $('fMemo').value='';tickNow();$('memoNow').hidden=ro;$('fMemo').closest('label').hidden=ro;
   $('memoLbl').textContent=assignMode?'참고 메모 (선택)':(c?'통화 메모 추가':'통화 메모');
-  for(const el of $('form').querySelectorAll('input,select,textarea,.seg button'))el.disabled=ro;
+  for(const el of $('form').querySelectorAll('input,select,textarea,.seg button,.quick2 button'))el.disabled=ro;
   $('delBtn').hidden=!c||ro;$('save').hidden=ro;
   $('form').dataset.call=afterCall?'1':'';
   loadNotes(c);
@@ -244,7 +248,9 @@ async function save(e){
   const clearTodo=afterCall&&memo&&prev.todo;
   const row={name,phone:fmtPhone($('fPhone').value),grade,site:$('fSite').value.trim(),birth:fmtBirth($('fBirth').value),addr:$('fAddr').value.trim(),heat,
     stage:ctype,visit_date:ctype==='방문예약'?$('fDate').value:null,visit_time:ctype==='방문예약'?($('fTime').value||''):'',
-    last_memo:memo||prev.memo||'',updated_at:new Date().toISOString()};
+    last_memo:memo||prev.memo||'',updated_at:new Date().toISOString(),
+    call_date:$('fCallDate').value||null,call_time:$('fCallDate').value?($('fCallTime').value||''):''};
+  if((row.call_date||'')!==(prev.callDate||'')||row.call_time!==(prev.callTime||''))row.call_notified_at=null;
   if(assignMode){row.todo=todoTxt;row.todo_at=new Date().toISOString()}
   if(clearTodo){row.todo='';row.todo_at=null}
   $('save').disabled=true;
@@ -304,6 +310,9 @@ function fmtPhone(v){const d=String(v||'').replace(/\D/g,'').slice(0,11);
 function syncCall(){const d=$('fPhone').value.replace(/\D/g,'');$('callBtn').hidden=d.length<9;$('callBtn').href='tel:'+d}
 $('fPhone').addEventListener('input',()=>{const f=fmtPhone($('fPhone').value);if(f!==$('fPhone').value)$('fPhone').value=f;syncCall()});
 const TIMES=[];for(let m=8*60;m<=21*60;m+=30)TIMES.push(pad(Math.floor(m/60))+':'+pad(m%60));
+function fillTimes(sel,v,none){const ts=v&&!TIMES.includes(v)?[...TIMES,v].sort():TIMES;
+  sel.innerHTML='<option value="">'+(none||'시간 미정')+'</option>'+ts.map(t=>{const h=+t.slice(0,2);return '<option value="'+t+'">'+(h<12?'오전 ':'오후 ')+((h+11)%12+1)+':'+t.slice(3)+'</option>'}).join('');sel.value=v||''}
+$('callQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const n=+b.dataset.d;$('fCallDate').value=n<0?'':addDays(n);if(n<0)$('fCallTime').value=''});
 function setTimeOpt(v){const ts=v&&!TIMES.includes(v)?[...TIMES,v].sort():TIMES;
   $('fTime').innerHTML='<option value="">시간 미정</option>'+ts.map(t=>{const h=+t.slice(0,2);return '<option value="'+t+'">'+(h<12?'오전 ':'오후 ')+((h+11)%12+1)+':'+t.slice(3)+'</option>'}).join('');$('fTime').value=v||''}
 setTimeOpt('');
