@@ -16,7 +16,7 @@ const norm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
 const gradeOf=n=>(SITES.find(x=>x.n===n)||{}).g||'';
 
 let heat='',grade='',ctype='관심고객',hl=-1,matches=[];
-let hfilter='전체',gfilter='전체',filter='전체';
+let hfilter='전체',gfilter='전체',filter='전체',siteF='',sitePick=null,siteScope='all',siteH='전체';
 let uid=null,meP=null,owner=false,all=[],list=[],staff={},pending=[],teamPick=null;
 let editing=null,assignMode=false,assignTo=null,signup=false,lastSaved=null;
 
@@ -102,14 +102,14 @@ $('hchips').innerHTML=['전체','A','B','C','D'].map(s=>'<button type="button" a
 $('gchips').innerHTML=['전체','하이엔드','일반'].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-g="'+s+'">'+(s==='전체'?'모든 분류':s)+'</button>').join('');
 $('chips').innerHTML=['전체',...STAGES].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-s="'+s+'">'+s+'</button>').join('');
 
-function card(c,dueView,ro){
+function card(c,dueView,ro,showOwner){
   const w=whenText(c),cls='c'+(isLate(c)?' late':'')+(dueView&&!isLate(c)&&c.nextAt===today()?' now':'');
   const tel=c.phone?'<a class="tel" href="tel:'+esc(c.phone.replace(/[^0-9+]/g,''))+'">'+esc(c.phone)+'</a>':'';
   const needAssign=owner&&!ro&&/배정해 주세요/.test(c.todo||'');
   const acts=needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" data-a="edit">열기 / 수정</button>':ro?'<button type="button" data-a="view">기록 보기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" data-a="edit">열기 / 수정</button>'+(c.stage==='방문예약'&&c.nextAt&&c.nextAt>=today()?'<button type="button" class="cbtn" data-a="copy">📋 일정 복사</button>':'');
   return '<article class="'+cls+'" data-id="'+esc(c.id)+'">'+
     '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(w?'<span class="when">'+(c.stage==='방문예약'?'방문 ':'')+esc(w)+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버 등록</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 등록 실패</span>':'')+'</div>'+
-    '<div class="row">'+tel+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+'<span class="tag">'+esc(c.stage)+'</span>'+(c.grade?'<span class="tag '+(c.grade==='하이엔드'?'hi':'lo')+'">'+esc(c.grade)+'</span>':'')+(c.site?'<span class="tag">'+esc(c.site)+'</span>':'')+(c.addr?'<span class="tag">'+esc(c.addr)+'</span>':'')+'</div>'+
+    '<div class="row">'+(showOwner?'<span class="tag own">담당 '+esc(nameOf(c.ownerId))+'</span>':'')+tel+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+'<span class="tag">'+esc(c.stage)+'</span>'+(c.grade?'<span class="tag '+(c.grade==='하이엔드'?'hi':'lo')+'">'+esc(c.grade)+'</span>':'')+(c.site?'<span class="tag">'+esc(c.site)+'</span>':'')+(c.addr?'<span class="tag">'+esc(c.addr)+'</span>':'')+'</div>'+
     (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📌 대표님 요청 · '+esc(c.todo))+'</div>':'')+(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
 }
 function render(){
@@ -119,12 +119,27 @@ function render(){
   const due=list.filter(c=>isDue(c)&&!c.todo).sort(byKey);
   $('due').innerHTML=due.length?due.map(c=>card(c,true)).join(''):'<div class="empty">오늘 방문 예약이 없어요.</div>';
   const q=$('q').value.trim().toLowerCase();
-  const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!q||[c.name,c.phone,c.memo,c.site,c.addr].join(' ').toLowerCase().includes(q))).sort(byKey);
+  const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(!q||[c.name,c.phone,c.memo,c.site,c.addr].join(' ').toLowerCase().includes(q))).sort(byKey);
   $('all').innerHTML=shown.length?shown.map(c=>card(c,false)).join(''):'<div class="empty">'+(list.length?'조건에 맞는 고객이 없어요.':'아직 고객이 없어요. 위의 "+ 고객 추가"로 시작하세요.')+'</div>';
   $('sToday').textContent='오늘 방문 '+list.filter(c=>c.nextAt===today()).length+'명';
   $('sLate').textContent='지난 예약 '+list.filter(isLate).length+'명';
   $('sAll').textContent='전체 '+list.length+'명';
-  renderTeam();
+  const sc={};for(const c of list){const k=c.site||'(현장 미입력)';sc[k]=(sc[k]||0)+1}
+  const opts=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]||a.localeCompare(b));
+  $('siteF').innerHTML='<option value="">모든 현장 ('+list.length+')</option>'+opts.map(k=>'<option value="'+esc(k)+'"'+(k===siteF?' selected':'')+'>'+esc(k)+' ('+sc[k]+')</option>').join('');
+  renderTeam();renderSites();
+}
+function renderSites(){
+  const pool=siteScope==='me'?list:all,g={};
+  for(const c of pool){const k=c.site||'(현장 미입력)';(g[k]=g[k]||[]).push(c)}
+  const rows=Object.keys(g).map(k=>{const cs=g[k];return{k,gr:cs.find(c=>c.grade)?.grade||'',n:cs.length,v:cs.filter(c=>c.stage==='방문예약').length,t:cs.filter(c=>c.nextAt===today()).length,l:cs.filter(isLate).length,a:cs.filter(c=>c.heat==='A').length,q:cs.filter(c=>/배정해 주세요/.test(c.todo||'')).length}}).sort((a,b)=>b.n-a.n||a.k.localeCompare(b.k));
+  $('siteRows').innerHTML=rows.length?rows.map(r=>'<tr class="pick" data-site="'+esc(r.k)+'" tabindex="0"><td class="who">'+esc(r.k)+(r.gr?' <span class="tag '+(r.gr==='하이엔드'?'hi':'lo')+'">'+esc(r.gr)+'</span>':'')+'</td><td class="n" data-l="고객">'+r.n+'</td><td class="n" data-l="방문예약">'+r.v+'</td><td class="n" data-l="오늘 방문">'+r.t+'</td><td data-l="지난 예약" class="n'+(r.l?' bad':'')+'">'+r.l+'</td><td class="n" data-l="A 고객">'+r.a+'</td><td data-l="배정 대기" class="n'+(r.q?' bad':'')+'">'+r.q+'</td></tr>').join(''):'<tr><td colspan="7" class="muted">아직 고객이 없어요.</td></tr>';
+  if(sitePick&&g[sitePick]){
+    $('siteSec').hidden=false;$('siteWho').textContent=sitePick+' 고객';
+    $('siteHchips').innerHTML=['전체','A','B','C','D'].map(h=>'<button type="button" data-h="'+h+'" aria-pressed="'+(h===siteH)+'">'+(h==='전체'?'모든 감도':h+' '+HEAT[h])+'</button>').join('');
+    const cs=g[sitePick].filter(c=>siteH==='전체'||c.heat===siteH).sort(byKey);
+    $('siteCards').innerHTML=cs.length?cs.map(c=>card(c,false,!(owner||c.ownerId===uid),true)).join(''):'<div class="empty">조건에 맞는 고객이 없어요.</div>';
+  }else $('siteSec').hidden=true;
 }
 function renderTeam(){
   $('pendSec').hidden=!owner||!pending.length;
@@ -335,8 +350,15 @@ $('cancel').addEventListener('click',()=>close('dlg'));
 $('q').addEventListener('input',render);
 const pick=e=>{const r=e.target.closest('tr[data-sid]');if(!r)return;if(e.type==='keydown'&&e.key!=='Enter')return;teamPick=r.dataset.sid;renderTeam();$('teamList').scrollIntoView({behavior:'smooth'})};
 $('teamRows').addEventListener('click',pick);$('teamRows').addEventListener('keydown',pick);
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.v==='team';for(const x of $('tabs').children)x.setAttribute('aria-pressed',x===b);
-  $('meView').hidden=t;$('teamView').hidden=!t;$('myStats').hidden=t;$('addBtn').hidden=t;$('hTitle').textContent=t?'팀 고객관리 현황':'분양 고객관리';renderTeam()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;for(const x of $('tabs').children)x.setAttribute('aria-pressed',x===b);
+  $('meView').hidden=v!=='me';$('teamView').hidden=v!=='team';$('siteView').hidden=v!=='site';$('myStats').hidden=v!=='me';$('addBtn').hidden=v!=='me';
+  $('hTitle').textContent=v==='team'?'팀 고객관리 현황':v==='site'?'현장별 고객관리':'분양 고객관리';renderTeam();renderSites()});
+$('siteF').addEventListener('change',()=>{siteF=$('siteF').value;render()});
+const pickSiteRow=e=>{const r=e.target.closest('tr[data-site]');if(!r)return;if(e.type==='keydown'&&e.key!=='Enter')return;sitePick=r.dataset.site;siteH='전체';renderSites();$('siteSec').scrollIntoView({behavior:'smooth'})};
+$('siteRows').addEventListener('click',pickSiteRow);$('siteRows').addEventListener('keydown',pickSiteRow);
+$('siteScope').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;siteScope=b.dataset.sc;for(const x of $('siteScope').children)x.setAttribute('aria-pressed',x===b);renderSites()});
+$('siteHchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;siteH=b.dataset.h;renderSites()});
+$('siteCards').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=all.find(x=>x.id===b.closest('[data-id]').dataset.id);if(!c)return;if(b.dataset.a==='copy')openCopy(c);else open(c,(owner||c.ownerId===uid)?b.dataset.a:'view')});
 $('delBtn').addEventListener('click',()=>{$('cfmTxt').textContent=(editing?.name||'')+' 님의 정보와 통화 기록이 모두 지워지고 되돌릴 수 없어요.';show('cfm')});
 $('cfmNo').addEventListener('click',()=>close('cfm'));
 $('cfmYes').addEventListener('click',async()=>{if(editing){if(editing.naverHref){try{await sb.functions.invoke('naver-cal',{body:{action:'delete',customer_id:editing.id}})}catch(_){}}await sb.from('customers').delete().eq('id',editing.id)}close('cfm');close('dlg');loadAll()});
