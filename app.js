@@ -149,22 +149,33 @@ async function pushState(){
   $('pushBtn').textContent=s&&Notification.permission==='granted'?'🔔 알림 켜짐':'🔔 알림 켜기';
 }
 $('pushBtn').addEventListener('click',async()=>{
-  if(isIOS()&&!standalone()){toast('아이폰은 사파리에서 "홈 화면에 추가"한 아이콘으로 열어야 알림을 켤 수 있어요');return}
-  if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast('이 브라우저는 알림을 지원하지 않아요. 크롬이나 사파리로 열어 주세요');return}
+  const out=[];const step=(ok,t)=>{out.push((ok?'✅ ':'❌ ')+t);$('copyTxt').value=out.join('\n')};
+  $('cpH').textContent='알림 켜기 진행 상황';$('cpP').textContent='문제가 생기면 이 화면을 캡처해서 보내 주세요.';$('copyBtn').textContent='📋 내용 복사';$('copyBtn').style.cssText='';$('copyTxt').value='';$('copyOk').textContent='';show('alarm');
   try{
+    const ios=isIOS(),sa=standalone();
+    step(true,'기기: '+(ios?'아이폰':/Android/i.test(navigator.userAgent)?'안드로이드':'컴퓨터')+' / 홈화면 앱: '+(sa?'예':'아니요'));
+    if(ios&&!sa){step(false,'아이폰은 사파리 → 공유 → "홈 화면에 추가" 후, 그 아이콘으로 열어야 해요');return}
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){step(false,'이 브라우저는 알림을 지원하지 않아요 (갤럭시는 크롬으로 열어 주세요)');return}
+    step(true,'브라우저 지원');
     const perm=await Notification.requestPermission();
-    if(perm!=='granted'){toast('알림이 허용되지 않았어요. 휴대폰 설정에서 이 앱 알림을 켜 주세요');return}
-    const reg=await navigator.serviceWorker.ready;
-    let s=await reg.pushManager.getSubscription();
-    if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
-    const j=s.toJSON();
+    if(perm!=='granted'){step(false,'알림 권한: '+perm+' → 휴대폰 설정에서 이 앱(또는 크롬)의 알림을 허용해 주세요');return}
+    step(true,'알림 권한 허용');
+    const reg=await Promise.race([navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready),new Promise((_,r)=>setTimeout(()=>r(new Error('서비스워커 응답 없음')),10000))]);
+    step(true,'서비스워커 준비');
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+    const j=sub.toJSON();step(true,'기기 등록 ('+(new URL(j.endpoint).host)+')');
     const {error}=await sb.from('push_subs').upsert({user_id:uid,endpoint:j.endpoint,sub:j},{onConflict:'endpoint'});
-    if(error)throw error;
+    if(error){step(false,'서버 저장 실패: '+error.message);return}
+    step(true,'서버 저장');
     const r=await sb.functions.invoke('notify',{body:{kind:'test'}});
-    toast(r.error?'알림 등록은 됐는데 시험 알림을 못 보냈어요':'✓ 알림을 켰어요. 시험 알림이 곧 와요');
+    if(r.error){let m=r.error.message;try{m+=' '+JSON.stringify(await r.error.context.json())}catch(_){}step(false,'시험 알림 실패: '+m);return}
+    step(r.data?.sent>0,'시험 알림 발송: '+(r.data?.sent||0)+'/'+(r.data?.devices||0)+'대'+(r.data?.errors?' · '+JSON.stringify(r.data.errors):''));
+    if(r.data?.sent>0)step(true,'곧 휴대폰에 "알림이 켜졌어요"가 떠요');
     pushState();
-  }catch(e){toast('알림을 켜지 못했어요: '+(e?.message||e))}
+  }catch(e){step(false,'오류: '+(e?.message||e))}
 });
+
 
 // ---------- 고객 창 ----------
 function tickNow(){const d=new Date();$('memoNow').textContent='🕒 '+(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+') '+pad(d.getHours())+':'+pad(d.getMinutes())+' 기록'}

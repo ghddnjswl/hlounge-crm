@@ -47,16 +47,19 @@ Deno.serve(async (req) => {
 
     const { data: subs } = await admin.from("push_subs").select("id,sub").eq("user_id", target);
     let sent = 0;
+    const errors: string[] = [];
     for (const s of subs ?? []) {
       try {
         await webpush.sendNotification(s.sub, JSON.stringify(payload), { TTL: 60 * 60 * 24 });
         sent++;
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;
+        console.error("push fail", code, (e as Error)?.message, (e as { body?: string }).body);
+        errors.push(String(code ?? "") + " " + String((e as Error)?.message ?? e).slice(0, 160));
         if (code === 404 || code === 410) await admin.from("push_subs").delete().eq("id", s.id);
       }
     }
-    return json({ sent, devices: subs?.length ?? 0 });
+    return json({ sent, devices: subs?.length ?? 0, errors: errors.length ? errors : undefined });
   } catch (e) {
     return json({ error: String((e as Error)?.message ?? e) }, 500);
   }
