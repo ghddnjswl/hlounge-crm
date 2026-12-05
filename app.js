@@ -201,7 +201,7 @@ function open(c,mode,preTo){
   editing=ro?null:(c||null);$('err').textContent='';
   $('dTitle').textContent=assignMode&&!c?'고객 배정':mode==='assign'&&c?c.name+' 님 담당자 배정':c?(afterCall?c.name+' 님 메모 추가':(ro?c.name+' 님 (보기 전용)':'고객 정보')):'고객 추가';
   $('todoGrp').hidden=!assignMode;$('fTodo').value=assignMode?(c&&c.todo&&!/배정해 주세요/.test(c.todo)?c.todo:'콜 부탁해요'):'';
-  setGrade(c?.grade||'');closeList();$('fName').value=c?.name||'';$('fPhone').value=c?.phone||'';$('fSite').value=c?.site||'';$('fBirth').value=fmtBirth(c?.birth);setHeat(c?.heat||'');$('fAddr').value=c?.addr||'';
+  setGrade(c?.grade||'');closeList();$('fName').value=c?.name||'';$('fPhone').value=c?.phone||'';syncCall();$('fSite').value=c?.site||'';$('fBirth').value=fmtBirth(c?.birth);setHeat(c?.heat||'');$('fAddr').value=c?.addr||'';
   setType(STAGES.includes(c?.stage)?c.stage:'관심고객');
   $('fDate').value=c?.nextAt||'';setTimeOpt(c?.nextTime||'');
   $('fMemo').value='';tickNow();$('memoNow').hidden=ro;$('fMemo').closest('label').hidden=ro;
@@ -286,7 +286,8 @@ function fmtPhone(v){const d=String(v||'').replace(/\D/g,'').slice(0,11);
   if(d.length<=10&&!d.startsWith('01'))return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);
   if(d.length===10&&d.startsWith('01')&&!d.startsWith('010'))return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);
   return d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7)}
-$('fPhone').addEventListener('input',()=>{const f=fmtPhone($('fPhone').value);if(f!==$('fPhone').value)$('fPhone').value=f});
+function syncCall(){const d=$('fPhone').value.replace(/\D/g,'');$('callBtn').hidden=d.length<9;$('callBtn').href='tel:'+d}
+$('fPhone').addEventListener('input',()=>{const f=fmtPhone($('fPhone').value);if(f!==$('fPhone').value)$('fPhone').value=f;syncCall()});
 const TIMES=[];for(let m=8*60;m<=21*60;m+=30)TIMES.push(pad(Math.floor(m/60))+':'+pad(m%60));
 function setTimeOpt(v){const ts=v&&!TIMES.includes(v)?[...TIMES,v].sort():TIMES;
   $('fTime').innerHTML='<option value="">시간 미정</option>'+ts.map(t=>{const h=+t.slice(0,2);return '<option value="'+t+'">'+(h<12?'오전 ':'오후 ')+((h+11)%12+1)+':'+t.slice(3)+'</option>'}).join('');$('fTime').value=v||''}
