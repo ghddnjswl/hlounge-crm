@@ -34,7 +34,7 @@ const nameOf=id=>(staff[id]?.name)||'팀원';
 
 // DB 행 → 화면용
 function fromRow(r){return{id:r.id,ownerId:r.owner_id,name:r.name,phone:r.phone,grade:r.grade,site:r.site,birth:r.birth,addr:r.addr,stage:r.stage,
-  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||'',callDate:r.call_date||'',callTime:r.call_time||''}}
+  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||'',callDate:r.call_date||'',callTime:r.call_time||'',todoSeenAt:r.todo_seen_at||'',todoDoneAt:r.todo_done_at||'',todoLast:r.todo_last||''}}
 
 function whenText(c){
   if(!c.nextAt)return'';
@@ -104,6 +104,12 @@ $('hchips').innerHTML=['전체','A','B','C','D'].map(s=>'<button type="button" a
 $('gchips').innerHTML=['전체','하이엔드','일반'].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-g="'+s+'">'+(s==='전체'?'모든 분류':s)+'</button>').join('');
 $('chips').innerHTML=['전체',...STAGES].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-s="'+s+'">'+s+'</button>').join('');
 
+const hm=iso=>{if(!iso)return'';const d=new Date(iso),ds=ymd(d);return (ds===today()?'':(d.getMonth()+1)+'/'+d.getDate()+' ')+pad(d.getHours())+':'+pad(d.getMinutes())};
+function reqStatus(c){
+  if(c.todo&&!/배정해 주세요/.test(c.todo))return c.todoSeenAt?'<span class="rs seen">👀 확인 '+hm(c.todoSeenAt)+'</span>':'<span class="rs wait">⏳ 아직 안 봄</span>';
+  if(!c.todo&&c.todoDoneAt&&Date.now()-new Date(c.todoDoneAt).getTime()<3*864e5)return'<span class="rs done">✅ 처리 '+hm(c.todoDoneAt)+'</span>';
+  return'';
+}
 function card(c,dueView,ro,showOwner){
   const w=whenText(c),cls='c'+(isLate(c)?' late':'')+(dueView&&!isLate(c)&&c.nextAt===today()?' now':'');
   const tel=c.phone?'<a class="tel" href="tel:'+esc(c.phone.replace(/[^0-9+]/g,''))+'">'+esc(c.phone)+'</a>':'';
@@ -112,7 +118,7 @@ function card(c,dueView,ro,showOwner){
   return '<article class="'+cls+'" data-id="'+esc(c.id)+'">'+
     '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(w?'<span class="when">'+(c.stage==='방문예약'?'방문 ':'')+esc(w)+'</span>':'')+(c.callDate?'<span class="callB">'+esc(callText(c))+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버 등록</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 등록 실패</span>':'')+'</div>'+
     '<div class="row">'+(showOwner?'<span class="tag own">담당 '+esc(nameOf(c.ownerId))+'</span>':'')+tel+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+'<span class="tag">'+esc(c.stage)+'</span>'+(c.grade?'<span class="tag '+(c.grade==='하이엔드'?'hi':'lo')+'">'+esc(c.grade)+'</span>':'')+(c.site?'<span class="tag">'+esc(c.site)+'</span>':'')+(c.addr?'<span class="tag">'+esc(c.addr)+'</span>':'')+'</div>'+
-    (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📌 대표님 요청 · '+esc(c.todo))+'</div>':'')+(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
+    (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📌 대표님 요청 · '+esc(c.todo)+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
 }
 function render(){
   const todoL=list.filter(c=>c.todo).sort((a,b)=>(a.todoAt||'')<(b.todoAt||'')?-1:1);
@@ -144,12 +150,19 @@ function renderSites(){
     $('siteCards').innerHTML=cs.length?cs.map(c=>card(c,false,!(owner||c.ownerId===uid),true)).join(''):'<div class="empty">조건에 맞는 고객이 없어요.</div>';
   }else $('siteSec').hidden=true;
 }
-function renderTeam(){
+function renderReqs(){
+  const el=$('reqList');if(!el)return;
+  const rs=all.filter(c=>c.ownerId!==uid&&((c.todo&&!/배정해 주세요/.test(c.todo))||(c.todoDoneAt&&Date.now()-new Date(c.todoDoneAt).getTime()<3*864e5)))
+    .sort((a,b)=>(a.todo?0:1)-(b.todo?0:1)||((b.todoAt||b.todoDoneAt||'')>(a.todoAt||a.todoDoneAt||'')?1:-1));
+  $('reqSec').hidden=!owner||!rs.length;
+  el.innerHTML=rs.map(c=>'<div class="reqRow" data-id="'+esc(c.id)+'"><div><b>'+esc(c.name)+'</b> <span class="muted">→ '+esc(nameOf(c.ownerId))+'</span><div class="muted">'+esc(c.todo||c.todoLast||'요청')+(c.todoAt?' · '+hm(c.todoAt)+' 요청':'')+'</div></div>'+reqStatus(c)+'</div>').join('');
+}
+function renderTeam(){renderReqs();
   $('pendSec').hidden=!owner||!pending.length;
   $('pendList').innerHTML=pending.map(p=>'<div class="c"><div><b>'+esc(p.name||'이름 없음')+'</b><div class="muted">'+esc(String(p.created_at||'').slice(0,10))+' 가입</div></div><button class="pri" type="button" data-ok="'+esc(p.id)+'">승인</button></div>').join('');
   const weekAgo=new Date(Date.now()-7*864e5).toISOString();
-  const rows=Object.keys(staff).map(id=>{const cs=all.filter(c=>c.ownerId===id);return{id,name:staff[id].name||'이름 없음',n:cs.length,t:cs.filter(c=>c.nextAt===today()).length,l:cs.filter(isLate).length,w:cs.filter(c=>(c.updatedAt||'')>=weekAgo).length,k:cs.filter(c=>c.stage==='방문예약').length,a:cs.filter(c=>c.heat==='A').length,q:cs.filter(c=>c.todo).length}}).sort((a,b)=>b.l-a.l||a.name.localeCompare(b.name));
-  $('teamRows').innerHTML=rows.length?rows.map(r=>'<tr class="pick" data-sid="'+esc(r.id)+'" tabindex="0"><td class="who">'+esc(r.name)+(staff[r.id].role==='owner'?' · 대표':'')+'</td><td class="n" data-l="고객">'+r.n+'</td><td class="n" data-l="오늘 방문">'+r.t+'</td><td data-l="지난 예약" class="n'+(r.l?' bad':'')+'">'+r.l+'</td><td class="n" data-l="최근 7일 활동">'+r.w+'</td><td class="n" data-l="방문예약">'+r.k+'</td><td class="n" data-l="A 고객">'+r.a+'</td><td data-l="요청 대기" class="n'+(r.q?' bad':'')+'">'+r.q+'</td></tr>').join(''):'<tr><td colspan="8" class="muted">아직 팀원이 없어요.</td></tr>';
+  const rows=Object.keys(staff).map(id=>{const cs=all.filter(c=>c.ownerId===id);return{id,name:staff[id].name||'이름 없음',n:cs.length,t:cs.filter(c=>c.nextAt===today()).length,l:cs.filter(isLate).length,w:cs.filter(c=>(c.updatedAt||'')>=weekAgo).length,k:cs.filter(c=>c.stage==='방문예약').length,a:cs.filter(c=>c.heat==='A').length,q:cs.filter(c=>c.todo).length,u:cs.filter(c=>c.todo&&!c.todoSeenAt&&!/배정해 주세요/.test(c.todo)).length}}).sort((a,b)=>b.l-a.l||a.name.localeCompare(b.name));
+  $('teamRows').innerHTML=rows.length?rows.map(r=>'<tr class="pick" data-sid="'+esc(r.id)+'" tabindex="0"><td class="who">'+esc(r.name)+(staff[r.id].role==='owner'?' · 대표':'')+'</td><td class="n" data-l="고객">'+r.n+'</td><td class="n" data-l="오늘 방문">'+r.t+'</td><td data-l="지난 예약" class="n'+(r.l?' bad':'')+'">'+r.l+'</td><td class="n" data-l="최근 7일 활동">'+r.w+'</td><td class="n" data-l="방문예약">'+r.k+'</td><td class="n" data-l="A 고객">'+r.a+'</td><td data-l="요청 대기" class="n'+(r.q?' bad':'')+'">'+r.q+'</td><td data-l="안 본 요청" class="n'+(r.u?' bad':'')+'">'+r.u+'</td></tr>').join(''):'<tr><td colspan="9" class="muted">아직 팀원이 없어요.</td></tr>';
   if(teamPick&&staff[teamPick]){
     $('teamList').hidden=false;$('teamWho').textContent=nameOf(teamPick)+'의 고객';$('assignBtn').hidden=!owner||teamPick===uid;
     const cs=all.filter(c=>c.ownerId===teamPick).sort(byKey);
@@ -229,6 +242,8 @@ function open(c,mode,preTo){
   $('delBtn').hidden=!c||ro;$('save').hidden=ro;
   $('form').dataset.call=afterCall?'1':'';
   loadNotes(c);
+  // 담당자가 대표 요청 고객을 처음 열면 '확인'으로 표시
+  if(c&&c.todo&&c.ownerId===uid&&!c.todoSeenAt&&!/배정해 주세요/.test(c.todo)){const t=new Date().toISOString();c.todoSeenAt=t;sb.from('customers').update({todo_seen_at:t}).eq('id',c.id).then(()=>{})}
   show('dlg');if(!c&&!assignMode)$('fName').focus();
 }
 async function save(e){
@@ -251,8 +266,8 @@ async function save(e){
     last_memo:memo||prev.memo||'',updated_at:new Date().toISOString(),
     call_date:$('fCallDate').value||null,call_time:$('fCallDate').value?($('fCallTime').value||''):''};
   if(afterCall||(row.call_date||'')!==(prev.callDate||'')||row.call_time!==(prev.callTime||'')){row.call_notified_at=null;row.call_alerts=0}
-  if(assignMode){row.todo=todoTxt;row.todo_at=new Date().toISOString()}
-  if(clearTodo){row.todo='';row.todo_at=null}
+  if(assignMode){row.todo=todoTxt;row.todo_at=new Date().toISOString();row.todo_last=todoTxt;row.todo_seen_at=null;row.todo_done_at=null}
+  if(clearTodo){row.todo='';row.todo_at=null;row.todo_done_at=new Date().toISOString();if(!prev.todoSeenAt)row.todo_seen_at=new Date().toISOString()}
   $('save').disabled=true;
   try{
     let id=prev.id;
