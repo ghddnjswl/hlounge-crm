@@ -8,6 +8,7 @@
 alter table public.customers add column if not exists call_date date;
 alter table public.customers add column if not exists call_time text not null default '';
 alter table public.customers add column if not exists call_notified_at timestamptz;
+alter table public.customers add column if not exists call_alerts int not null default 0;
 create index if not exists customers_call_idx on public.customers(call_date);
 
 -- 아침 요약을 하루 한 번만 보내려고 기록

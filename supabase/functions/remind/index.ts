@@ -1,4 +1,5 @@
 // 콜 알림: 5분마다 깨어나서, 시간이 된 "다시 전화할 날"을 담당자 휴대폰으로 알려 줌
+// 통화 메모를 남기거나 날짜를 바꿀 때까지 30분마다 다시 알림 (최대 3번)
 // + 매일 아침 8시 50분쯤 "오늘 콜 N명 · 방문 M명" 요약
 // Supabase → Edge Functions → 함수 이름: remind  (Verify JWT 끄기)
 // 누가 불러도 '시간이 된 알림'만 한 번씩 보내므로 따로 비밀번호가 필요 없어요.
@@ -65,22 +66,34 @@ Deno.serve(async () => {
     let sent = 0;
 
     // 1) 시간이 된 콜 (10분 전부터). 시간 없는 콜은 그날 오전 9시에.
-    const { data: due } = await admin.from("customers").select("id,owner_id,name,phone,site,call_date,call_time,last_memo,call_notified_at")
-      .lte("call_date", today).is("call_notified_at", null).limit(200);
+    const MAX = 3, GAP_MIN = 30;
+    const { data: due } = await admin.from("customers").select("id,owner_id,name,phone,site,call_date,call_time,last_memo,call_notified_at,call_alerts")
+      .lte("call_date", today).lt("call_alerts", MAX).limit(300);
     for (const c of due ?? []) {
-      let ready = c.call_date < today;
-      if (c.call_date === today) {
-        const t = c.call_time ? (+c.call_time.slice(0, 2)) * 60 + (+c.call_time.slice(3, 5)) : 9 * 60;
-        ready = nowMin >= t - 10;
+      const n = c.call_alerts ?? 0;
+      let ready: boolean;
+      if (n === 0) {
+        ready = c.call_date < today;
+        if (c.call_date === today) {
+          const t = c.call_time ? (+c.call_time.slice(0, 2)) * 60 + (+c.call_time.slice(3, 5)) : 9 * 60;
+          ready = nowMin >= t - 10;
+        }
+      } else {
+        ready = !c.call_notified_at || Date.now() - new Date(c.call_notified_at).getTime() >= GAP_MIN * 60e3;
       }
       if (!ready) continue;
+      // 밤 10시 ~ 아침 8시에는 다시 울리지 않음
+      if (n > 0 && (nowMin >= 22 * 60 || nowMin < 8 * 60)) continue;
       const late = c.call_date < today;
+      const title = n === 0
+        ? (late ? "⏰ 놓친 콜 · " : "📞 콜 할 시간 · ") + c.name + (c.call_time && !late ? " (" + c.call_time + ")" : "")
+        : "⏰ 아직 콜 안 함 · " + c.name + " (" + (n + 1) + "/" + MAX + ")";
       sent += await pushTo(admin, c.owner_id, {
-        title: (late ? "⏰ 놓친 콜 · " : "📞 콜 할 시간 · ") + c.name + (c.call_time && !late ? " (" + c.call_time + ")" : ""),
+        title,
         body: [c.phone, c.site, c.last_memo].filter(Boolean).join(" · ").slice(0, 120),
         url: "./",
       });
-      await admin.from("customers").update({ call_notified_at: new Date().toISOString() }).eq("id", c.id);
+      await admin.from("customers").update({ call_notified_at: new Date().toISOString(), call_alerts: n + 1 }).eq("id", c.id);
     }
 
     // 2) 아침 요약 (8:45 ~ 9:30 사이 첫 실행에 한 번)

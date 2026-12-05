@@ -250,7 +250,7 @@ async function save(e){
     stage:ctype,visit_date:ctype==='방문예약'?$('fDate').value:null,visit_time:ctype==='방문예약'?($('fTime').value||''):'',
     last_memo:memo||prev.memo||'',updated_at:new Date().toISOString(),
     call_date:$('fCallDate').value||null,call_time:$('fCallDate').value?($('fCallTime').value||''):''};
-  if((row.call_date||'')!==(prev.callDate||'')||row.call_time!==(prev.callTime||''))row.call_notified_at=null;
+  if(afterCall||(row.call_date||'')!==(prev.callDate||'')||row.call_time!==(prev.callTime||'')){row.call_notified_at=null;row.call_alerts=0}
   if(assignMode){row.todo=todoTxt;row.todo_at=new Date().toISOString()}
   if(clearTodo){row.todo='';row.todo_at=null}
   $('save').disabled=true;
