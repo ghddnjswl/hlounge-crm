@@ -115,10 +115,16 @@ function card(c,dueView,ro,showOwner){
   const tel=c.phone?'<a class="tel" href="tel:'+esc(c.phone.replace(/[^0-9+]/g,''))+'">'+esc(c.phone)+'</a>':'';
   const needAssign=owner&&!ro&&/배정해 주세요/.test(c.todo||'');
   const acts=needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" data-a="edit">열기 / 수정</button>':ro?'<button type="button" data-a="view">기록 보기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" data-a="edit">열기 / 수정</button>'+(c.stage==='방문예약'&&c.nextAt&&c.nextAt>=today()?'<button type="button" class="cbtn" data-a="copy">📋 일정 복사</button>':'');
+  const lateVisit=c.nextAt&&c.nextAt<today(),lateCall=c.callDate&&c.callDate<today();
+  const whenB=w?(lateVisit?'<span class="lateB">⚠ 방문일 지남 · '+esc(fmtDate(c.nextAt))+'</span>':'<span class="when">🏠 방문 '+esc(w)+'</span>'):'';
+  const callB=c.callDate?(lateCall?'<span class="lateB">⚠ 콜 놓침 · '+esc(fmtDate(c.callDate))+'</span>':'<span class="callB">'+esc(callText(c))+'</span>'):'';
+  const sub=[c.site,c.addr].filter(Boolean).map(esc).join(' · ');
   return '<article class="'+cls+'" data-id="'+esc(c.id)+'">'+
-    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(w?'<span class="when">'+(c.stage==='방문예약'?'방문 ':'')+esc(w)+'</span>':'')+(c.callDate?'<span class="callB">'+esc(callText(c))+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버 등록</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 등록 실패</span>':'')+'</div>'+
-    '<div class="row">'+(showOwner?'<span class="tag own">담당 '+esc(nameOf(c.ownerId))+'</span>':'')+tel+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+'<span class="tag">'+esc(c.stage)+'</span>'+(c.grade?'<span class="tag '+(c.grade==='하이엔드'?'hi':'lo')+'">'+esc(c.grade)+'</span>':'')+(c.site?'<span class="tag">'+esc(c.site)+'</span>':'')+(c.addr?'<span class="tag">'+esc(c.addr)+'</span>':'')+'</div>'+
-    (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📌 대표님 요청 · '+esc(c.todo)+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':'')+(c.updatedAt?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
+    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+(showOwner?'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span>':'')+'</div>'+
+    ((whenB||callB)?'<div class="row">'+whenB+callB+'</div>':'')+
+    '<div class="row">'+tel+(sub?'<span class="muted" style="font-size:14px">'+sub+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 실패</span>':'')+'</div>'+
+    (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📌 대표님 요청 · '+esc(c.todo)+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
+    (c.memo?'<div class="memo">'+esc(c.memo)+'</div>':'')+(c.updatedAt?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
 }
 function render(){
   const todoL=list.filter(c=>c.todo).sort((a,b)=>(a.todoAt||'')<(b.todoAt||'')?-1:1);
