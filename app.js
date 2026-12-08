@@ -248,7 +248,7 @@ function open(c,mode,preTo){
   $('fDate').value=c?.nextAt||'';setTimeOpt(c?.nextTime||'');
   $('fCallDate').value=afterCall?'':(c?.callDate||'');fillTimes($('fCallTime'),afterCall?'':(c?.callTime||''),'시간 미정 (오전 9시 알림)');
   $('fMemo').value='';tickNow();$('memoNow').hidden=ro;$('fMemo').closest('label').hidden=ro;
-  $('memoLbl').textContent=assignMode?'참고 메모 (선택)':(c?'통화 메모 추가':'통화 메모');
+  $('memoLbl').textContent=assignMode&&!c?'참고 메모 (선택)':(c?'통화 메모 추가':'통화 메모');
   for(const el of $('form').querySelectorAll('input,select,textarea,.seg button,.quick2 button'))el.disabled=ro;
   $('delBtn').hidden=!c||ro;$('save').hidden=ro;
   $('form').dataset.call=afterCall?'1':'';$('form').dataset.visited=visited?'1':'';
