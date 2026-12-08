@@ -16,7 +16,7 @@ const norm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
 const gradeOf=n=>(SITES.find(x=>x.n===n)||{}).g||'';
 
 let heat='',grade='',ctype='관심고객',hl=-1,matches=[];
-let hfilter='전체',gfilter='전체',filter='전체',siteF='',sitePick=null,siteScope='all',siteH='전체';
+let hfilter='전체',gfilter='전체',filter='전체',siteF='',sortO='recent',sitePick=null,siteScope='all',siteH='전체';
 let uid=null,meP=null,owner=false,all=[],list=[],staff={},pending=[],teamPick=null;
 let editing=null,assignMode=false,assignTo=null,signup=false,lastSaved=null;
 
@@ -118,7 +118,7 @@ function card(c,dueView,ro,showOwner){
   return '<article class="'+cls+'" data-id="'+esc(c.id)+'">'+
     '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(w?'<span class="when">'+(c.stage==='방문예약'?'방문 ':'')+esc(w)+'</span>':'')+(c.callDate?'<span class="callB">'+esc(callText(c))+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버 등록</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 등록 실패</span>':'')+'</div>'+
     '<div class="row">'+(showOwner?'<span class="tag own">담당 '+esc(nameOf(c.ownerId))+'</span>':'')+tel+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+'<span class="tag">'+esc(c.stage)+'</span>'+(c.grade?'<span class="tag '+(c.grade==='하이엔드'?'hi':'lo')+'">'+esc(c.grade)+'</span>':'')+(c.site?'<span class="tag">'+esc(c.site)+'</span>':'')+(c.addr?'<span class="tag">'+esc(c.addr)+'</span>':'')+'</div>'+
-    (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📌 대표님 요청 · '+esc(c.todo)+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
+    (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📌 대표님 요청 · '+esc(c.todo)+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':'')+(c.updatedAt?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
 }
 function render(){
   const todoL=list.filter(c=>c.todo).sort((a,b)=>(a.todoAt||'')<(b.todoAt||'')?-1:1);
@@ -127,7 +127,7 @@ function render(){
   const due=list.filter(c=>isDue(c)&&!c.todo).sort(byKey);
   $('due').innerHTML=due.length?due.map(c=>card(c,true)).join(''):'<div class="empty">오늘 방문 예약이나 콜할 고객이 없어요.</div>';
   const q=$('q').value.trim().toLowerCase();
-  const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(!q||[c.name,c.phone,c.memo,c.site,c.addr].join(' ').toLowerCase().includes(q))).sort(byKey);
+  const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(!q||[c.name,c.phone,c.memo,c.site,c.addr].join(' ').toLowerCase().includes(q))).sort(sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
   $('all').innerHTML=shown.length?shown.map(c=>card(c,false)).join(''):'<div class="empty">'+(list.length?'조건에 맞는 고객이 없어요.':'아직 고객이 없어요. 위의 "+ 고객 추가"로 시작하세요.')+'</div>';
   $('sToday').textContent='오늘 방문 '+list.filter(c=>c.nextAt===today()).length+'명';
   $('sCall').textContent='오늘 콜 '+list.filter(isCallDue).length+'명';
@@ -135,7 +135,8 @@ function render(){
   $('sAll').textContent='전체 '+list.length+'명';
   const sc={};for(const c of list){const k=c.site||'(현장 미입력)';sc[k]=(sc[k]||0)+1}
   const opts=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]||a.localeCompare(b));
-  $('siteF').innerHTML='<option value="">모든 현장 ('+list.length+')</option>'+opts.map(k=>'<option value="'+esc(k)+'"'+(k===siteF?' selected':'')+'>'+esc(k)+' ('+sc[k]+')</option>').join('');
+  $('siteChips').innerHTML='<button type="button" data-s="" aria-pressed="'+(!siteF)+'">전체<small>'+list.length+'</small></button>'+opts.map(k=>'<button type="button" data-s="'+esc(k)+'" aria-pressed="'+(k===siteF)+'">'+esc(k)+'<small>'+sc[k]+'</small></button>').join('');
+  if(siteF&&!sc[siteF]){siteF=''}
   renderTeam();renderSites();
 }
 function renderSites(){
@@ -377,7 +378,8 @@ $('teamRows').addEventListener('click',pick);$('teamRows').addEventListener('key
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;for(const x of $('tabs').children)x.setAttribute('aria-pressed',x===b);
   $('meView').hidden=v!=='me';$('teamView').hidden=v!=='team';$('siteView').hidden=v!=='site';$('myStats').hidden=v!=='me';$('addBtn').hidden=v!=='me';
   $('hTitle').textContent=v==='team'?'팀 고객관리 현황':v==='site'?'현장별 고객관리':'분양 고객관리';renderTeam();renderSites()});
-$('siteF').addEventListener('change',()=>{siteF=$('siteF').value;render()});
+$('siteChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;siteF=b.dataset.s;render()});
+$('sortChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sortO=b.dataset.o;for(const x of $('sortChips').children)x.setAttribute('aria-pressed',x===b);render()});
 const pickSiteRow=e=>{const r=e.target.closest('tr[data-site]');if(!r)return;if(e.type==='keydown'&&e.key!=='Enter')return;sitePick=r.dataset.site;siteH='전체';renderSites();$('siteSec').scrollIntoView({behavior:'smooth'})};
 $('siteRows').addEventListener('click',pickSiteRow);$('siteRows').addEventListener('keydown',pickSiteRow);
 $('siteScope').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;siteScope=b.dataset.sc;for(const x of $('siteScope').children)x.setAttribute('aria-pressed',x===b);renderSites()});
