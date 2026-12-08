@@ -17,7 +17,7 @@ const gradeOf=n=>(SITES.find(x=>x.n===n)||{}).g||'';
 
 let heat='',grade='',ctype='관심고객',hl=-1,matches=[];
 let hfilter='전체',gfilter='전체',filter='전체',siteF='',sortO='recent',sitePick=null,siteScope='all',siteH='전체';
-let uid=null,meP=null,owner=false,all=[],list=[],staff={},pending=[],teamPick=null;
+let notesBy={},uid=null,meP=null,owner=false,all=[],list=[],staff={},pending=[],teamPick=null;
 let editing=null,assignMode=false,assignTo=null,signup=false,lastSaved=null;
 
 const $=id=>document.getElementById(id);
@@ -85,11 +85,12 @@ async function enter(session){
   $('addBtn').hidden=false;$('assignTop').hidden=!owner;$('tabs').hidden=false;pushState().catch(()=>{});
   if(!started){started=true;await loadAll();
     chan=sb.channel('crm').on('postgres_changes',{event:'*',schema:'public',table:'customers'},()=>soon())
-      .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>soon()).subscribe(st=>{if(st==='SUBSCRIBED')$('sync').textContent='저장됨 · 실시간 동기화'})}
+      .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>soon()).on('postgres_changes',{event:'*',schema:'public',table:'notes'},()=>soon()).subscribe(st=>{if(st==='SUBSCRIBED')$('sync').textContent='저장됨 · 실시간 동기화'})}
 }
 let soonT=null;const soon=()=>{clearTimeout(soonT);soonT=setTimeout(loadAll,300)};
 async function loadAll(){
-  const [c,p]=await Promise.all([sb.from('customers').select('*').order('created_at'),sb.from('profiles').select('*')]);
+  const [c,p,n]=await Promise.all([sb.from('customers').select('*').order('created_at'),sb.from('profiles').select('*'),sb.from('notes').select('customer_id,kind,body,created_at,author_id').order('created_at',{ascending:false}).limit(2000)]);
+  notesBy={};for(const x of (n.data||[])){const a=(notesBy[x.customer_id]=notesBy[x.customer_id]||[]);if(a.length<2)a.push(x)}
   if(c.error||p.error){$('sync').textContent='불러오지 못했어요. 새로고침해 주세요.';return}
   staff={};pending=[];for(const r of p.data){if(r.approved)staff[r.id]=r;else pending.push(r)}
   all=c.data.map(fromRow);list=all.filter(x=>x.ownerId===uid);
@@ -114,17 +115,19 @@ function card(c,dueView,ro,showOwner){
   const w=whenText(c),cls='c'+(isLate(c)?' late':'')+(dueView&&!isLate(c)&&c.nextAt===today()?' now':'');
   const tel=c.phone?'<a class="tel" href="tel:'+esc(c.phone.replace(/[^0-9+]/g,''))+'">'+esc(c.phone)+'</a>':'';
   const needAssign=owner&&!ro&&/배정해 주세요/.test(c.todo||'');
-  const acts=needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" data-a="edit">열기 / 수정</button>':ro?'<button type="button" data-a="view">기록 보기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" data-a="edit">열기 / 수정</button>'+(c.stage==='방문예약'&&c.nextAt&&c.nextAt>=today()?'<button type="button" class="cbtn" data-a="copy">📋 일정 복사</button>':'');
+  const canVisit=!ro&&c.stage==='방문예약'&&c.nextAt&&c.nextAt<=today();
+  const visitBtn=canVisit?'<button type="button" class="vbtn" data-a="visited">✅ 방문 완료</button>':'';
+  const acts=visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" data-a="edit">열기 / 수정</button>':ro?'<button type="button" data-a="view">기록 보기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" data-a="edit">열기 / 수정</button>'+(c.stage==='방문예약'&&c.nextAt&&c.nextAt>=today()?'<button type="button" class="cbtn" data-a="copy">📋 일정 복사</button>':''));
   const lateVisit=c.nextAt&&c.nextAt<today(),lateCall=c.callDate&&c.callDate<today();
   const whenB=w?(lateVisit?'<span class="lateB">⚠ 방문일 지남 · '+esc(fmtDate(c.nextAt))+'</span>':'<span class="when">🏠 방문 '+esc(w)+'</span>'):'';
   const callB=c.callDate?(lateCall?'<span class="lateB">⚠ 콜 놓침 · '+esc(fmtDate(c.callDate))+'</span>':'<span class="callB">'+esc(callText(c))+'</span>'):'';
-  const sub=[c.site,c.addr].filter(Boolean).map(esc).join(' · ');
+  const sub=[c.addr].filter(Boolean).map(esc).join(' · ');
   return '<article class="'+cls+'" data-id="'+esc(c.id)+'">'+
-    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+(showOwner?'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span>':'')+'</div>'+
+    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+(showOwner?'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span>':'')+'</div>'+
     ((whenB||callB)?'<div class="row">'+whenB+callB+'</div>':'')+
     '<div class="row">'+tel+(sub?'<span class="muted" style="font-size:14px">'+sub+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 실패</span>':'')+'</div>'+
     (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📌 대표님 요청 · '+esc(c.todo)+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
-    (c.memo?'<div class="memo">'+esc(c.memo)+'</div>':'')+(c.updatedAt?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
+    ((notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>'<div class="nt"><b>'+esc(noteAt(x.created_at)+(KIND[x.kind]?' · '+KIND[x.kind]:''))+'</b>'+esc(x.body)+'</div>').join('')+'</div>':(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
 }
 function render(){
   const todoL=list.filter(c=>c.todo).sort((a,b)=>(a.todoAt||'')<(b.todoAt||'')?-1:1);
@@ -221,7 +224,7 @@ $('pushBtn').addEventListener('click',async()=>{
 function tickNow(){const d=new Date();$('memoNow').textContent='🕒 '+(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+') '+pad(d.getHours())+':'+pad(d.getMinutes())+' 기록'}
 setInterval(()=>{if($('dlg').open)tickNow()},10000);
 function noteAt(iso){const d=new Date(iso),ds=ymd(d);return (ds===today()?'오늘':(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+')')+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
-const KIND={call:'통화',request:'대표 요청',memo:''};
+const KIND={call:'통화',request:'대표 요청',memo:'',visit:'방문 완료'};
 async function loadNotes(c){
   $('logWrap').hidden=true;$('logs').innerHTML='';if(!c)return;
   const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
@@ -230,6 +233,7 @@ async function loadNotes(c){
   $('logs').innerHTML=data.map(n=>'<div class="log"><b>'+esc(noteAt(n.created_at)+(KIND[n.kind]?' · '+KIND[n.kind]:'')+(n.author_id&&staff[n.author_id]?' · '+staff[n.author_id].name:''))+'</b>'+esc(n.body)+'</div>').join('');
 }
 function open(c,mode,preTo){
+  const visited=mode==='visited';if(visited)mode='call';
   const ro=mode==='view',afterCall=mode==='call';
   // 대표: 새 고객 배정('assign') 또는 기존 고객 열기('edit')에서 담당자 지정·변경 가능
   assignMode=mode==='assign'||(owner&&mode==='edit'&&!!c);
@@ -247,7 +251,9 @@ function open(c,mode,preTo){
   $('memoLbl').textContent=assignMode?'참고 메모 (선택)':(c?'통화 메모 추가':'통화 메모');
   for(const el of $('form').querySelectorAll('input,select,textarea,.seg button,.quick2 button'))el.disabled=ro;
   $('delBtn').hidden=!c||ro;$('save').hidden=ro;
-  $('form').dataset.call=afterCall?'1':'';
+  $('form').dataset.call=afterCall?'1':'';$('form').dataset.visited=visited?'1':'';
+  if(visited){setType('관심고객');$('fDate').value='';$('dTitle').textContent=c.name+' 님 방문 완료';$('memoLbl').textContent='방문 상담 내용';$('fMemo').placeholder='예: 84A 마음에 들어함, 대출 확인 후 연락 주기로';}
+  else $('fMemo').placeholder='통화 내용을 적어 주세요. 저장하면 지금 시각으로 기록돼요.';
   loadNotes(c);
   // 담당자가 대표 요청 고객을 처음 열면 '확인'으로 표시
   if(c&&c.todo&&c.ownerId===uid&&!c.todoSeenAt&&!/배정해 주세요/.test(c.todo)){const t=new Date().toISOString();c.todoSeenAt=t;sb.from('customers').update({todo_seen_at:t}).eq('id',c.id).then(()=>{})}
@@ -282,7 +288,9 @@ async function save(e){
     else{row.owner_id=assignMode?assignTo:uid;row.created_by=uid;const {data,error}=await sb.from('customers').insert(row).select('id').single();if(error)throw error;id=data.id}
     const notes=[];
     if(assignMode)notes.push({customer_id:id,kind:'request',body:'→ '+nameOf(assignTo)+' · '+todoTxt});
-    if(memo)notes.push({customer_id:id,kind:afterCall?'call':'memo',body:memo});
+    const wasVisit=!!$('form').dataset.visited;
+    if(wasVisit)notes.push({customer_id:id,kind:'visit',body:'방문 완료'+(prev.nextAt?' ('+fmtDate(prev.nextAt)+(prev.nextTime?' '+prev.nextTime:'')+')':'')+(memo?' · '+memo:'')});
+    else if(memo)notes.push({customer_id:id,kind:afterCall?'call':'memo',body:memo});
     if(notes.length){const {error}=await sb.from('notes').insert(notes);if(error)throw error}
     close('dlg');loadAll();
     const doc={...prev,...fromRow({...row,id,owner_id:row.owner_id||prev.ownerId,last_memo:row.last_memo,todo:row.todo??prev.todo,naver_href:prev.naverHref,naver_status:prev.naverStatus})};
