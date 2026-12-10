@@ -153,6 +153,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div class="seg" id="sortChips"><button type="button" data-o="new" aria-pressed="false">최근 인입</button><button type="button" data-o="recent" aria-pressed="true">최근 코멘트</button><button type="button" data-o="plan" aria-pressed="false">방문일정</button><button type="button" data-o="name" aria-pressed="false">가나다 순</button></div>
       <div class="fh">감도</div>
       <div class="seg" id="hchips"></div>
+      <div class="fh">방문 여부</div>
+      <div class="seg" id="vchips"></div>
       <div class="fh">계약 단계</div>
       <div class="seg" id="dchips"></div>
     </div>
@@ -336,6 +338,8 @@ body.v-mine #hTitle::before{display:none}
 .ntList li.new::after{content:'';position:absolute;top:12px;right:12px;width:9px;height:9px;border-radius:50%;background:#e5243b}
 .ntList li.none{display:block;border:0;color:var(--mut);cursor:default}
 .mo-hide{display:none!important}
+.tag.vis{background:#e3f1ea;color:#1f6a4c;font-weight:800}
+.vVis button[aria-pressed=true][data-vv="1"]{background:var(--call)!important;border-color:var(--call)!important;color:#fff!important}
 .tag.deal{background:#e8e0ff;color:#4b2a99;font-weight:800}
 .dealSeg{margin:4px 0 2px}
 .dealSeg button[aria-pressed=true]{background:#5b34c4!important;border-color:#5b34c4!important;color:#fff!important}
@@ -707,6 +711,6 @@ body.v-mine #hTitle::before{display:none}
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=69"></script>
+<script src="app.js?v=70"></script>
 </body>
 </html>
