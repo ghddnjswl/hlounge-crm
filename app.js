@@ -132,7 +132,7 @@ function card(c,dueView,ro,showOwner){
     ((whenB||callB)?'<div class="row">'+whenB+callB+'</div>':'')+
     '<div class="row">'+tel+(sub?'<span class="muted" style="font-size:14px">'+sub+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 실패</span>':'')+'</div>'+
     (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 콜 · '+esc(c.todo)+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
-    ((notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>'<div class="nt'+(isBoss(x)?' boss':'')+'"><b>'+esc(noteAt(x.created_at)+(KIND[x.kind]?' · '+KIND[x.kind]:'')+(isBoss(x)?' · 대표':''))+'</b>'+esc(x.body)+'</div>').join('')+'</div>':(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
+    ((notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(noteHtml).join('')+'</div>':(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
 }
 function render(){
   const todoL=list.filter(c=>c.todo).sort((a,b)=>(a.todoAt||'')<(b.todoAt||'')?-1:1);
@@ -234,13 +234,18 @@ $('pushBtn').addEventListener('click',async()=>{
 function tickNow(){const d=new Date();$('memoNow').textContent='🕒 '+(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+') '+pad(d.getHours())+':'+pad(d.getMinutes())+' 기록'}
 setInterval(()=>{if($('dlg').open)tickNow()},10000);
 function noteAt(iso){const d=new Date(iso),ds=ymd(d);return (ds===today()?'오늘':(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+')')+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function noteHtml(x,full){const who=x.author_id&&staff[x.author_id]?staff[x.author_id].name:'';const cls=full?'log':'nt';
+  if(x.kind==='request'){const body=String(x.body||'').replace(/^→\s*/,'');
+    return '<div class="'+cls+' req"><b>'+esc(noteAt(x.created_at))+'</b><span class="rq">'+esc((who||'대표')+' →')+'</span> '+esc(body)+'</div>'}
+  const boss=isBoss(x);
+  return '<div class="'+cls+(boss?' boss':'')+'"><b>'+esc(noteAt(x.created_at)+(KIND[x.kind]?' · '+KIND[x.kind]:'')+(boss||full?(who?' · '+who:''):''))+'</b>'+esc(x.body)+'</div>'}
 const KIND={call:'통화',request:'대표 요청',memo:'',visit:'방문 완료'};
 async function loadNotes(c){
   $('logWrap').hidden=true;$('logs').innerHTML='';if(!c)return;
   const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
   if(!data||!data.length)return;
   $('logWrap').hidden=false;
-  $('logs').innerHTML=data.map(n=>'<div class="log'+(isBoss(n)?' boss':'')+'"><b>'+esc(noteAt(n.created_at)+(KIND[n.kind]?' · '+KIND[n.kind]:'')+(n.author_id&&staff[n.author_id]?' · '+staff[n.author_id].name:''))+'</b>'+esc(n.body)+'</div>').join('');
+  $('logs').innerHTML=data.map(n=>noteHtml(n,true)).join('');
 }
 function open(c,mode,preTo){
   const visited=mode==='visited';if(visited)mode='call';
