@@ -43,7 +43,7 @@ const nameOf=id=>(staff[id]?.name)||'팀원';
 
 // DB 행 → 화면용
 function fromRow(r){return{createdAt:r.created_at||'',id:r.id,ownerId:r.owner_id,name:r.name,phone:r.phone,grade:r.grade,site:r.site,birth:r.birth,addr:r.addr,stage:r.stage,
-  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||'',callDate:r.call_date||'',callTime:r.call_time||'',todoSeenAt:r.todo_seen_at||'',todoDoneAt:r.todo_done_at||'',todoLast:r.todo_last||'',callMiss:r.call_miss||0,deal:r.deal||'',dealAt:r.deal_at||'',sideStatus:r.side_status||'',sideAt:r.side_at||''}}
+  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||'',callDate:r.call_date||'',callTime:r.call_time||'',todoSeenAt:r.todo_seen_at||'',todoDoneAt:r.todo_done_at||'',todoLast:r.todo_last||'',callMiss:r.call_miss||0,deal:r.deal||'',dealAt:r.deal_at||'',fee:r.fee_amount==null?null:+r.fee_amount,sideStatus:r.side_status||'',sideAt:r.side_at||''}}
 
 function whenText(c){
   if(!c.nextAt)return'';
@@ -189,7 +189,7 @@ function renderReqs(){
   $('reqSec').hidden=!owner||!rs.length;
   el.innerHTML=rs.map(c=>'<div class="reqRow" data-id="'+esc(c.id)+'"><div><b>'+esc(c.name)+'</b> <span class="muted">→ '+esc(nameOf(c.ownerId))+'</span><div class="muted">'+esc(c.todo||c.todoLast||'요청')+(c.todoAt?' · '+hm(c.todoAt)+' 요청':'')+'</div></div>'+reqStatus(c)+'</div>').join('');
 }
-function renderTeam(){renderReqs();
+function renderTeam(){renderReqs();renderFee();
   $('pendSec').hidden=!owner||!pending.length;
   $('pendList').innerHTML=pending.map(p=>'<div class="c"><div><b>'+esc(p.name||'이름 없음')+'</b><div class="muted">'+esc(String(p.created_at||'').slice(0,10))+' 가입</div></div><button class="pri" type="button" data-ok="'+esc(p.id)+'">승인</button></div>').join('');
   const weekAgo=new Date(Date.now()-7*864e5).toISOString();
@@ -649,7 +649,7 @@ async function openView(c){vC=c;const canEd=owner||c.ownerId===uid,ph=(c.phone||
   $('vBody').innerHTML='<div class="vtop">'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.grade?'<span class="tag">'+esc(c.grade)+'</span>':'')+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+'</div>'+
     (ph?'<div class="vq"><a class="call" href="tel:'+esc(ph)+'"'+(canEd?' data-cid="'+esc(c.id)+'"':'')+'>📞 전화</a>'+(canEd?'<button type="button" id="vSms">💬 문자</button>':'')+'</div>':'')+
     (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 콜 · '+esc(c.todo))+'</div>':'')+
-    '<div class="fh">계약 단계'+(c.dealAt?' <small>'+esc(hm(c.dealAt))+'</small>':'')+'</div><div class="seg dealSeg" id="vDeal">'+DEALS.map(d=>'<button type="button" data-deal="'+d+'" aria-pressed="'+(c.deal===d)+'"'+(canEd?'':' disabled')+'>'+d+'</button>').join('')+'</div>'+
+    '<div class="fh">계약 단계'+(c.dealAt?' <small>'+esc(hm(c.dealAt))+'</small>':'')+'</div><div class="seg dealSeg" id="vDeal">'+DEALS.map(d=>'<button type="button" data-deal="'+d+'" aria-pressed="'+(c.deal===d)+'"'+(canEd?'':' disabled')+'>'+d+'</button>').join('')+'</div>'+(c.deal==='계약완료'&&canEd?'<button type="button" class="feeEdit" id="vFee">💰 수수료 '+(c.fee!=null?fmtMan(c.fee):'금액 입력')+' · 고치기</button>':'')+
     '<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>').join('')+'</dl>'+
     '<h3 class="vh">상담 기록</h3><div id="vLogs"><div class="muted">불러오는 중…</div></div>';
   $('vFoot').innerHTML=canEd?'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vMemo">상담기록 추가</button>':'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vCmt">💬 코멘트 달기</button>';
@@ -665,19 +665,23 @@ $('vw').addEventListener('click',e=>{const t=e.target;if(!vC)return;
   else if(t.closest('#vSms')){close('vw');openSms(vC)}
   else if(t.closest('#vClose'))close('vw');
   else if(t.closest('#vCmt')){close('vw');openCmt(vC)}
+  else if(t.closest('#vFee')){askFee(vC)}
   else{const d=t.closest('[data-deal]');if(d&&!d.disabled)askDeal(vC,d.dataset.deal)}});
 let dcf=null;
 function askDeal(c,d){const off=c.deal===d;dcf={c,d};
   $('dcfH').textContent=off?'계약 단계를 해제할까요?':'계약 단계를 바꿀까요?';
   $('dcfP').innerHTML='<b>'+esc(c.name)+'</b> 님'+(c.site?' ('+esc(c.site)+')':'')+'<br>'+(off?'<b>'+esc(d)+'</b> 체크를 해제합니다.':(c.deal?esc(c.deal)+' → ':'')+'<b style="color:#5b34c4">'+esc(d)+'</b>(으)로 저장합니다.');
+  const fe=!off&&d==='계약완료';$('dcfFeeL').hidden=!fe;
+  if(fe){const sf=(siteRows[c.site]||{}).side_fee||'';const m=/(\d+(?:\.\d+)?)\s*만/.exec(sf);$('dcfFee').value=c.fee!=null?c.fee:(m?m[1]:'');$('dcfFeeHint').textContent=sf?' 현장 수수료: '+sf:' 나중에 고쳐도 돼요'}
   show('dcf')}
 $('dcfNo').addEventListener('click',()=>{dcf=null;close('dcf')});
-$('dcfYes').addEventListener('click',()=>{const x=dcf;dcf=null;close('dcf');if(x)setDeal(x.c,x.d)});
+$('dcfYes').addEventListener('click',()=>{const x=dcf;dcf=null;const fv=$('dcfFeeL').hidden?undefined:$('dcfFee').value.replace(/[^0-9.]/g,'');close('dcf');if(!x)return;if(x.feeOnly){saveFee(x.c,fv);return}setDeal(x.c,x.d,fv)});
 const DEALS=['동호지정','가계약','계약완료'];
-async function setDeal(c,d){const nd=c.deal===d?'':d,t=new Date().toISOString();
-  const {error}=await sb.from('customers').update({deal:nd,deal_at:nd?t:null,updated_at:t}).eq('id',c.id);
-  if(error){toast(/deal/.test(error.message||'')?'10 SQL을 먼저 실행해 주세요':'저장하지 못했어요');return}
-  await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:nd?'📝 '+nd:'📝 계약 단계 해제'});
+async function setDeal(c,d,fv){const nd=c.deal===d?'':d,t=new Date().toISOString();
+  const row={deal:nd,deal_at:nd?t:null,updated_at:t};if(nd==='계약완료'&&fv!==undefined)row.fee_amount=fv===''?null:+fv;if(nd!=='계약완료')row.fee_amount=null;
+  const {error}=await sb.from('customers').update(row).eq('id',c.id);
+  if(error){toast(/fee_amount/.test(error.message||'')?'12 SQL을 먼저 실행해 주세요':/deal/.test(error.message||'')?'10 SQL을 먼저 실행해 주세요':'저장하지 못했어요');return}
+  await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:nd?'📝 '+nd+(nd==='계약완료'&&row.fee_amount!=null?' · 수수료 '+fmtMan(row.fee_amount):''):'📝 계약 단계 해제'});c.fee=nd==='계약완료'?(row.fee_amount??c.fee):null;
   c.deal=nd;c.dealAt=nd?t:'';for(const b of $('vDeal').children)b.setAttribute('aria-pressed',b.dataset.deal===nd);
   toast(nd?nd+'(으)로 체크했어요'+(nd==='계약완료'?' 🎉':''):'계약 단계를 지웠어요');loadAll()}
 // 카드 빈 곳을 누르면 보기
@@ -792,6 +796,29 @@ $('cmForm').addEventListener('submit',async e=>{e.preventDefault();const t=$('cm
   try{const {error}=await sb.from('notes').insert({customer_id:cmC.id,kind:'memo',body:t});if(error)throw error;close('cm');toast('코멘트를 남겼어요');loadAll()}
   catch(err){$('cmErr').textContent=/row-level|policy|permission/i.test(err?.message||'')?'설정 SQL(11)을 먼저 실행해 주세요.':'저장하지 못했어요. ('+(err?.message||'')+')'}
   finally{$('cmSave').disabled=false}});
+// ================= 💰 수수료 =================
+const fmtMan=v=>{v=+v||0;if(v>=10000){const e=Math.floor(v/10000),r=Math.round(v%10000);return e+'억'+(r?' '+r.toLocaleString()+'만':'')+'원'}return Math.round(v*10)/10+'만원'};
+function askFee(c){dcf={c,d:'계약완료',feeOnly:true};$('dcfH').textContent='수수료 금액';$('dcfP').innerHTML='<b>'+esc(c.name)+'</b> 님'+(c.site?' ('+esc(c.site)+')':'')+' 계약완료 수수료';
+  $('dcfFeeL').hidden=false;$('dcfFee').value=c.fee!=null?c.fee:'';const sf=(siteRows[c.site]||{}).side_fee||'';$('dcfFeeHint').textContent=sf?' 현장 수수료: '+sf:'';show('dcf')}
+async function saveFee(c,fv){const v=fv===''||fv==null?null:+fv;const {error}=await sb.from('customers').update({fee_amount:v}).eq('id',c.id);
+  if(error){toast(/fee_amount/.test(error.message||'')?'12 SQL을 먼저 실행해 주세요':'저장하지 못했어요');return}
+  await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'💰 수수료 '+(v==null?'금액 지움':fmtMan(v))});c.fee=v;toast('수수료를 저장했어요');close('vw');loadAll()}
+let feeR='m';
+function renderFee(){if(!$('feeKpi'))return;const now=new Date(),ym=d=>d.slice(0,7),thisM=ymd(now).slice(0,7),thisY=String(now.getFullYear());
+  const done=all.filter(c=>c.deal==='계약완료'&&c.dealAt);
+  const inR=c=>{const d=ymd(new Date(c.dealAt));return feeR==='a'||(feeR==='y'?d.slice(0,4)===thisY:d.slice(0,7)===thisM)};
+  const cs=done.filter(inR),tot=cs.reduce((a,c)=>a+(c.fee||0),0),noFee=cs.filter(c=>c.fee==null).length;
+  const prog=all.filter(c=>c.deal==='가계약').length,dong=all.filter(c=>c.deal==='동호지정').length;
+  $('feeKpi').innerHTML='<div class="big"><small>'+(feeR==='m'?'이번 달':feeR==='y'?'올해':'전체')+' 수수료 합계</small><b>'+fmtMan(tot)+'</b></div><div><small>계약완료</small><b>'+cs.length+'건</b></div><div><small>진행 중 (가계약 · 동호지정)</small><b>'+prog+' · '+dong+'</b></div>';
+  const grp=(key)=>{const m={};for(const c of cs){const k=key(c);m[k]=(m[k]||0)+(c.fee||0)}return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+  const barHtml=arr=>{const mx=Math.max(1,...arr.map(x=>x[1]));return arr.length?arr.map(([k,v])=>'<div class="bar"><span class="nm3">'+esc(k)+'</span><span class="tr"><i style="width:'+Math.max(2,v/mx*100)+'%"></i></span><span class="v">'+fmtMan(v)+'</span></div>').join(''):'<div class="muted">계약완료 건이 없어요.</div>'};
+  $('feeByStaff').innerHTML=barHtml(grp(c=>nameOf(c.ownerId)));
+  $('feeBySite').innerHTML=barHtml(grp(c=>c.site||'(현장 미입력)'));
+  const months=[];for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
+  const mv=months.map(m=>done.filter(c=>ymd(new Date(c.dealAt)).slice(0,7)===m).reduce((a,c)=>a+(c.fee||0),0)),mx=Math.max(1,...mv);
+  $('feeByMonth').innerHTML=months.map((m,i)=>'<div class="mb"><b>'+(mv[i]?fmtMan(mv[i]).replace('원',''):'')+'</b><i style="height:'+(mv[i]/mx*120)+'px"></i><span>'+(+m.slice(5))+'월</span></div>').join('');
+  $('feeNote').textContent=noFee?'⚠ 수수료 금액을 안 적은 계약완료 '+noFee+'건이 있어요. 고객 보기 화면에서 "💰 수수료 금액 입력"을 눌러 주세요.':'계약완료로 체크할 때 적은 수수료 금액(만원)으로 계산해요.'}
+$('feeRange').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;feeR=b.dataset.r;for(const x of $('feeRange').children)x.setAttribute('aria-pressed',x===b);renderFee()});
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
