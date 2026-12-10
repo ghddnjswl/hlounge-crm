@@ -131,7 +131,7 @@ function inqType(c){const m=/^\[([^\]]+)\]/.exec(c.todo||'');const t=(m?m[1]+' '
   if(m&&m[1]==='인콜'||!m&&/인콜/.test(t))return '<span class="it it4">인콜</span>';
   if(m&&m[1]==='관심등록')return '<span class="it it1">관심 등록</span>';
   if(/선착순/.test(t))return '<span class="it it2">선착순 등록</span>';
-  if(c.stage==='방문예약'||/방문\s*예약/.test(t))return '<span class="it it3">방문예약</span>'+(c.nextAt?' <b>'+esc(fmtDate(c.nextAt))+(c.nextTime?' '+esc(c.nextTime):'')+'</b>':'');
+  if(c.stage==='방문예약'||/방문\s*예약/.test(t))return '<span class="it it3">방문예약'+(c.nextAt?' '+esc(fmtDate(c.nextAt))+(c.nextTime?' '+esc(c.nextTime):''):'')+'</span>';
   return '<span class="it it1">관심 등록</span>'}
 function card(c,dueView,ro,showOwner){
   const w=whenText(c),cls='c'+(isLate(c)?' late':'')+(dueView&&!isLate(c)&&c.nextAt===today()?' now':'');
@@ -147,16 +147,21 @@ function card(c,dueView,ro,showOwner){
   const whenB=w?(lateVisit?'<span class="lateB">⚠ 방문 확인 · '+esc(fmtDate(c.nextAt))+'</span>':'<span class="when">🏠 방문 '+esc(w)+'</span>'):'';
   const callB=c.callDate?(lateCall?'<span class="lateB">'+(c.callMiss?'⚠ 부재 확인 · ':'⚠ 콜 확인 · ')+esc(fmtDate(c.callDate))+'</span>':'<span class="callB">'+esc(callText(c))+'</span>'):'';
   const sub=[c.addr].filter(Boolean).map(esc).join(' · ');
+  if(isNewCall)return '<article class="c newc" data-id="'+esc(c.id)+'">'+
+    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+'</div>'+
+    '<div class="row">'+tel+(c.birth?'<span class="muted" style="font-size:14px">'+esc(c.birth)+'</span>':'')+inqType(c)+'</div>'+
+    '<div class="todoB newCall">📞 신규 (미확인 콜) · '+esc(String(c.todo).replace(/^\[[^\]]+\]\s*/,''))+'</div>'+
+    '<div class="acts">'+acts+'</div></article>';
   return '<article class="'+cls+'" data-id="'+esc(c.id)+'">'+
     '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.visitedAt?'<span class="tag vis">🏠 방문완료</span>':'')+(c.deal?'<span class="tag deal">📝 '+esc(c.deal)+'</span>':'')+(isSide(c.site)?'<span class="tag side">🤝 사이드'+(c.sideStatus?' · '+esc(c.sideStatus):'')+'</span>':'')+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+(showOwner?'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span>':'')+'</div>'+
     ((whenB||callB)?'<div class="row">'+whenB+callB+'</div>':'')+
     '<div class="row">'+tel+(sub?'<span class="muted" style="font-size:14px">'+sub+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 실패</span>':'')+'</div>'+
-    (c.todo?'<div class="todoB'+(/배정해 주세요/.test(c.todo)?'':' newCall')+'">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 콜 · '+esc(String(c.todo).replace(/^\[[^\]]+\]\s*/,''))+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
+    (c.todo?'<div class="todoB'+(/배정해 주세요/.test(c.todo)?'':' newCall')+'">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 (미확인 콜) · '+esc(String(c.todo).replace(/^\[[^\]]+\]\s*/,''))+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
     (isNewCall?'<div class="inqT">'+inqType(c)+'</div>':(notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>noteHtml(x,false,c)).join('')+'</div>':(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt&&!isNewCall?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
 }
 function render(){
   const todoL=list.filter(c=>c.todo).sort((a,b)=>(a.todoAt||'')<(b.todoAt||'')?-1:1);
-  $('todoWrap').hidden=!todoL.length;$('todoWrap').querySelector('h2').textContent=owner?'📥 배정할 고객 · 요청':'📞 신규 콜';$('todoList').innerHTML=todoL.map(c=>card(c,true)).join('');
+  $('todoWrap').hidden=!todoL.length;$('todoWrap').querySelector('h2').textContent=owner?'📥 배정할 고객 · 요청':'📞 신규 (미확인 콜)';$('todoList').innerHTML=todoL.map(c=>card(c,true)).join('');
   $('sTodo').hidden=!todoL.length;$('sTodo').textContent='요청 '+todoL.length+'건';
   renderToday();renderBell();
   {const n=[gfilter!=='전체',filter!=='전체',sortO!=='recent',hfilter!=='전체',dfilter!=='전체',vfilter!=='전체'].filter(Boolean).length;$('fltN').hidden=!n;$('fltN').textContent=n+'개 적용'}
@@ -663,7 +668,7 @@ async function openView(c){vC=c;const canEd=owner||c.ownerId===uid,ph=(c.phone||
 ['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRows[c.site].side_name,siteRows[c.site].side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',c.sideStatus||'미전달']]:[]),['수수료',(siteRows[c.site]||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]);
   $('vBody').innerHTML='<div style="height:12px"></div>'+
     (ph?'<div class="vq"><a class="call" href="tel:'+esc(ph)+'"'+(canEd?' data-cid="'+esc(c.id)+'"':'')+'>📞 전화하기</a>'+(canEd?'<button type="button" id="vSms">💬 문자보내기</button>':'')+'</div>':'')+
-    (c.todo?'<div class="todoB'+(/배정해 주세요/.test(c.todo)?'':' newCall')+'">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 콜 · '+esc(String(c.todo).replace(/^\[[^\]]+\]\s*/,'')))+'</div>':'')+
+    (c.todo?'<div class="todoB'+(/배정해 주세요/.test(c.todo)?'':' newCall')+'">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 (미확인 콜) · '+esc(String(c.todo).replace(/^\[[^\]]+\]\s*/,'')))+'</div>':'')+
     '<div class="fh">고객 감도</div><div class="seg vHeat" id="vHeat">'+['A','B','C','D'].map(h=>'<button type="button" data-vh="'+h+'" data-h="'+h+'" aria-pressed="'+(c.heat===h)+'"'+(canEd?'':' disabled')+'>'+h+' '+HEAT[h]+'</button>').join('')+'</div>'+
     '<div class="fh">추후 통화 스케줄</div><button type="button" class="vCall'+(c.callDate?' on':'')+'" id="vCallS"'+(canEd?'':' disabled')+'>'+(c.callDate?'📞 '+esc(fmtDate(c.callDate))+(c.callTime?' '+esc(c.callTime):' (시간 미정)'):'📅 추후 통화 잡기')+'<i>'+(canEd?(c.callDate?'바꾸기 ›':'누르기 ›'):'')+'</i></button>'+
     '<div class="fh">방문 여부'+(c.visitedAt?' <small>'+esc(hm(c.visitedAt))+' 방문</small>':c.stage==='방문예약'&&c.nextAt?' <small>'+esc(fmtDate(c.nextAt))+(c.nextTime?' '+esc(c.nextTime):'')+' 예약</small>':'')+'</div><div class="seg vVis" id="vVis">'+[['0','미정',visSt(c)==='미정'],['r','예약',visSt(c)==='예약'],['1','방문완료',visSt(c)==='방문완료']].map(([k,l,on])=>'<button type="button" data-vv="'+k+'" aria-pressed="'+on+'"'+(canEd?'':' disabled')+'>'+l+'</button>').join('')+'</div>'+
