@@ -12,12 +12,14 @@ const SITES=[...HI.map(n=>({n,g:'하이엔드'})),...LO.map(n=>({n,g:'일반'}))
 const STAGES=['관심고객','방문예약'];
 const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const cho=t=>[...t].map(ch=>{const c=ch.charCodeAt(0)-0xAC00;return c>=0&&c<11172?CHO[Math.floor(c/588)]:ch}).join('');
+const IDX=['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ','A','기타'],DBL={'ㄲ':'ㄱ','ㄸ':'ㄷ','ㅃ':'ㅂ','ㅆ':'ㅅ','ㅉ':'ㅈ'};
+const ini=k=>{if(k==='(현장 미입력)')return'기타';const ch=String(k).trim()[0]||'';const c=cho(ch);if(/[ㄱ-ㅎ]/.test(c))return DBL[c]||c;return/[a-z0-9]/i.test(ch)?'A':'기타'};
 const norm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
 const gradeOf=n=>(SITES.find(x=>x.n===n)||{}).g||'';
 
 let heat='',grade='',ctype='관심고객',hl=-1,matches=[];
 let hfilter='전체',gfilter='전체',filter='전체',siteF='',sortO='recent',sitePick=null,siteScope='all',siteH='전체';
-let curView='today',pendingCall=null,resC=null,resR='',missMode='2h',doneDays=3,resHeat='',smsC=null,notesBy={},uid=null,meP=null,owner=false,all=[],list=[],staff={},pending=[],teamPick=null;
+let curView='today',pendingCall=null,resC=null,resR='',missMode='2h',doneDays=3,resHeat='',smsC=null,siteIdx='',notesBy={},noteTxt={},uid=null,meP=null,owner=false,all=[],list=[],staff={},pending=[],teamPick=null;
 let editing=null,assignMode=false,assignTo=null,signup=false,lastSaved=null;
 
 const $=id=>document.getElementById(id);
@@ -90,7 +92,7 @@ async function enter(session){
 let soonT=null;const soon=()=>{clearTimeout(soonT);soonT=setTimeout(loadAll,300)};
 async function loadAll(){
   const [c,p,n]=await Promise.all([sb.from('customers').select('*').order('created_at'),sb.from('profiles').select('*'),sb.from('notes').select('customer_id,kind,body,created_at,author_id').order('created_at',{ascending:false}).limit(2000)]);
-  notesBy={};for(const x of (n.data||[])){const a=(notesBy[x.customer_id]=notesBy[x.customer_id]||[]);if(a.length<2)a.push(x)}
+  notesBy={};noteTxt={};for(const x of (n.data||[])){const a=(notesBy[x.customer_id]=notesBy[x.customer_id]||[]);if(a.length<2)a.push(x);noteTxt[x.customer_id]=(noteTxt[x.customer_id]||'')+' '+x.body}
   if(c.error||p.error){$('sync').textContent='불러오지 못했어요. 새로고침해 주세요.';return}
   staff={};pending=[];for(const r of p.data){if(r.approved)staff[r.id]=r;else pending.push(r)}
   all=c.data.map(fromRow);list=all.filter(x=>x.ownerId===uid);
@@ -138,15 +140,19 @@ function render(){
   renderToday();
   const due=list.filter(c=>isDue(c)&&!c.todo).sort(byKey);
   $('due').innerHTML=due.length?due.map(c=>card(c,true)).join(''):'<div class="empty">오늘 방문 예약이나 콜할 고객이 없어요.</div>';
-  const q=$('q').value.trim().toLowerCase();
-  const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(!q||[c.name,c.phone,c.memo,c.site,c.addr].join(' ').toLowerCase().includes(q))).sort(sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
+  const q=$('q').value.trim();
+  const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(!q||srch(c,q))).sort(sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
   $('all').innerHTML=shown.length?shown.map(c=>card(c,false)).join(''):'<div class="empty">'+(list.length?'조건에 맞는 고객이 없어요.':'아직 고객이 없어요. 위의 "+ 고객 추가"로 시작하세요.')+'</div>';
   $('sToday').textContent='오늘 방문 '+list.filter(c=>c.nextAt===today()).length+'명';
   $('sCall').textContent='오늘 콜 '+list.filter(isCallDue).length+'명';
   $('sLate').textContent='지난 예약 '+list.filter(isLate).length+'명';
   $('sAll').textContent='전체 '+list.length+'명';
   const sc={};for(const c of list){const k=c.site||'(현장 미입력)';sc[k]=(sc[k]||0)+1}
-  const opts=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]||a.localeCompare(b));
+  const all0=Object.keys(sc).sort((a,b)=>a==='(현장 미입력)'?1:b==='(현장 미입력)'?-1:a.localeCompare(b,'ko'));
+  const idxs=[...new Set(all0.map(ini))].sort((a,b)=>IDX.indexOf(a)-IDX.indexOf(b));
+  if(siteIdx&&!idxs.includes(siteIdx))siteIdx='';
+  $('siteIdx').innerHTML='<button type="button" data-k="" aria-pressed="'+(!siteIdx)+'">전체</button>'+idxs.map(k=>'<button type="button" data-k="'+esc(k)+'" aria-pressed="'+(k===siteIdx)+'">'+esc(k)+'</button>').join('');
+  const opts=all0.filter(k=>!siteIdx||ini(k)===siteIdx||k===siteF);
   $('siteChips').innerHTML='<button type="button" data-s="" aria-pressed="'+(!siteF)+'">전체<small>'+list.length+'</small></button>'+opts.map(k=>'<button type="button" data-s="'+esc(k)+'" aria-pressed="'+(k===siteF)+'">'+esc(k)+'<small>'+sc[k]+'</small></button>').join('');
   if(siteF&&!sc[siteF]){siteF=''}
   renderTeam();renderSites();
@@ -390,20 +396,48 @@ $('meView').addEventListener('click',e=>{if(e.target.closest('#todoList,#tl,#tlD
 $('teamCards').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=all.find(x=>x.id===b.closest('[data-id]').dataset.id);if(c)open(c,owner?'edit':'view')});
 $('addBtn').addEventListener('click',()=>open(null));
 $('cancel').addEventListener('click',()=>close('dlg'));
-$('q').addEventListener('input',render);
+// ---- 검색: 이름·번호·현장·거주지·메모 (초성도 가능) + 자동완성
+const isCho=t=>/^[ㄱ-ㅎ]+$/.test(t);
+function hay(c){return [c.name,c.phone,(c.phone||'').replace(/\D/g,''),c.site,c.addr,c.memo,c.todo,noteTxt[c.id]||''].join(' ')}
+function srch(c,q){const qs=norm(q);if(!qs)return true;const h=norm(hay(c));
+  if(h.includes(qs))return true;
+  if(/^\d{3,}$/.test(qs))return(c.phone||'').replace(/\D/g,'').includes(qs);
+  if(isCho(qs))return cho(norm([c.name,c.site,c.addr].join(''))).includes(qs);return false}
+function hitWhere(c,q){const qs=norm(q);
+  if(norm(c.name).includes(qs)||(isCho(qs)&&cho(norm(c.name)).includes(qs)))return'';
+  if((c.phone||'').replace(/\D/g,'').includes(qs.replace(/\D/g,''))&&/\d/.test(qs))return c.phone;
+  if(norm(c.site).includes(qs)||(isCho(qs)&&cho(norm(c.site)).includes(qs)))return'';
+  if(norm(c.addr).includes(qs))return c.addr;
+  const t=[c.memo,noteTxt[c.id]||''].join(' ');const i=norm(t).length?t.toLowerCase().indexOf(q.trim().toLowerCase()):-1;
+  if(i>=0)return'메모: …'+t.slice(Math.max(0,i-8),i+q.length+14).trim()+'…';return''}
+let sHits=[],sHl=-1;
+function fillSuggest(){const q=$('q').value.trim(),box=$('qList');
+  if(!q){box.hidden=true;return}
+  sHits=list.filter(c=>srch(c,q)).slice(0,8);
+  box.innerHTML=sHits.length?sHits.map((c,i)=>{const w=hitWhere(c,q);return'<li role="option" data-i="'+i+'" aria-selected="'+(i===sHl)+'"><b>'+esc(c.name)+'</b>'+(c.site?'<span class="ss">'+esc(c.site)+'</span>':'')+(c.heat?'<span class="tag h'+c.heat+'">'+c.heat+'</span>':'')+(w?'<div class="sw">'+esc(w)+'</div>':'')+'</li>'}).join(''):'<li class="none">찾는 고객이 없어요</li>';
+  box.hidden=false}
+$('q').addEventListener('input',()=>{sHl=-1;render();fillSuggest()});
+$('q').addEventListener('focus',fillSuggest);
+$('q').addEventListener('blur',()=>setTimeout(()=>$('qList').hidden=true,180));
+$('q').addEventListener('keydown',e=>{if($('qList').hidden)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sHl=Math.max(0,Math.min(sHits.length-1,sHl+(e.key==='ArrowDown'?1:-1)));fillSuggest()}
+  else if(e.key==='Enter'){e.preventDefault();const c=sHits[sHl>=0?sHl:0];if(c){$('qList').hidden=true;open(c,'edit')}}
+  else if(e.key==='Escape')$('qList').hidden=true});
+$('qList').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(!li)return;e.preventDefault();const c=sHits[+li.dataset.i];$('qList').hidden=true;$('q').blur();if(c)open(c,'edit')});
 const pick=e=>{const r=e.target.closest('tr[data-sid]');if(!r)return;if(e.type==='keydown'&&e.key!=='Enter')return;teamPick=r.dataset.sid;renderTeam();$('teamList').scrollIntoView({behavior:'smooth'})};
 $('teamRows').addEventListener('click',pick);$('teamRows').addEventListener('keydown',pick);
 function setView(v){curView=v;
   for(const x of $('tabs').children)x.setAttribute('aria-pressed',x.dataset.v===v);
   for(const x of $('bnav').children)x.setAttribute('aria-pressed',x.dataset.v===v);
-  const me=v==='today'||v==='mine';
+  const me=v==='today'||v==='mine';document.body.classList.toggle('v-mine',v==='mine');
   $('meView').hidden=!me;$('secToday').hidden=v!=='today';$('secMine').hidden=v!=='mine';
   $('teamView').hidden=v!=='team';$('siteView').hidden=v!=='site';$('myStats').hidden=!me;$('addBtn').hidden=!me;
-  $('hTitle').textContent=v==='team'?'팀 고객관리 현황':v==='site'?'현장별 고객관리':v==='mine'?'내 고객':'에이치라운지';
+  $('hTitle').textContent=v==='team'?'팀 고객관리 현황':v==='site'?'현장별 고객관리':v==='mine'?'내 전체 고객':'에이치라운지';
   renderTeam();renderSites();window.scrollTo(0,0)}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 $('bnav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 $('fab').addEventListener('click',()=>open(null));
+$('siteIdx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;siteIdx=b.dataset.k;render()});
 $('siteChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;siteF=b.dataset.s;render()});
 $('sortChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sortO=b.dataset.o;for(const x of $('sortChips').children)x.setAttribute('aria-pressed',x===b);render()});
 const pickSiteRow=e=>{const r=e.target.closest('tr[data-site]');if(!r)return;if(e.type==='keydown'&&e.key!=='Enter')return;sitePick=r.dataset.site;siteH='전체';renderSites();$('siteSec').scrollIntoView({behavior:'smooth'})};

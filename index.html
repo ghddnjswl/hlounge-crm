@@ -133,11 +133,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="list" id="due" hidden></div>
   </section>
   <section class="sec" id="secMine">
-    <h2>내 전체 고객</h2>
-    <div class="tools"><input id="q" type="search" placeholder="이름, 번호, 메모 검색" aria-label="고객 검색"></div>
+    <h2 class="mineH">내 전체 고객</h2>
+    <div class="tools qwrap"><input id="q" type="search" placeholder="🔍 이름 · 현장 · 번호 · 메모 검색 (초성 가능)" aria-label="고객 검색" autocomplete="off" role="combobox" aria-controls="qList" aria-expanded="false"><ul id="qList" class="qList" role="listbox" hidden></ul></div>
     <div class="fl" style="margin:4px 0 6px">현장</div>
+    <div class="chips idxChips" id="siteIdx"></div>
     <div class="chips siteChips" id="siteChips"></div>
-    <div class="chips" id="sortChips"><button type="button" data-o="recent" aria-pressed="true">🕒 최신 콜순</button><button type="button" data-o="plan" aria-pressed="false">📅 일정순</button><button type="button" data-o="name" aria-pressed="false">가나다순</button></div>
+    <div class="chips" id="sortChips"><button type="button" data-o="recent" aria-pressed="true">🕒 최근 기록순</button><button type="button" data-o="plan" aria-pressed="false">📅 일정순</button><button type="button" data-o="name" aria-pressed="false">가나다순</button></div>
     <div class="chips" id="hchips"></div>
     <div class="chips" id="gchips"></div>
     <div class="chips" id="chips"></div>
@@ -240,6 +241,26 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .sf .err:empty{display:none}.sf .err{margin-bottom:8px}
 .sf .foot{flex-wrap:nowrap}.sf .pri{flex:1;min-height:50px;font-size:17px}
 .memoBox{display:block}
+.idxChips{gap:6px!important;margin-bottom:6px}
+.idxChips button{min-width:40px;min-height:36px!important;padding:0 10px!important;font-weight:800}
+.qwrap{position:relative}
+.qwrap #q{width:100%;min-height:50px;font-size:16px;border-radius:12px}
+.qList{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;list-style:none;margin:0;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);max-height:60vh;overflow:auto}
+.qList li{padding:10px 12px;border-radius:8px;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.qList li[aria-selected=true],.qList li:hover{background:var(--soft)}
+.qList li b{font-size:16px}
+.qList .ss{font-size:13px;font-weight:700;color:var(--emd)}
+.qList .tag{font-size:11px}
+.qList .sw{flex-basis:100%;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qList li.none{color:var(--mut);cursor:default}
+@media(max-width:899px){
+  body.v-mine .top #today,body.v-mine #myStats,body.v-mine .top .me,body.v-mine .top #sync,body.v-mine .hbtns{display:none!important}
+  body.v-mine .top{padding-top:12px!important;padding-bottom:12px!important}
+  body.v-mine .top h1{font-size:21px!important;margin:0}
+  body.v-mine .mineH{display:none}
+  body.v-mine #secMine .qwrap{position:sticky;top:0;z-index:25;background:var(--bg);padding:8px 0}
+  body.v-mine #secMine .qList{top:calc(100% - 2px)}
+}
 #fSite{font-weight:800;color:var(--ink)}
 #fSite::placeholder{font-weight:400}
 .impH{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;color:#d7263d!important;font-weight:800}
@@ -448,6 +469,6 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
