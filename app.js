@@ -479,7 +479,7 @@ function renderToday(){
   items.sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0);
   $('tlCount').textContent=items.length?items.length+'건':'';
   $('tl').innerHTML=items.length?items.map(x=>{const c=x.c,over=x.d<t;
-    const tm=over?'<small>'+esc(fmtDate(x.d))+'</small>'+(x.k==='visit'?'방문 확인':c.callMiss?'부재 확인':'콜 확인'):x.tm?esc(x.tm):'<small>오늘</small>미정';
+    const tm=over?'<small>'+esc(fmtDate(x.d))+'</small>'+(x.k==='visit'?'방문 확인':c.callMiss?'부재 확인':'콜 확인'):(x.tm?esc(x.tm):'시간 미정')+'<small class="kd '+x.k+'">'+(x.k==='visit'?'방문 예약':'콜 하기')+'</small>';
     const ph=c.phone.replace(/[^0-9+]/g,'');
     const lastN=(notesBy[c.id]||[])[0];
     return '<div class="ti'+(over?' over':'')+'" data-id="'+esc(c.id)+'"><div class="tm">'+tm+'</div>'+
