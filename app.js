@@ -141,13 +141,13 @@ function render(){
   const due=list.filter(c=>isDue(c)&&!c.todo).sort(byKey);
   $('due').innerHTML=due.length?due.map(c=>card(c,true)).join(''):'<div class="empty">오늘 방문 예약이나 콜할 고객이 없어요.</div>';
   const q=$('q').value.trim();
-  const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(!q||srch(c,q))).sort(sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
+  const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(!siteIdx||ini(c.site||'(현장 미입력)')===siteIdx)&&(!q||srch(c,q))).sort(sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
   $('all').innerHTML=shown.length?shown.map(c=>card(c,false)).join(''):'<div class="empty">'+(list.length?'조건에 맞는 고객이 없어요.':'아직 고객이 없어요. 위의 "+ 고객 추가"로 시작하세요.')+'</div>';
   $('sToday').textContent='오늘 방문 '+list.filter(c=>c.nextAt===today()).length+'명';
   $('sCall').textContent='오늘 콜 '+list.filter(isCallDue).length+'명';
   $('sLate').textContent='지난 예약 '+list.filter(isLate).length+'명';
   $('sAll').textContent='전체 '+list.length+'명';
-  const sc={};for(const c of list){const k=c.site||'(현장 미입력)';sc[k]=(sc[k]||0)+1}
+  const sc={};for(const c of list){if(gfilter!=='전체'&&c.grade!==gfilter)continue;const k=c.site||'(현장 미입력)';sc[k]=(sc[k]||0)+1}
   const all0=Object.keys(sc).sort((a,b)=>a==='(현장 미입력)'?1:b==='(현장 미입력)'?-1:a.localeCompare(b,'ko'));
   const idxs=[...new Set(all0.map(ini))].sort((a,b)=>IDX.indexOf(a)-IDX.indexOf(b));
   if(siteIdx&&!idxs.includes(siteIdx))siteIdx='';
