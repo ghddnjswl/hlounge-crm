@@ -488,6 +488,13 @@ function renderToday(){
       '<div class="qa">'+(ph?'<a class="call" href="tel:'+esc(ph)+'" data-cid="'+esc(c.id)+'" aria-label="전화">📞</a><button type="button" data-a="sms" aria-label="문자">💬</button>':'')+
       (x.k==='visit'?'<button type="button" data-a="visited" aria-label="방문 완료">✅</button>':'')+'</div></div>'}).join('')
     :'<div class="empty">오늘 스케줄이 없어요 👍<br><span style="font-size:14px">고객 창에서 "추후 통화 스케줄"이나 방문예약을 잡으면 여기에 떠요.</span></div>';
+  // 다가오는 방문예약 (내일 ~ 모레)
+  const d2=addDays(2),up=list.filter(c=>c.stage==='방문예약'&&c.nextAt&&c.nextAt>t&&c.nextAt<=d2).sort((a,b)=>(a.nextAt+(a.nextTime||'99'))<(b.nextAt+(b.nextTime||'99'))?-1:1);
+  $('upWrap').hidden=!up.length;
+  $('tlUp').innerHTML=up.map(c=>{const dn=Math.round((new Date(c.nextAt+'T00:00')-new Date(t+'T00:00'))/864e5),ph=(c.phone||'').replace(/[^0-9+]/g,'');
+    return '<div class="ti" data-id="'+esc(c.id)+'"><div class="tm"><span class="dd">D-'+dn+'</span><small>'+esc(fmtDate(c.nextAt))+'</small>'+(c.nextTime?esc(c.nextTime):'시간 미정')+'</div>'+
+      '<div class="who" data-a="view"><b>🏠 '+esc(c.name)+'</b>'+(c.heat?' <span class="tag h'+c.heat+'" style="font-size:11px">'+c.heat+'</span>':'')+'<div>'+esc(c.site||'')+'</div></div>'+
+      '<div class="qa">'+(ph?'<a class="call" href="tel:'+esc(ph)+'" data-cid="'+esc(c.id)+'" aria-label="전화">📞</a><button type="button" data-a="sms" aria-label="문자">💬</button>':'')+'</div></div>'}).join('');
   // 끝낸 일: 오늘 내가 남긴 통화·부재·방문 기록
   const done=[];
   for(const c of list){const n=(notesBy[c.id]||[]).find(x=>x.author_id===uid&&['call','miss','visit','drop','vplan'].includes(x.kind)&&ymd(new Date(x.created_at))===t);
