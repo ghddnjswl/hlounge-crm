@@ -138,7 +138,7 @@ function card(c,dueView,ro,showOwner){
     ((whenB||callB)?'<div class="row">'+whenB+callB+'</div>':'')+
     '<div class="row">'+tel+(sub?'<span class="muted" style="font-size:14px">'+sub+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 실패</span>':'')+'</div>'+
     (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 콜 · '+esc(c.todo)+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
-    ((notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(noteHtml).join('')+'</div>':(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
+    ((notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>noteHtml(x)).join('')+'</div>':(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
 }
 function render(){
   const todoL=list.filter(c=>c.todo).sort((a,b)=>(a.todoAt||'')<(b.todoAt||'')?-1:1);
