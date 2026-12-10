@@ -8,7 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="고객관리">
-<script>try{if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&(navigator.standalone||matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("ios-pwa")}catch(e){}</script>
+<script>try{if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&(navigator.standalone||matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("ios-pwa")}catch(e){}
+document.addEventListener("DOMContentLoaded",function(){var t=document.getElementById("pwaTag");if(t)t.textContent=document.documentElement.classList.contains("ios-pwa")?" · 아이폰앱":""})</script>
 <link rel="manifest" href="manifest.json?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <link rel="icon" href="icon-192.png?v=4">
@@ -90,7 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <p id="today"></p>
     <div class="stats" id="myStats"><span class="stat" id="sToday">오늘 방문 0명</span><span class="stat" id="sCall">콜 0명</span><span class="stat" id="sLate">지난 예약 0명</span><span class="stat" id="sTodo" hidden>요청 0건</span><span class="stat" id="sAll">전체 0명</span></div>
     <div class="tabs" id="tabs" hidden><button type="button" data-v="today" aria-pressed="true">오늘 스케줄</button><button type="button" data-v="mine" aria-pressed="false">고객</button><button type="button" data-v="side" aria-pressed="false">사이드</button><button type="button" data-v="team" aria-pressed="false">팀 현황</button></div>
-    <div id="sync">불러오는 중…</div>
+    <div id="sync">불러오는 중…</div><div class="ver">버전 12.10-2225<span id="pwaTag"></span></div>
     <div class="me"><span id="meName"></span><button type="button" id="pushBtn">알림 켜기</button><button type="button" id="logout">로그아웃</button></div>
     <div class="toast" id="toast" role="status" hidden></div>
   </div>
@@ -286,6 +287,7 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .sf .foot{flex-wrap:nowrap}.sf .pri{flex:1;min-height:50px;font-size:17px}
 .memoBox{display:block}
 .c[data-id]{cursor:pointer}
+.ver{font-size:11px;opacity:.55;margin-top:2px}
 .inqT{display:flex;align-items:center;gap:8px;font-size:15px}
 .newc .it,.inqT .it{font-weight:800;border-radius:99px;padding:5px 12px;font-size:14px}
 .it1{background:#eef4ff;color:#1a5fd0}.it4{background:#e3f1ea;color:#1f6a4c}.it2{background:#fff1d6;color:#8a5300}.it3{background:#f1eaff;color:#5b34c4}
@@ -455,7 +457,7 @@ body.v-mine #hTitle::before{display:none}
 /* 휴대폰 앱 느낌: 하단 탭, + 버튼, 오늘 할 일 목록 */
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 4px 6px}
 html.ios-pwa .bnav{padding-bottom:24px}
-html.ios-pwa #appView{padding-top:18px;background:#fff}
+html.ios-pwa #appView{padding-top:22px;background:#fff}
 html.ios-pwa #appView .top{border-radius:0}
 html.ios-pwa .fab{bottom:100px}
 .bnav button{border:0;background:none;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mut)}
