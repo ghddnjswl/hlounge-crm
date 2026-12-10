@@ -687,9 +687,9 @@ function renderSide(){
         '<div class="go">'+(pp?'<a class="send" href="'+esc(smsLink(pp,sideMsg(c)))+'" data-send="1">📤 넘기기 (문자)</a>':'<button type="button" class="send" data-copy="1">📋 고객 정보 복사</button>')+'</div>':'<div class="pt">상태: '+esc(c.sideStatus||'미전달')+'</div>')+'</div>'}).join('')
     :'<div class="empty">'+(cs.length?'조건에 맞는 고객이 없어요.':'사이드 현장 고객이 없어요. 아래 "현장 구분"에서 사이드 현장을 정해 주세요.')+'</div>';
   const pool=SITES.filter(x=>x.g===sdG);
-  $('sdHint').textContent=owner?'현장을 누르면 직접·사이드와 사이드 담당자 정보를 정할 수 있어요.':'현장 구분은 대표님이 정해요.';
+  
   $('sdSites').innerHTML=pool.map(x=>{const r=siteRows[x.n]||{},sd=r.kind==='side';
-    return '<div class="sdRow'+(owner?'':' ro')+'" data-site="'+esc(x.n)+'"><div class="nm2">'+esc(x.n)+(sd?'<small>'+esc([r.side_name,r.side_phone,r.side_fee?'수수료 '+r.side_fee:''].filter(Boolean).join(' · ')||'담당자 정보 없음')+'</small>':'')+'</div><span class="k '+(sd?'side':'direct')+'">'+(sd?'🤝 사이드':'직접')+'</span></div>'}).join('');
+    return '<div class="sdRow" data-site="'+esc(x.n)+'"><div class="nm2">'+esc(x.n)+(sd?'<small>'+esc([r.side_name,r.side_phone,r.side_fee?'수수료 '+r.side_fee:''].filter(Boolean).join(' · ')||'담당자 정보 없음')+'</small>':'')+'</div><span class="k '+(sd?'side':'direct')+'">'+(sd?'🤝 사이드':'직접')+'</span></div>'}).join('');
 }
 async function setSideStatus(c,st){const t=new Date().toISOString();const ns=c.sideStatus===st?'':st;
   const row={side_status:ns,updated_at:t};if(ns==='전달'&&!c.sideAt)row.side_at=t;
@@ -706,7 +706,7 @@ $('sdList').addEventListener('click',e=>{const card=e.target.closest('.sdc');if(
 let sdKind='direct';
 function setSdKind(k){sdKind=k;for(const x of $('sdKind').children)x.setAttribute('aria-pressed',x.dataset.k===k);$('sdSideBox').hidden=k!=='side'}
 $('sdKind').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSdKind(b.dataset.k)});
-$('sdSites').addEventListener('click',e=>{const row=e.target.closest('.sdRow');if(!row||!owner)return;const s=row.dataset.site,r=siteRows[s]||{};sdEdit=s;
+$('sdSites').addEventListener('click',e=>{const row=e.target.closest('.sdRow');if(!row)return;const s=row.dataset.site,r=siteRows[s]||{};sdEdit=s;
   $('sdT').textContent=s;setSdKind(r.kind==='side'?'side':'direct');$('sdName').value=r.side_name||'';$('sdPhone').value=r.side_phone||'';$('sdFee').value=r.side_fee||'';$('sdAddr').value=r.mh_addr||siteInfo[s]||'';$('sdErr').textContent='';show('sdDlg')});
 $('sdPhone').addEventListener('input',()=>{const v=fmtPhone($('sdPhone').value);if(v!==$('sdPhone').value)$('sdPhone').value=v});
 $('sdX').addEventListener('click',()=>close('sdDlg'));
