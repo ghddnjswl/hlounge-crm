@@ -907,6 +907,9 @@ function deepAdd(){try{const q=new URLSearchParams(location.search);const add=q.
   if(owner){for(const x of $('fInq').children)x.setAttribute('aria-pressed',x.dataset.q===add)}
   else{$('fMemo').value='['+add+'] ';}
   setTimeout(()=>$('fPhone').focus(),300)}catch(e){}}
+// 아이폰: 두 번 탭·두 손가락 확대 막기
+(function(){let last=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-last<320&&!e.target.closest('input,textarea,select')){e.preventDefault()}last=n},{passive:false});
+  for(const ev of ['gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false})})();
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
