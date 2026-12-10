@@ -132,7 +132,7 @@ function card(c,dueView,ro,showOwner){
   const canVisit=!ro&&c.stage==='방문예약'&&c.nextAt&&c.nextAt<=today();
   const reqBtn=!ro&&c.todo&&c.ownerId===uid&&!/배정해 주세요/.test(c.todo)?'<button type="button" class="vbtn" data-a="reqdone">✅ 확인</button>':'';
   const visitBtn=reqBtn+(canVisit?'<button type="button" class="vbtn" data-a="visited">✅ 방문 완료</button>':'');
-  const acts=visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="edit">고객정보수정</button>':ro?'<button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="cmt">💬 코멘트 달기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="edit">고객정보수정</button>')+(canEd&&!ro&&c.phone?'<button type="button" class="smsBtn ab" data-a="sms">문자발송</button>':'');
+  const acts=visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="edit">고객정보수정</button>':ro?'<button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="cmt">💬 코멘트 달기</button>':(dueView?'<button type="button" class="done" data-a="call">상담기록 추가</button>':'')+'<button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="edit">고객정보수정</button>')+(canEd&&!ro&&c.phone?'<button type="button" class="smsBtn ab" data-a="sms">문자발송</button>':'');
   const lateVisit=c.nextAt&&c.nextAt<today(),lateCall=c.callDate&&c.callDate<today();
   const whenB=w?(lateVisit?'<span class="lateB">⚠ 방문 확인 · '+esc(fmtDate(c.nextAt))+'</span>':'<span class="when">🏠 방문 '+esc(w)+'</span>'):'';
   const callB=c.callDate?(lateCall?'<span class="lateB">'+(c.callMiss?'⚠ 부재 확인 · ':'⚠ 콜 확인 · ')+esc(fmtDate(c.callDate))+'</span>':'<span class="callB">'+esc(callText(c))+'</span>'):'';
@@ -271,19 +271,19 @@ function open(c,mode,preTo){
   if(assignMode){const ids=Object.keys(staff).filter(id=>id!==uid);
     $('fWho').innerHTML=ids.length?ids.map(id=>'<button type="button" role="radio" data-sid="'+esc(id)+'" aria-checked="'+(id===assignTo)+'">'+esc(nameOf(id))+'</button>').join(''):'<button type="button" disabled>승인된 팀원이 없어요</button>'}
   editing=ro?null:(c||null);$('err').textContent='';
-  $('dTitle').textContent=assignMode&&!c?'고객 배정':mode==='assign'&&c?c.name+' 님 담당자 배정':c?(afterCall?c.name+' 님 메모 추가':(ro?c.name+' 님 (보기 전용)':'고객 정보')):'고객 추가';
+  $('dTitle').textContent=assignMode&&!c?'고객 배정':mode==='assign'&&c?c.name+' 님 담당자 배정':c?(afterCall?c.name+' 님 상담기록 추가':(ro?c.name+' 님 (보기 전용)':'고객 정보')):'고객 추가';
   $('todoGrp').hidden=!assignMode;$('fTodo').value=assignMode?(c&&c.todo&&!/배정해 주세요/.test(c.todo)?c.todo:'콜 부탁해요'):'';
   setGrade(c?.grade||'');closeList();$('fName').value=c?.name||'';$('fPhone').value=c?.phone||'';syncCall();$('fSite').value=c?.site||'';$('fBirth').value=fmtBirth(c?.birth);setHeat(c?.heat||'');$('fAddr').value=c?.addr||'';
   setType(STAGES.includes(c?.stage)?c.stage:'관심고객');
   $('fDate').value=c?.nextAt||'';setTimeOpt(c?.nextTime||'');
   $('fCallDate').value=visited?'':(c?.callDate||'');fillTimes($('fCallTime'),visited?'':(c?.callTime||''),'시간 미정 (오전 9시 알림)');
   $('fMemo').value='';tickNow();$('memoNow').hidden=ro;$('fMemo').closest('label').hidden=ro;
-  $('memoLbl').textContent=assignMode&&!c?'참고 메모 (선택)':(c?'통화 메모 추가':'통화 메모');
+  $('memoLbl').textContent=assignMode&&!c?'참고 메모 (선택)':(c?(afterCall?'상담기록':'상담기록 추가 (선택)'):'상담기록');
   for(const el of $('form').querySelectorAll('input,select,textarea,.seg button,.quick2 button'))el.disabled=ro;
   $('delBtn').hidden=!c||ro||afterCall;$('save').hidden=ro;
   $('form').dataset.call=afterCall?'1':'';$('form').dataset.visited=visited?'1':'';
   if(visited){setType('관심고객');$('fDate').value='';$('dTitle').textContent=c.name+' 님 방문 완료';$('memoLbl').textContent='방문 상담 내용';$('fMemo').placeholder='예: 84A 마음에 들어함, 대출 확인 후 연락 주기로';}
-  else $('fMemo').placeholder='통화 내용을 적어 주세요. 저장하면 지금 시각으로 기록돼요.';
+  else $('fMemo').placeholder='상담 내용을 적어 주세요. 저장하면 지금 시각으로 기록돼요.';
   // 메모 추가: 코멘트 칸만 (방문 완료 때는 다음 통화 일정도 같이)
   for(const g of $('form').querySelectorAll('.sb > .grp'))g.classList.toggle('mo-hide',afterCall&&!g.contains($('fMemo'))&&!(visited&&g.id==='callGrp'));
   if(afterCall&&!visited)setTimeout(()=>$('fMemo').focus(),250);
@@ -651,7 +651,7 @@ async function openView(c){vC=c;const canEd=owner||c.ownerId===uid,ph=(c.phone||
     '<div class="fh">계약 단계'+(c.dealAt?' <small>'+esc(hm(c.dealAt))+'</small>':'')+'</div><div class="seg dealSeg" id="vDeal">'+DEALS.map(d=>'<button type="button" data-deal="'+d+'" aria-pressed="'+(c.deal===d)+'"'+(canEd?'':' disabled')+'>'+d+'</button>').join('')+'</div>'+
     '<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>').join('')+'</dl>'+
     '<h3 class="vh">상담 기록</h3><div id="vLogs"><div class="muted">불러오는 중…</div></div>';
-  $('vFoot').innerHTML=canEd?'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vMemo">메모 추가</button>':'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vCmt">💬 코멘트 달기</button>';
+  $('vFoot').innerHTML=canEd?'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vMemo">상담기록 추가</button>':'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vCmt">💬 코멘트 달기</button>';
   show('vw');
   const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
   if(vC!==c)return;
