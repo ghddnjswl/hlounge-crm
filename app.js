@@ -442,6 +442,7 @@ $('scopeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if
 $('teamCards').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=all.find(x=>x.id===b.closest('[data-id]').dataset.id);if(c)open(c,owner?'edit':'view')});
 $('addBtn').addEventListener('click',()=>open(null,owner?'add':undefined));
 $('cancel').addEventListener('click',()=>close('dlg'));
+$('cancel2').addEventListener('click',()=>close('dlg'));
 // ---- 검색: 이름·번호·현장·거주지·메모 (초성도 가능) + 자동완성
 const isCho=t=>/^[ㄱ-ㅎ]+$/.test(t);
 function hay(c){return [c.name,c.phone,(c.phone||'').replace(/\D/g,''),c.site,c.addr,c.memo,c.todo,noteTxt[c.id]||''].join(' ')}
