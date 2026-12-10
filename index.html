@@ -341,6 +341,7 @@ body.v-mine #hTitle::before{display:none}
 .ntList li.none{display:block;border:0;color:var(--mut);cursor:default}
 .mo-hide{display:none!important}
 .tag.vis{background:#e3f1ea;color:#1f6a4c;font-weight:800}
+.vVis button[aria-pressed=true][data-vv="r"]{background:#7a4cc2!important;border-color:#7a4cc2!important;color:#fff!important}
 .vVis button[aria-pressed=true][data-vv="1"]{background:var(--call)!important;border-color:var(--call)!important;color:#fff!important}
 .tag.deal{background:#e8e0ff;color:#4b2a99;font-weight:800}
 .dealSeg{margin:4px 0 2px}
@@ -646,7 +647,7 @@ body.v-mine #hTitle::before{display:none}
   <p class="muted" id="csP" style="margin:4px 0 12px"></p>
   <div class="csQ" id="csQ"><button type="button" data-d="0"><span>☀️</span>오늘</button><button type="button" data-d="1"><span>🌙</span>내일</button><button type="button" data-d="2"><span>✌️</span>2일 후</button><button type="button" data-d="3"><span>🗓️</span>3일 후</button><button type="button" data-d="7"><span>📅</span>1주일 후</button></div>
   <div class="two" style="margin-top:12px"><label class="fl">날짜<input type="date" id="csDate"></label><label class="fl">시간<select id="csTime"></select></label></div>
-  <p class="muted" style="font-size:13px;margin:8px 0 0">그 시간에 담당자 휴대폰으로 알림이 가요. 시간 미정이면 오전 9시에 알려 줘요.</p>
+  <p class="muted" style="font-size:13px;margin:8px 0 0" id="csHint">그 시간에 담당자 휴대폰으로 알림이 가요. 시간 미정이면 오전 9시에 알려 줘요.</p>
   <div class="err" id="csErr"></div>
   <div class="foot"><button type="button" id="csClr">일정 지우기</button><span style="flex:1"></span><button type="button" id="csNo">취소</button><button type="button" class="pri" id="csOk">저장</button></div>
 </div></dialog>
@@ -714,6 +715,6 @@ body.v-mine #hTitle::before{display:none}
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=73"></script>
+<script src="app.js?v=75"></script>
 </body>
 </html>

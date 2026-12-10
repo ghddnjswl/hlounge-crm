@@ -113,9 +113,9 @@ sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN'||ev==='INITIAL_SESS
 
 // ---------- 화면 ----------
 $('today').textContent=(()=>{const d=new Date();return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+DOW[d.getDay()]+'요일'})();
-$('vchips').innerHTML=['전체','방문함','미방문'].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-v="'+s+'">'+s+'</button>').join('');
+$('vchips').innerHTML=['전체','미정','예약','방문완료'].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-v="'+s+'">'+s+'</button>').join('');
 $('vchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vfilter=b.dataset.v;for(const x of $('vchips').children)x.setAttribute('aria-pressed',x===b);render()});
-$('dchips').innerHTML=['전체','동호지정','가계약','계약완료'].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-d="'+s+'">'+s+'</button>').join('');
+$('dchips').innerHTML=['전체','고민중','동호지정','가계약','계약완료'].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-d="'+s+'">'+s+'</button>').join('');
 $('dchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dfilter=b.dataset.d;for(const x of $('dchips').children)x.setAttribute('aria-pressed',x===b);render()});
 $('hchips').innerHTML=['전체','A','B','C','D'].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-h="'+s+'">'+s+'</button>').join('');
 $('gchips').innerHTML=['전체','일반','하이엔드'].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-g="'+s+'">'+s+'</button>').join('');
@@ -141,7 +141,7 @@ function card(c,dueView,ro,showOwner){
   const callB=c.callDate?(lateCall?'<span class="lateB">'+(c.callMiss?'⚠ 부재 확인 · ':'⚠ 콜 확인 · ')+esc(fmtDate(c.callDate))+'</span>':'<span class="callB">'+esc(callText(c))+'</span>'):'';
   const sub=[c.addr].filter(Boolean).map(esc).join(' · ');
   return '<article class="'+cls+'" data-id="'+esc(c.id)+'">'+
-    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.visitedAt?'<span class="tag vis">🏠 방문함</span>':'')+(c.deal?'<span class="tag deal">📝 '+esc(c.deal)+'</span>':'')+(isSide(c.site)?'<span class="tag side">🤝 사이드'+(c.sideStatus?' · '+esc(c.sideStatus):'')+'</span>':'')+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+(showOwner?'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span>':'')+'</div>'+
+    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.visitedAt?'<span class="tag vis">🏠 방문완료</span>':'')+(c.deal?'<span class="tag deal">📝 '+esc(c.deal)+'</span>':'')+(isSide(c.site)?'<span class="tag side">🤝 사이드'+(c.sideStatus?' · '+esc(c.sideStatus):'')+'</span>':'')+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+(showOwner?'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span>':'')+'</div>'+
     ((whenB||callB)?'<div class="row">'+whenB+callB+'</div>':'')+
     '<div class="row">'+tel+(sub?'<span class="muted" style="font-size:14px">'+sub+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 실패</span>':'')+'</div>'+
     (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 콜 · '+esc(c.todo)+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
@@ -157,7 +157,7 @@ function render(){
   $('due').innerHTML=due.length?due.map(c=>card(c,true)).join(''):'<div class="empty">오늘 방문 예약이나 콜할 고객이 없어요.</div>';
   const q=$('q').value.trim();
   const src=scopeAll?all:list;
-  const shown=src.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(dfilter==='전체'||c.deal===dfilter)&&(vfilter==='전체'||(vfilter==='방문함'?!!c.visitedAt:!c.visitedAt))&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(pickId?c.id===pickId:(!siteIdx||ini(c.site||'(현장 미입력)')===siteIdx)&&(!q||srch(c,q)))).sort(sortO==='new'?(a,b)=>(b.createdAt||'')>(a.createdAt||'')?1:-1:sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
+  const shown=src.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(dfilter==='전체'||c.deal===dfilter)&&(vfilter==='전체'||visSt(c)===vfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(pickId?c.id===pickId:(!siteIdx||ini(c.site||'(현장 미입력)')===siteIdx)&&(!q||srch(c,q)))).sort(sortO==='new'?(a,b)=>(b.createdAt||'')>(a.createdAt||'')?1:-1:sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
   $('all').innerHTML=shown.length?shown.map(c=>scopeAll?card(c,false,!(owner||c.ownerId===uid),true):card(c,false)).join(''):'<div class="empty">'+(src.length?'조건에 맞는 고객이 없어요.':'아직 고객이 없어요. 위의 "+ 고객 추가"로 시작하세요.')+'</div>';
   $('sToday').textContent='오늘 방문 '+list.filter(c=>c.nextAt===today()).length+'명';
   $('sCall').textContent='오늘 콜 '+list.filter(isCallDue).length+'명';
@@ -655,8 +655,8 @@ async function openView(c){vC=c;const canEd=owner||c.ownerId===uid,ph=(c.phone||
     (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 콜 · '+esc(c.todo))+'</div>':'')+
     '<div class="fh">고객 감도</div><div class="seg vHeat" id="vHeat">'+['A','B','C','D'].map(h=>'<button type="button" data-vh="'+h+'" data-h="'+h+'" aria-pressed="'+(c.heat===h)+'"'+(canEd?'':' disabled')+'>'+h+' '+HEAT[h]+'</button>').join('')+'</div>'+
     '<div class="fh">추후 통화 스케줄</div><button type="button" class="vCall'+(c.callDate?' on':'')+'" id="vCallS"'+(canEd?'':' disabled')+'>'+(c.callDate?'📞 '+esc(fmtDate(c.callDate))+(c.callTime?' '+esc(c.callTime):' (시간 미정)'):'📅 추후 통화 잡기')+'<i>'+(canEd?(c.callDate?'바꾸기 ›':'누르기 ›'):'')+'</i></button>'+
-    '<div class="fh">방문 여부'+(c.visitedAt?' <small>'+esc(hm(c.visitedAt))+'</small>':'')+'</div><div class="seg vVis" id="vVis"><button type="button" data-vv="0" aria-pressed="'+(!c.visitedAt)+'"'+(canEd?'':' disabled')+'>미방문</button><button type="button" data-vv="1" aria-pressed="'+(!!c.visitedAt)+'"'+(canEd?'':' disabled')+'>🏠 방문함</button></div>'+
-    '<div class="fh">계약 단계'+(c.dealAt?' <small>'+esc(hm(c.dealAt))+'</small>':'')+'</div><div class="seg dealSeg" id="vDeal">'+DEALS.map(d=>'<button type="button" data-deal="'+d+'" aria-pressed="'+(c.deal===d)+'"'+(canEd?'':' disabled')+'>'+d+'</button>').join('')+'</div>'+(c.deal==='계약완료'&&canEd?'<button type="button" class="feeEdit" id="vFee">💰 수수료 '+(c.fee!=null?fmtMan(c.fee):'금액 입력')+' · 고치기</button>':'')+
+    '<div class="fh">방문 여부'+(c.visitedAt?' <small>'+esc(hm(c.visitedAt))+' 방문</small>':c.stage==='방문예약'&&c.nextAt?' <small>'+esc(fmtDate(c.nextAt))+(c.nextTime?' '+esc(c.nextTime):'')+' 예약</small>':'')+'</div><div class="seg vVis" id="vVis">'+[['0','미정',visSt(c)==='미정'],['r','예약',visSt(c)==='예약'],['1','방문완료',visSt(c)==='방문완료']].map(([k,l,on])=>'<button type="button" data-vv="'+k+'" aria-pressed="'+on+'"'+(canEd?'':' disabled')+'>'+l+'</button>').join('')+'</div>'+
+    ((c.visitedAt||c.deal)?'<div class="fh">계약 단계'+(c.dealAt?' <small>'+esc(hm(c.dealAt))+'</small>':'')+'</div><div class="seg dealSeg" id="vDeal">'+DEALS.map(d=>'<button type="button" data-deal="'+d+'" aria-pressed="'+(c.deal===d)+'"'+(canEd?'':' disabled')+'>'+d+'</button>').join('')+'</div>'+(c.deal==='계약완료'&&canEd?'<button type="button" class="feeEdit" id="vFee">💰 수수료 '+(c.fee!=null?fmtMan(c.fee):'금액 입력')+' · 고치기</button>':''):'')+
     '<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>').join('')+'</dl>'+(canEd?'<button type="button" class="vEditL" id="vEdit2">✏️ 이름·연락처 등 정보 수정</button>':'')+
     '<h3 class="vh">상담 기록</h3><div id="vLogs"><div class="muted">불러오는 중…</div></div>';
   $('vFoot').innerHTML=canEd?'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vMemo">상담기록 추가</button>':'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vCmt">💬 코멘트 달기</button>';
@@ -675,7 +675,7 @@ $('vw').addEventListener('click',e=>{const t=e.target;if(!vC)return;
   else if(t.closest('#vFee')){askFee(vC)}
   else if(t.closest('#vEdit2')){close('vw');open(vC,'edit')}
   else if(t.closest('#vCallS')){openCS(vC)}
-  else if(t.closest('[data-vv]')){const b=t.closest('[data-vv]');if(!b.disabled)setVisited(vC,b.dataset.vv==='1')}
+  else if(t.closest('[data-vv]')){const b=t.closest('[data-vv]');if(!b.disabled){const k=b.dataset.vv;if(k==='r')openCS(vC,'visit');else setVisit(vC,k==='1'?'방문완료':'미정')}}
   else if(t.closest('[data-vh]')){const b=t.closest('[data-vh]');if(!b.disabled)setHeatQuick(vC,b.dataset.vh)}
   else{const d=t.closest('[data-deal]');if(d&&!d.disabled)askDeal(vC,d.dataset.deal)}});
 let dcf=null;
@@ -687,7 +687,7 @@ function askDeal(c,d){const off=c.deal===d;dcf={c,d};
   show('dcf')}
 $('dcfNo').addEventListener('click',()=>{dcf=null;close('dcf')});
 $('dcfYes').addEventListener('click',()=>{const x=dcf;dcf=null;const fv=$('dcfFeeL').hidden?undefined:$('dcfFee').value.replace(/[^0-9.]/g,'');close('dcf');if(!x)return;if(x.feeOnly){saveFee(x.c,fv);return}setDeal(x.c,x.d,fv)});
-const DEALS=['동호지정','가계약','계약완료'];
+const DEALS=['고민중','동호지정','가계약','계약완료'];
 async function setDeal(c,d,fv){const nd=c.deal===d?'':d,t=new Date().toISOString();
   const row={deal:nd,deal_at:nd?t:null,updated_at:t};if(nd==='계약완료'&&fv!==undefined)row.fee_amount=fv===''?null:+fv;if(nd!=='계약완료')row.fee_amount=null;
   const {error}=await sb.from('customers').update(row).eq('id',c.id);
@@ -835,22 +835,31 @@ function renderFee(){if(!$('feeKpi'))return;const now=new Date(),ym=d=>d.slice(0
   $('feeNote').textContent=noFee?'⚠ 수수료 금액을 안 적은 계약완료 '+noFee+'건이 있어요. 고객 보기 화면에서 "💰 수수료 금액 입력"을 눌러 주세요.':'계약완료로 체크할 때 적은 수수료 금액(만원)으로 계산해요.'}
 $('feeRange').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;feeR=b.dataset.r;for(const x of $('feeRange').children)x.setAttribute('aria-pressed',x===b);renderFee()});
 // ================= 보기 화면: 감도 · 추후 통화 바로 바꾸기 =================
-async function setVisited(c,on){if(!!c.visitedAt===on)return;const t=new Date().toISOString();
-  const {error}=await sb.from('customers').update({visited_at:on?t:null,updated_at:t}).eq('id',c.id);
+const visSt=c=>c.visitedAt?'방문완료':c.stage==='방문예약'?'예약':'미정';
+async function setVisit(c,st){if(visSt(c)===st)return;const on=st==='방문완료',t=new Date().toISOString();const wasRes=c.stage==='방문예약';
+  const {error}=await sb.from('customers').update({visited_at:on?t:null,stage:'관심고객',updated_at:t}).eq('id',c.id);
   if(error){toast(/visited_at/.test(error.message||'')?'13 SQL을 먼저 실행해 주세요':'저장하지 못했어요');return}
-  await sb.from('notes').insert({customer_id:c.id,kind:on?'visit':'memo',body:on?'🏠 방문함으로 체크':'미방문으로 바꿈'});
-  c.visitedAt=on?t:'';toast(on?'방문함으로 체크했어요':'미방문으로 바꿨어요');openView(c);loadAll()}
+  await sb.from('notes').insert({customer_id:c.id,kind:on?'visit':'memo',body:on?'🏠 방문완료':'방문 여부 미정으로 바꿈'+(wasRes?' (예약 취소)':'')});
+  c.visitedAt=on?t:'';c.stage='관심고객';c.nextAt='';toast(on?'방문완료로 체크했어요':'미정으로 바꿨어요');
+  if(wasRes&&c.naverHref)sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}}).catch(()=>{});openView(c);loadAll()}
 async function setHeatQuick(c,h){const nh=c.heat===h?'':h;const {error}=await sb.from('customers').update({heat:nh,updated_at:new Date().toISOString()}).eq('id',c.id);
   if(error){toast('저장하지 못했어요');return}c.heat=nh;for(const b of $('vHeat').children)b.setAttribute('aria-pressed',b.dataset.vh===nh);toast(nh?'감도 '+nh+' '+HEAT[nh]+'(으)로 바꿨어요':'감도를 지웠어요');loadAll()}
 let csC=null;
-function openCS(c){csC=c;$('csP').textContent=c.name+' 님'+(c.site?' · '+c.site:'');$('csDate').value=c.callDate||'';fillTimes($('csTime'),c.callTime||'','시간 미정');$('csErr').textContent='';
-  for(const b of $('csQ').children)b.setAttribute('aria-pressed',!!c.callDate&&b.dataset.d!==undefined&&addDays(+b.dataset.d)===c.callDate);$('csClr').hidden=!c.callDate;show('cs')}
+let csMode='call';
+function openCS(c,mode){csC=c;csMode=mode||'call';const vis=csMode==='visit',d0=vis?(c.stage==='방문예약'?c.nextAt:''):c.callDate,t0=vis?(c.stage==='방문예약'?c.nextTime:''):c.callTime;
+  $('csH').textContent=vis?'🏠 방문 예약':'📞 추후 통화 스케줄';$('csHint').textContent=vis?'저장하면 네이버 캘린더에도 자동으로 들어가요.':'그 시간에 담당자 휴대폰으로 알림이 가요. 시간 미정이면 오전 9시에 알려 줘요.';
+  $('csP').textContent=c.name+' 님'+(c.site?' · '+c.site:'');$('csDate').value=d0||'';fillTimes($('csTime'),t0||'','시간 미정');$('csErr').textContent='';
+  for(const b of $('csQ').children)b.setAttribute('aria-pressed',!!d0&&addDays(+b.dataset.d)===d0);$('csClr').hidden=vis||!c.callDate;show('cs')}
 $('csQ').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $('csQ').children)x.setAttribute('aria-pressed',x===b);$('csDate').value=addDays(+b.dataset.d)});
 $('csDate').addEventListener('input',()=>{for(const x of $('csQ').children)x.setAttribute('aria-pressed',addDays(+x.dataset.d)===$('csDate').value)});
 $('csNo').addEventListener('click',()=>close('cs'));
-async function saveCS(d,t){const c=csC;if(!c)return;const row={call_date:d||null,call_time:d?(t||''):'',call_notified_at:null,call_alerts:0,updated_at:new Date().toISOString()};
+async function saveCS(d,t){const c=csC;if(!c)return;const now=new Date().toISOString();
+  const row=csMode==='visit'?{stage:'방문예약',visit_date:d,visit_time:t||'',updated_at:now,...(colVisited?{visited_at:null}:{})}:{call_date:d||null,call_time:d?(t||''):'',call_notified_at:null,call_alerts:0,updated_at:now};
   const {error}=await sb.from('customers').update(row).eq('id',c.id);if(error){$('csErr').textContent='저장하지 못했어요.';return}
-  close('cs');c.callDate=row.call_date||'';c.callTime=row.call_time;toast(d?'추후 통화 '+fmtDate(d)+(t?' '+t:'')+' 저장했어요':'추후 통화 일정을 지웠어요');
+  close('cs');
+  if(csMode==='visit'){await sb.from('notes').insert({customer_id:c.id,kind:'vplan',body:'방문예약 '+fmtDate(d)+(t?' '+t:'')});c.stage='방문예약';c.nextAt=d;c.nextTime=t||'';c.visitedAt='';
+    toast('방문 예약 '+fmtDate(d)+(t?' '+t:'')+' 저장했어요');sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}}).then(()=>loadAll()).catch(()=>{})}
+  else{c.callDate=row.call_date||'';c.callTime=row.call_time;toast(d?'추후 통화 '+fmtDate(d)+(t?' '+t:'')+' 저장했어요':'추후 통화 일정을 지웠어요')}
   if($('vw').open)openView(c);loadAll()}
 $('csOk').addEventListener('click',()=>{const d=$('csDate').value;if(!d){$('csErr').textContent='날짜를 골라 주세요.';return}saveCS(d,$('csTime').value)});
 $('csClr').addEventListener('click',()=>saveCS('',''));
