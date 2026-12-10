@@ -649,7 +649,7 @@ async function openView(c){vC=c;const canEd=owner||c.ownerId===uid,ph=(c.phone||
     '<div class="fh">계약 단계'+(c.dealAt?' <small>'+esc(hm(c.dealAt))+'</small>':'')+'</div><div class="seg dealSeg" id="vDeal">'+DEALS.map(d=>'<button type="button" data-deal="'+d+'" aria-pressed="'+(c.deal===d)+'"'+(canEd?'':' disabled')+'>'+d+'</button>').join('')+'</div>'+
     '<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>').join('')+'</dl>'+
     '<h3 class="vh">상담 기록</h3><div id="vLogs"><div class="muted">불러오는 중…</div></div>';
-  $('vFoot').innerHTML=canEd?'<button type="button" id="vMemo">메모 추가</button><button type="button" class="pri" id="vEdit">✏️ 수정</button>':'<button type="button" class="pri" id="vClose">닫기</button>';
+  $('vFoot').innerHTML=canEd?'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vMemo">메모 추가</button>':'<button type="button" class="pri" id="vClose">나가기</button>';
   show('vw');
   const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
   if(vC!==c)return;
