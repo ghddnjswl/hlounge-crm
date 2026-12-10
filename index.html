@@ -2,10 +2,11 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>에이치라운지 고객관리</title>
 <meta name="theme-color" content="#a8384a">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="고객관리">
 <link rel="manifest" href="manifest.json?v=4">
@@ -339,10 +340,10 @@ body.v-mine #hTitle::before{display:none}
 .feeEdit{margin-top:6px;min-height:40px;font-size:14px;border-radius:10px;width:100%}
 .inGo{display:block;width:100%;min-height:52px;margin-top:10px;border-radius:12px;font-size:17px;font-weight:800}
 .top{position:relative}
-.bell{position:absolute;top:12px;right:14px;z-index:5;width:46px;height:46px;min-height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.18);font-size:22px;padding:0;display:flex;align-items:center;justify-content:center}
+.bell{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:5;width:46px;height:46px;min-height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.18);font-size:22px;padding:0;display:flex;align-items:center;justify-content:center}
 .bellN{position:absolute;top:2px;right:0;min-width:20px;height:20px;border-radius:99px;background:#e5243b;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 0 0 2px var(--em)}
 @media(min-width:900px){.bell{top:18px;right:24px}}
-@media(max-width:899px){body.v-mine .bell{top:50%;transform:translateY(-50%);width:40px;height:40px;min-height:40px;font-size:19px}}
+@media(max-width:899px){body.v-mine .bell{top:calc(50% + env(safe-area-inset-top) / 2);transform:translateY(-50%);width:40px;height:40px;min-height:40px;font-size:19px}}
 .ntList{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .ntList li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);cursor:pointer;position:relative}
 .ntList li .ic{font-size:20px;line-height:1.2}
@@ -439,7 +440,7 @@ body.v-mine #hTitle::before{display:none}
 .qList li.none{color:var(--mut);cursor:default}
 @media(max-width:899px){
   body.v-mine .top #today,body.v-mine #myStats,body.v-mine .top .me,body.v-mine .top #sync,body.v-mine .hbtns{display:none!important}
-  body.v-mine .top{padding-top:12px!important;padding-bottom:12px!important}
+  body.v-mine .top{padding-top:calc(12px + env(safe-area-inset-top))!important;padding-bottom:12px!important}
   body.v-mine .top h1{font-size:21px!important;margin:0}
   body.v-mine .mineH{display:none}
   body.v-mine #secMine .qwrap{position:sticky;top:0;z-index:25;background:var(--bg);padding:8px 0}
@@ -452,15 +453,15 @@ body.v-mine #hTitle::before{display:none}
 .impH span{font-weight:500;color:var(--mut);font-size:.92em}
 #meView{grid-template-columns:minmax(0,1fr)!important;max-width:1100px}
 /* 휴대폰 앱 느낌: 하단 탭, + 버튼, 오늘 할 일 목록 */
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 4px max(14px,calc(6px + env(safe-area-inset-bottom)))}
 .bnav button{border:0;background:none;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mut)}
 .bnav button span{font-size:21px;line-height:1}
 .bnav button[aria-pressed=true]{color:var(--emd)}
-.fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:41;width:60px;height:60px;border-radius:50%;border:0;background:#0b0b0b;color:#fff;font-size:32px;line-height:1;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.fab{position:fixed;right:18px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:41;width:60px;height:60px;border-radius:50%;border:0;background:#0b0b0b;color:#fff;font-size:32px;line-height:1;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 @media(max-width:899px){
-  body.app{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+  body.app{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
   body.app #tabs,body.app #addBtn{display:none!important}
-  body.app .top{padding-top:14px;padding-bottom:14px}
+  body.app .top{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:14px}
   body.app .top h1{font-size:24px}
   body.app .stats{margin-top:8px}
   body.app #foot{display:none}
