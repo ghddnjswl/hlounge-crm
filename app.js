@@ -664,7 +664,14 @@ $('vw').addEventListener('click',e=>{const t=e.target;if(!vC)return;
   else if(t.closest('#vSms')){close('vw');openSms(vC)}
   else if(t.closest('#vClose'))close('vw');
   else if(t.closest('#vCmt')){close('vw');openCmt(vC)}
-  else{const d=t.closest('[data-deal]');if(d&&!d.disabled)setDeal(vC,d.dataset.deal)}});
+  else{const d=t.closest('[data-deal]');if(d&&!d.disabled)askDeal(vC,d.dataset.deal)}});
+let dcf=null;
+function askDeal(c,d){const off=c.deal===d;dcf={c,d};
+  $('dcfH').textContent=off?'계약 단계를 해제할까요?':'계약 단계를 바꿀까요?';
+  $('dcfP').innerHTML='<b>'+esc(c.name)+'</b> 님'+(c.site?' ('+esc(c.site)+')':'')+'<br>'+(off?'<b>'+esc(d)+'</b> 체크를 해제합니다.':(c.deal?esc(c.deal)+' → ':'')+'<b style="color:#5b34c4">'+esc(d)+'</b>(으)로 저장합니다.');
+  show('dcf')}
+$('dcfNo').addEventListener('click',()=>{dcf=null;close('dcf')});
+$('dcfYes').addEventListener('click',()=>{const x=dcf;dcf=null;close('dcf');if(x)setDeal(x.c,x.d)});
 const DEALS=['동호지정','가계약','계약완료'];
 async function setDeal(c,d){const nd=c.deal===d?'':d,t=new Date().toISOString();
   const {error}=await sb.from('customers').update({deal:nd,deal_at:nd?t:null,updated_at:t}).eq('id',c.id);
