@@ -455,6 +455,8 @@ body.v-mine #hTitle::before{display:none}
 /* 휴대폰 앱 느낌: 하단 탭, + 버튼, 오늘 할 일 목록 */
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 4px 6px}
 html.ios-pwa .bnav{padding-bottom:24px}
+html.ios-pwa #appView{padding-top:18px;background:#fff}
+html.ios-pwa #appView .top{border-radius:0}
 html.ios-pwa .fab{bottom:100px}
 .bnav button{border:0;background:none;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mut)}
 .bnav button span{font-size:21px;line-height:1}
