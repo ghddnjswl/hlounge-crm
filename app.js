@@ -279,7 +279,7 @@ function open(c,mode,preTo){
   setGrade(c?.grade||'');closeList();$('fName').value=c?.name||'';$('fPhone').value=c?.phone||'';syncCall();$('fSite').value=c?.site||'';$('fBirth').value=fmtBirth(c?.birth);setHeat(c?.heat||'');$('fAddr').value=c?.addr||'';
   setType(STAGES.includes(c?.stage)?c.stage:'관심고객');
   $('fDate').value=c?.nextAt||'';setTimeOpt(c?.nextTime||'');
-  $('fCallDate').value=visited?'':(c?.callDate||'');fillTimes($('fCallTime'),visited?'':(c?.callTime||''),'시간 미정 (오전 9시 알림)');
+  $('fCallDate').value=visited?'':(c?.callDate||'');fillTimes($('fCallTime'),visited?'':(c?.callTime||''),'시간 미정');
   $('fMemo').value='';tickNow();$('memoNow').hidden=ro;$('fMemo').closest('label').hidden=ro;
   $('memoLbl').textContent=assignMode&&!c?'참고 메모 (선택)':(c?(afterCall?'상담기록':'상담기록 추가 (선택)'):'상담기록');
   for(const el of $('form').querySelectorAll('input,select,textarea,.seg button,.quick2 button'))el.disabled=ro;
@@ -843,7 +843,7 @@ async function setVisited(c,on){if(!!c.visitedAt===on)return;const t=new Date().
 async function setHeatQuick(c,h){const nh=c.heat===h?'':h;const {error}=await sb.from('customers').update({heat:nh,updated_at:new Date().toISOString()}).eq('id',c.id);
   if(error){toast('저장하지 못했어요');return}c.heat=nh;for(const b of $('vHeat').children)b.setAttribute('aria-pressed',b.dataset.vh===nh);toast(nh?'감도 '+nh+' '+HEAT[nh]+'(으)로 바꿨어요':'감도를 지웠어요');loadAll()}
 let csC=null;
-function openCS(c){csC=c;$('csP').textContent=c.name+' 님'+(c.site?' · '+c.site:'');$('csDate').value=c.callDate||'';fillTimes($('csTime'),c.callTime||'','시간 미정 (오전 9시 알림)');$('csErr').textContent='';
+function openCS(c){csC=c;$('csP').textContent=c.name+' 님'+(c.site?' · '+c.site:'');$('csDate').value=c.callDate||'';fillTimes($('csTime'),c.callTime||'','시간 미정');$('csErr').textContent='';
   for(const b of $('csQ').children)b.setAttribute('aria-pressed',!!c.callDate&&b.dataset.d!==undefined&&addDays(+b.dataset.d)===c.callDate);$('csClr').hidden=!c.callDate;show('cs')}
 $('csQ').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $('csQ').children)x.setAttribute('aria-pressed',x===b);$('csDate').value=addDays(+b.dataset.d)});
 $('csDate').addEventListener('input',()=>{for(const x of $('csQ').children)x.setAttribute('aria-pressed',addDays(+x.dataset.d)===$('csDate').value)});
