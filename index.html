@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>에이치라운지 고객관리</title>
-<meta name="theme-color" content="#161d29">
+<meta name="theme-color" content="#efe4d3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="고객관리">
@@ -37,20 +37,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <body>
 
 <style>
-.top{background:linear-gradient(135deg,#10151e 0%,#1d2738 100%);border-bottom:2px solid var(--gold);color:#fff;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
+.top{background:linear-gradient(135deg,#f3ebdf 0%,#e6d6bf 100%);border-bottom:2px solid #b98f5f;color:#4a3322;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
 .top h1{font-size:clamp(28px,5vw,44px);font-weight:800}
 .top p{margin:6px 0 0;opacity:.9}
-.top .pri{background:#0b0b0b;border-color:#0b0b0b;font-size:17px;padding:0 22px;min-height:52px}
+.top .pri{background:#5a3d27;border-color:#5a3d27;font-size:17px;padding:0 22px;min-height:52px}
 .hbtns{display:flex;gap:8px;flex-wrap:wrap}.top .pri.red{background:#e5243b;border-color:#e5243b}
 .stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.stat{background:rgba(255,255,255,.08);border:1px solid rgba(200,166,106,.35);color:#f3e6cc;border-radius:10px;padding:6px 12px;font-weight:700;white-space:nowrap}
+.stat{background:rgba(255,255,255,.5);border:1px solid rgba(90,61,39,.18);color:#4a3322;border-radius:10px;padding:6px 12px;font-weight:700;white-space:nowrap}
 #sync{font-size:13px;opacity:.85;margin-top:8px}
 .tabs{display:flex;gap:6px;margin-top:14px}
-.tabs button{background:rgba(255,255,255,.08);border:0;color:#fff;font-weight:700;border-radius:99px;min-height:40px}
-.tabs button[aria-pressed=true]{background:var(--gold);color:#161d29}
+.tabs button{background:rgba(255,255,255,.5);border:0;color:#4a3322;font-weight:700;border-radius:99px;min-height:40px}
+.tabs button[aria-pressed=true]{background:#5a3d27;color:#fff}
 </style>
 <style>
-#authView{min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:linear-gradient(135deg,#10151e 0%,#1d2738 100%)}
+#authView{min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:linear-gradient(135deg,#f3ebdf 0%,#e6d6bf 100%)}
 .authCard{width:min(420px,100%);background:var(--card);border-radius:20px;padding:28px 22px;display:grid;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
 .authCard h1{font-size:26px;font-weight:800}
 .authCard input{min-height:48px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);width:100%;color:var(--ink)}
@@ -59,7 +59,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .linkBtn{border:0;background:none;color:var(--emd);font-weight:700;text-decoration:underline;min-height:40px}
 .wait{text-align:center;display:grid;gap:10px}
 .me{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px;opacity:.95}
-.me button{min-height:34px;padding:0 12px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:13px}
+.me button{min-height:34px;padding:0 12px;border-radius:99px;border:1px solid rgba(90,61,39,.22);background:rgba(255,255,255,.45);color:#4a3322;font-size:13px}
 .pend{display:grid;gap:8px;margin-bottom:24px}
 .toast{margin-top:10px;background:#fff;color:#0b0b0b;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700;display:inline-block}
 .nv{font-size:12px;font-weight:700;color:var(--call)}
@@ -281,10 +281,10 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .memoBox{display:block}
 .c[data-id]{cursor:pointer}
 .top h1{letter-spacing:-.5px}
-#hTitle::before{content:'H LOUNGE';display:block;font-size:11px;letter-spacing:3px;font-weight:700;color:var(--gold);margin-bottom:4px}
+#hTitle::before{content:'H LOUNGE';display:block;font-size:11px;letter-spacing:3px;font-weight:700;color:#9a6b3f;margin-bottom:4px}
 body.v-mine #hTitle::before{display:none}
-.bellN{box-shadow:0 0 0 2px #161d29!important}
-.bell{background:rgba(200,166,106,.16)!important}
+.bellN{box-shadow:0 0 0 2px #efe4d3!important}
+.bell{background:rgba(255,255,255,.55)!important}
 .feeKpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
 .feeKpi div{background:var(--soft);border-radius:14px;padding:14px}
 .feeKpi small{display:block;color:var(--mut);font-weight:700;font-size:13px}
