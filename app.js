@@ -43,7 +43,7 @@ const nameOf=id=>(staff[id]?.name)||'팀원';
 
 // DB 행 → 화면용
 function fromRow(r){return{createdAt:r.created_at||'',id:r.id,ownerId:r.owner_id,name:r.name,phone:r.phone,grade:r.grade,site:r.site,birth:r.birth,addr:r.addr,stage:r.stage,
-  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||'',callDate:r.call_date||'',callTime:r.call_time||'',todoSeenAt:r.todo_seen_at||'',todoDoneAt:r.todo_done_at||'',todoLast:r.todo_last||'',callMiss:r.call_miss||0}}
+  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||'',callDate:r.call_date||'',callTime:r.call_time||'',todoSeenAt:r.todo_seen_at||'',todoDoneAt:r.todo_done_at||'',todoLast:r.todo_last||'',callMiss:r.call_miss||0,sideStatus:r.side_status||'',sideAt:r.side_at||''}}
 
 function whenText(c){
   if(!c.nextAt)return'';
@@ -99,7 +99,7 @@ async function enter(session){
 let soonT=null;const soon=()=>{clearTimeout(soonT);soonT=setTimeout(loadAll,300)};
 async function loadAll(){
   const [c,p,n]=await Promise.all([sb.from('customers').select('*').order('created_at'),sb.from('profiles').select('*'),sb.from('notes').select('customer_id,kind,body,created_at,author_id').order('created_at',{ascending:false}).limit(2000)]);
-  try{Promise.resolve(sb.from('site_info').select('site,mh_addr')).then(r=>{if(r&&r.data){siteInfo={};for(const x of r.data)siteInfo[x.site]=x.mh_addr}}).catch(()=>{})}catch(e){}
+  try{Promise.resolve(sb.from('site_info').select('*')).then(r=>{if(r&&r.data){siteInfo={};siteRows={};for(const x of r.data){siteInfo[x.site]=x.mh_addr;siteRows[x.site]=x}if(curView==='side')renderSide();render()}}).catch(()=>{})}catch(e){}
   notesBy={};noteTxt={};for(const x of (n.data||[])){const a=(notesBy[x.customer_id]=notesBy[x.customer_id]||[]);if(a.length<2)a.push(x);noteTxt[x.customer_id]=(noteTxt[x.customer_id]||'')+' '+x.body}
   if(c.error||p.error){$('sync').textContent='불러오지 못했어요. 새로고침해 주세요.';return}
   staff={};pending=[];for(const r of p.data){if(r.approved)staff[r.id]=r;else pending.push(r)}
@@ -135,7 +135,7 @@ function card(c,dueView,ro,showOwner){
   const callB=c.callDate?(lateCall?'<span class="lateB">'+(c.callMiss?'⚠ 부재 확인 · ':'⚠ 콜 확인 · ')+esc(fmtDate(c.callDate))+'</span>':'<span class="callB">'+esc(callText(c))+'</span>'):'';
   const sub=[c.addr].filter(Boolean).map(esc).join(' · ');
   return '<article class="'+cls+'" data-id="'+esc(c.id)+'">'+
-    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+(showOwner?'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span>':'')+'</div>'+
+    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(isSide(c.site)?'<span class="tag side">🤝 사이드'+(c.sideStatus?' · '+esc(c.sideStatus):'')+'</span>':'')+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+(showOwner?'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span>':'')+'</div>'+
     ((whenB||callB)?'<div class="row">'+whenB+callB+'</div>':'')+
     '<div class="row">'+tel+(sub?'<span class="muted" style="font-size:14px">'+sub+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 실패</span>':'')+'</div>'+
     (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 콜 · '+esc(c.todo)+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
@@ -447,10 +447,10 @@ $('teamRows').addEventListener('click',pick);$('teamRows').addEventListener('key
 function setView(v){curView=v;
   for(const x of $('tabs').children)x.setAttribute('aria-pressed',x.dataset.v===v);
   for(const x of $('bnav').children)x.setAttribute('aria-pressed',x.dataset.v===v);
-  const me=v==='today'||v==='mine';document.body.classList.toggle('v-mine',v==='mine');
+  const me=v==='today'||v==='mine';document.body.classList.toggle('v-mine',v==='mine'||v==='side');
   $('meView').hidden=!me;$('secToday').hidden=v!=='today';$('secMine').hidden=v!=='mine';
-  $('teamView').hidden=v!=='team';$('siteView').hidden=v!=='site';$('myStats').hidden=!me;$('addBtn').hidden=!me;
-  $('hTitle').textContent=v==='team'?'팀 고객관리 현황':v==='site'?'현장별 고객관리':v==='mine'?(scopeAll?'팀 전체 고객':'내 전체 고객'):'에이치라운지';
+  $('teamView').hidden=v!=='team';$('siteView').hidden=v!=='site';$('sideView').hidden=v!=='side';if(v==='side')renderSide();$('myStats').hidden=!me;$('addBtn').hidden=!me;
+  $('hTitle').textContent=v==='team'?'팀 고객관리 현황':v==='side'?'사이드 관리':v==='site'?'현장별 고객관리':v==='mine'?(scopeAll?'팀 전체 고객':'내 전체 고객'):'에이치라운지';
   renderTeam();renderSites();window.scrollTo(0,0)}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 $('bnav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
@@ -571,7 +571,8 @@ const SMS=[
 ];
 const krDate=s=>{const [y,m,d]=s.split('-').map(Number);return m+'월 '+d+'일('+'일월화수목금토'[new Date(y,m-1,d).getDay()]+')'};
 const krTime=t=>{const [h,m]=t.split(':').map(Number);return(h<12?'오전 ':'오후 ')+((h%12)||12)+'시'+(m?' '+m+'분':'')};
-let siteInfo={};
+let siteInfo={},siteRows={},sdF='',sdG='일반',sdEdit='';
+const isSide=s=>!!(s&&siteRows[s]&&siteRows[s].kind==='side');
 const myName=()=>(meP?.name||'').trim()||'담당자';
 function smsLink(phone,body){const ios=/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent);return 'sms:'+phone.replace(/[^0-9+]/g,'')+(ios?'&':'?')+'body='+encodeURIComponent(body)}
 function openSms(c){smsC=c;$('smsT').textContent='💬 '+c.name+' 님께 문자';
@@ -634,7 +635,7 @@ let vC=null;
 async function openView(c){vC=c;const canEd=owner||c.ownerId===uid,ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('vT').textContent=c.name+' 님';
   const rows=[['연락처',c.phone],['생년월일',c.birth],['거주지',c.addr],['문의유형',c.stage+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')],
-    ['추후 통화',c.callDate?fmtDate(c.callDate)+(c.callTime?' '+c.callTime:''):''],['담당자',nameOf(c.ownerId)],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]);
+    ['추후 통화',c.callDate?fmtDate(c.callDate)+(c.callTime?' '+c.callTime:''):''],['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRows[c.site].side_name,siteRows[c.site].side_phone].filter(Boolean).join(' ')||'(미입력)'],['수수료',siteRows[c.site].side_fee],['사이드 상태',c.sideStatus||'미전달']]:[]),['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]);
   $('vBody').innerHTML='<div class="vtop">'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.grade?'<span class="tag">'+esc(c.grade)+'</span>':'')+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+'</div>'+
     (ph?'<div class="vq"><a class="call" href="tel:'+esc(ph)+'"'+(canEd?' data-cid="'+esc(c.id)+'"':'')+'>📞 전화</a>'+(canEd?'<button type="button" id="vSms">💬 문자</button>':'')+'</div>':'')+
     (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 콜 · '+esc(c.todo))+'</div>':'')+
@@ -669,6 +670,52 @@ $('spX').addEventListener('click',()=>close('sp'));
 $('spList').addEventListener('click',e=>{const li=e.target.closest('li[data-s]');if(!li)return;siteF=li.dataset.s;siteIdx='';close('sp');syncSpBtn();render()});
 $('spQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const li=$('spList').querySelector('li[data-s]:not([data-s=""])');if(li)li.click()}});
 $('spClr').addEventListener('click',()=>{siteF='';syncSpBtn();render()});
+// ================= 사이드 =================
+const SDST=['전달','방문','계약','취소'];
+function sideMsg(c){const r=siteRows[c.site]||{};const lastN=(notesBy[c.id]||[])[0];
+  return '[사이드 고객 전달]\n현장: '+c.site+'\n고객: '+c.name+' '+(c.phone||'')+(c.addr?'\n거주지: '+c.addr:'')+(c.heat?'\n감도: '+c.heat+' '+HEAT[c.heat]:'')+(c.stage==='방문예약'&&c.nextAt?'\n방문예약: '+krDate(c.nextAt)+(c.nextTime?' '+krTime(c.nextTime):''):'')+((lastN?lastN.body:c.memo)?'\n메모: '+(lastN?lastN.body:c.memo):'')+'\n\n전달: '+nameOf(c.ownerId)+(staff[c.ownerId]?.phone?' '+staff[c.ownerId].phone:'')+(r.side_fee?'\n수수료: '+r.side_fee:'')}
+function renderSide(){
+  const cs=all.filter(c=>isSide(c.site));
+  const cnt={'':0};for(const s of SDST)cnt[s]=0;for(const c of cs)cnt[c.sideStatus||'']=(cnt[c.sideStatus||'']||0)+1;
+  $('sdStat').innerHTML=[['','전체',cs.length],['미전달','미전달',cnt['']],...SDST.map(s=>[s,s,cnt[s]])].map(([k,l,n])=>'<button type="button" data-f="'+k+'" aria-pressed="'+(sdF===k)+'">'+l+' '+n+'</button>').join('');
+  const shown=cs.filter(c=>!sdF||(sdF==='미전달'?!c.sideStatus:c.sideStatus===sdF)).sort((a,b)=>(a.sideStatus?1:0)-(b.sideStatus?1:0)||((b.updatedAt||'')>(a.updatedAt||'')?1:-1));
+  $('sdCount').textContent=cs.length?cs.length+'명':'';
+  $('sdList').innerHTML=shown.length?shown.map(c=>{const r=siteRows[c.site]||{},canEd=owner||c.ownerId===uid,pp=(r.side_phone||'').replace(/[^0-9+]/g,'');
+    return '<div class="sdc" data-id="'+esc(c.id)+'"><div class="t1"><b>'+esc(c.name)+'</b><span class="siteN">'+esc(c.site)+'</span>'+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+'</span>':'')+'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span></div>'+
+      '<div class="pt">🤝 '+esc(r.side_name||'사이드 담당 미입력')+(r.side_phone?' · '+esc(r.side_phone):'')+(r.side_fee?' · 수수료 '+esc(r.side_fee):'')+(c.sideAt?' · '+esc(hm(c.sideAt))+' 전달':'')+'</div>'+
+      (canEd?'<div class="st">'+SDST.map(s=>'<button type="button" data-st="'+s+'" aria-pressed="'+(c.sideStatus===s)+'">'+s+'</button>').join('')+'</div>'+
+        '<div class="go">'+(pp?'<a class="send" href="'+esc(smsLink(pp,sideMsg(c)))+'" data-send="1">📤 넘기기 (문자)</a>':'<button type="button" class="send" data-copy="1">📋 고객 정보 복사</button>')+'</div>':'<div class="pt">상태: '+esc(c.sideStatus||'미전달')+'</div>')+'</div>'}).join('')
+    :'<div class="empty">'+(cs.length?'조건에 맞는 고객이 없어요.':'사이드 현장 고객이 없어요. 아래 "현장 구분"에서 사이드 현장을 정해 주세요.')+'</div>';
+  const pool=SITES.filter(x=>x.g===sdG);
+  $('sdHint').textContent=owner?'현장을 누르면 직접·사이드와 사이드 담당자 정보를 정할 수 있어요.':'현장 구분은 대표님이 정해요.';
+  $('sdSites').innerHTML=pool.map(x=>{const r=siteRows[x.n]||{},sd=r.kind==='side';
+    return '<div class="sdRow'+(owner?'':' ro')+'" data-site="'+esc(x.n)+'"><div class="nm2">'+esc(x.n)+(sd?'<small>'+esc([r.side_name,r.side_phone,r.side_fee?'수수료 '+r.side_fee:''].filter(Boolean).join(' · ')||'담당자 정보 없음')+'</small>':'')+'</div><span class="k '+(sd?'side':'direct')+'">'+(sd?'🤝 사이드':'직접')+'</span></div>'}).join('');
+}
+async function setSideStatus(c,st){const t=new Date().toISOString();const ns=c.sideStatus===st?'':st;
+  const row={side_status:ns,updated_at:t};if(ns==='전달'&&!c.sideAt)row.side_at=t;
+  const {error}=await sb.from('customers').update(row).eq('id',c.id);if(error){toast('저장하지 못했어요 (09 SQL 실행 필요)');return}
+  if(ns)await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'🤝 사이드 '+ns+(siteRows[c.site]?.side_name?' ('+siteRows[c.site].side_name+')':'')});
+  toast(ns?'사이드 '+ns+'(으)로 바꿨어요':'사이드 상태를 지웠어요');loadAll()}
+$('sdStat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdF=b.dataset.f;renderSide()});
+$('sdGrade').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdG=b.dataset.g;for(const x of $('sdGrade').children)x.setAttribute('aria-pressed',x===b);renderSide()});
+$('sdList').addEventListener('click',e=>{const card=e.target.closest('.sdc');if(!card)return;const c=all.find(x=>x.id===card.dataset.id);if(!c)return;
+  const st=e.target.closest('[data-st]');if(st){setSideStatus(c,st.dataset.st);return}
+  if(e.target.closest('[data-send]')){if(c.sideStatus!=='전달'&&!c.sideStatus)setSideStatus(c,'전달');return}
+  if(e.target.closest('[data-copy]')){const tx=sideMsg(c);try{navigator.clipboard.writeText(tx)}catch(_){const ta=document.createElement('textarea');ta.value=tx;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(__){}ta.remove()}toast('고객 정보를 복사했어요. 카톡에 붙여넣어 주세요');if(!c.sideStatus)setSideStatus(c,'전달');return}
+  if(e.target.closest('a,button'))return;openView(c)});
+let sdKind='direct';
+function setSdKind(k){sdKind=k;for(const x of $('sdKind').children)x.setAttribute('aria-pressed',x.dataset.k===k);$('sdSideBox').hidden=k!=='side'}
+$('sdKind').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSdKind(b.dataset.k)});
+$('sdSites').addEventListener('click',e=>{const row=e.target.closest('.sdRow');if(!row||!owner)return;const s=row.dataset.site,r=siteRows[s]||{};sdEdit=s;
+  $('sdT').textContent=s;setSdKind(r.kind==='side'?'side':'direct');$('sdName').value=r.side_name||'';$('sdPhone').value=r.side_phone||'';$('sdFee').value=r.side_fee||'';$('sdAddr').value=r.mh_addr||siteInfo[s]||'';$('sdErr').textContent='';show('sdDlg')});
+$('sdPhone').addEventListener('input',()=>{const v=fmtPhone($('sdPhone').value);if(v!==$('sdPhone').value)$('sdPhone').value=v});
+$('sdX').addEventListener('click',()=>close('sdDlg'));
+$('sdForm').addEventListener('submit',async e=>{e.preventDefault();if(!sdEdit)return;
+  const row={site:sdEdit,kind:sdKind,side_name:$('sdName').value.trim(),side_phone:$('sdPhone').value.trim(),side_fee:$('sdFee').value.trim(),mh_addr:$('sdAddr').value.trim(),updated_at:new Date().toISOString()};
+  $('sdSave').disabled=true;
+  try{const {error}=await sb.from('site_info').upsert(row);if(error)throw error;siteRows[sdEdit]={...(siteRows[sdEdit]||{}),...row};siteInfo[sdEdit]=row.mh_addr;close('sdDlg');toast(sdEdit+' · '+(sdKind==='side'?'사이드 현장':'직접 현장')+'으로 저장했어요');renderSide();render()}
+  catch(err){$('sdErr').textContent=/kind|side_/.test(err?.message||'')?'09 SQL을 먼저 실행해 주세요.':'저장하지 못했어요. ('+(err?.message||'')+')'}
+  finally{$('sdSave').disabled=false}});
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
