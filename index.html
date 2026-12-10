@@ -283,6 +283,19 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .sf .foot{flex-wrap:nowrap}.sf .pri{flex:1;min-height:50px;font-size:17px}
 .memoBox{display:block}
 .c[data-id]{cursor:pointer}
+.vHeat button{font-weight:800}
+.vHeat button[aria-pressed=true][data-h=A]{background:#b48a3c!important;border-color:#b48a3c!important;color:#fff!important}
+.vHeat button[aria-pressed=true][data-h=B]{background:#eadcbf!important;border-color:#d8c49b!important;color:#5a4417!important}
+.vHeat button[aria-pressed=true][data-h=C]{background:#c9cfcc!important;color:#1b1f1d!important}
+.vHeat button[aria-pressed=true][data-h=D]{background:#5b6270!important;color:#fff!important}
+.vCall{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;border-radius:12px;padding:0 14px;font-size:16px;font-weight:800;text-align:left;margin-top:2px}
+.vCall i{margin-left:auto;font-style:normal;font-size:13px;color:var(--mut);font-weight:600}
+.vCall.on{border-color:#1a5fd0;color:#1a5fd0;background:#eef4ff}
+.vEditL{display:block;margin:6px 0 0 auto;background:none;border:0;color:var(--mut);font-size:14px;text-decoration:underline;min-height:36px}
+.csQ{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.csQ button{min-height:64px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:700;padding:0}
+.csQ button span{font-size:22px}
+.csQ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .top h1{letter-spacing:-.5px}
 #hTitle::before{content:'H LOUNGE';display:block;font-size:11px;letter-spacing:3px;font-weight:700;color:#ffd9df;margin-bottom:4px}
 body.v-mine #hTitle::before{display:none}
@@ -621,6 +634,15 @@ body.v-mine #hTitle::before{display:none}
     <footer class="sf"><div class="foot"><button type="button" id="cmCancel">나가기</button></div></footer>
   </form>
 </dialog>
+<dialog id="cs"><div class="dlg">
+  <h2 id="csH">📞 추후 통화 스케줄</h2>
+  <p class="muted" id="csP" style="margin:4px 0 12px"></p>
+  <div class="csQ" id="csQ"><button type="button" data-d="0"><span>☀️</span>오늘</button><button type="button" data-d="1"><span>🌙</span>내일</button><button type="button" data-d="2"><span>✌️</span>2일 후</button><button type="button" data-d="3"><span>🗓️</span>3일 후</button><button type="button" data-d="7"><span>📅</span>1주일 후</button></div>
+  <div class="two" style="margin-top:12px"><label class="fl">날짜<input type="date" id="csDate"></label><label class="fl">시간<select id="csTime"></select></label></div>
+  <p class="muted" style="font-size:13px;margin:8px 0 0">그 시간에 담당자 휴대폰으로 알림이 가요.</p>
+  <div class="err" id="csErr"></div>
+  <div class="foot"><button type="button" id="csClr">일정 지우기</button><span style="flex:1"></span><button type="button" id="csNo">취소</button><button type="button" class="pri" id="csOk">저장</button></div>
+</div></dialog>
 <dialog id="vw" class="sheet">
   <div class="sheetf">
     <header class="sh"><h2 id="vT">고객</h2><button type="button" class="x" id="vX" aria-label="닫기">✕</button></header>
@@ -685,6 +707,6 @@ body.v-mine #hTitle::before{display:none}
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=68"></script>
+<script src="app.js?v=69"></script>
 </body>
 </html>

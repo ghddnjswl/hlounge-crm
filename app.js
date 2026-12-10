@@ -132,7 +132,7 @@ function card(c,dueView,ro,showOwner){
   const canVisit=!ro&&c.stage==='방문예약'&&c.nextAt&&c.nextAt<=today();
   const reqBtn=!ro&&c.todo&&c.ownerId===uid&&!/배정해 주세요/.test(c.todo)?'<button type="button" class="vbtn" data-a="reqdone">✅ 확인</button>':'';
   const visitBtn=reqBtn+(canVisit?'<button type="button" class="vbtn" data-a="visited">✅ 방문 완료</button>':'');
-  const acts=visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="edit">고객정보수정</button>':ro?'<button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="cmt">💬 코멘트 달기</button>':(dueView?'<button type="button" class="done" data-a="call">상담기록 추가</button>':'')+'<button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="edit">고객정보수정</button>')+(canEd&&!ro&&c.phone?'<button type="button" class="smsBtn ab" data-a="sms">문자발송</button>':'');
+  const acts=visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" class="ab" data-a="view">보기</button>':ro?'<button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="cmt">💬 코멘트 달기</button>':(dueView?'<button type="button" class="done" data-a="call">상담기록 추가</button>':'')+'<button type="button" class="ab" data-a="view">보기</button>')+(canEd&&!ro&&c.phone?'<button type="button" class="smsBtn ab" data-a="sms">문자발송</button>':'');
   const lateVisit=c.nextAt&&c.nextAt<today(),lateCall=c.callDate&&c.callDate<today();
   const whenB=w?(lateVisit?'<span class="lateB">⚠ 방문 확인 · '+esc(fmtDate(c.nextAt))+'</span>':'<span class="when">🏠 방문 '+esc(w)+'</span>'):'';
   const callB=c.callDate?(lateCall?'<span class="lateB">'+(c.callMiss?'⚠ 부재 확인 · ':'⚠ 콜 확인 · ')+esc(fmtDate(c.callDate))+'</span>':'<span class="callB">'+esc(callText(c))+'</span>'):'';
@@ -645,12 +645,14 @@ let vC=null;
 async function openView(c){vC=c;const canEd=owner||c.ownerId===uid,ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('vT').textContent=c.name+' 님';
   const rows=[['성명',c.name],['연락처',c.phone],['생년월일',c.birth],['거주지',c.addr],['문의유형',c.stage+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')],
-    ['추후 통화',c.callDate?fmtDate(c.callDate)+(c.callTime?' '+c.callTime:''):''],['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRows[c.site].side_name,siteRows[c.site].side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',c.sideStatus||'미전달']]:[]),['수수료',(siteRows[c.site]||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]);
+['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRows[c.site].side_name,siteRows[c.site].side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',c.sideStatus||'미전달']]:[]),['수수료',(siteRows[c.site]||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]);
   $('vBody').innerHTML='<div class="vtop">'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.grade?'<span class="tag">'+esc(c.grade)+'</span>':'')+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+'</div>'+
     (ph?'<div class="vq"><a class="call" href="tel:'+esc(ph)+'"'+(canEd?' data-cid="'+esc(c.id)+'"':'')+'>📞 전화</a>'+(canEd?'<button type="button" id="vSms">💬 문자</button>':'')+'</div>':'')+
     (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 콜 · '+esc(c.todo))+'</div>':'')+
+    '<div class="fh">고객 감도</div><div class="seg vHeat" id="vHeat">'+['A','B','C','D'].map(h=>'<button type="button" data-vh="'+h+'" data-h="'+h+'" aria-pressed="'+(c.heat===h)+'"'+(canEd?'':' disabled')+'>'+h+' '+HEAT[h]+'</button>').join('')+'</div>'+
+    '<div class="fh">추후 통화 스케줄</div><button type="button" class="vCall'+(c.callDate?' on':'')+'" id="vCallS"'+(canEd?'':' disabled')+'>'+(c.callDate?'📞 '+esc(fmtDate(c.callDate))+(c.callTime?' '+esc(c.callTime):' (시간 미정)'):'📅 추후 통화 잡기')+'<i>'+(canEd?(c.callDate?'바꾸기 ›':'누르기 ›'):'')+'</i></button>'+
     '<div class="fh">계약 단계'+(c.dealAt?' <small>'+esc(hm(c.dealAt))+'</small>':'')+'</div><div class="seg dealSeg" id="vDeal">'+DEALS.map(d=>'<button type="button" data-deal="'+d+'" aria-pressed="'+(c.deal===d)+'"'+(canEd?'':' disabled')+'>'+d+'</button>').join('')+'</div>'+(c.deal==='계약완료'&&canEd?'<button type="button" class="feeEdit" id="vFee">💰 수수료 '+(c.fee!=null?fmtMan(c.fee):'금액 입력')+' · 고치기</button>':'')+
-    '<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>').join('')+'</dl>'+
+    '<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>').join('')+'</dl>'+(canEd?'<button type="button" class="vEditL" id="vEdit2">✏️ 이름·연락처 등 정보 수정</button>':'')+
     '<h3 class="vh">상담 기록</h3><div id="vLogs"><div class="muted">불러오는 중…</div></div>';
   $('vFoot').innerHTML=canEd?'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vMemo">상담기록 추가</button>':'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vCmt">💬 코멘트 달기</button>';
   show('vw');
@@ -666,6 +668,9 @@ $('vw').addEventListener('click',e=>{const t=e.target;if(!vC)return;
   else if(t.closest('#vClose'))close('vw');
   else if(t.closest('#vCmt')){close('vw');openCmt(vC)}
   else if(t.closest('#vFee')){askFee(vC)}
+  else if(t.closest('#vEdit2')){close('vw');open(vC,'edit')}
+  else if(t.closest('#vCallS')){openCS(vC)}
+  else if(t.closest('[data-vh]')){const b=t.closest('[data-vh]');if(!b.disabled)setHeatQuick(vC,b.dataset.vh)}
   else{const d=t.closest('[data-deal]');if(d&&!d.disabled)askDeal(vC,d.dataset.deal)}});
 let dcf=null;
 function askDeal(c,d){const off=c.deal===d;dcf={c,d};
@@ -823,6 +828,21 @@ function renderFee(){if(!$('feeKpi'))return;const now=new Date(),ym=d=>d.slice(0
   $('feeByMonth').innerHTML=months.map((m,i)=>'<div class="mb"><b>'+(mv[i]?fmtMan(mv[i]).replace('원',''):'')+'</b><i style="height:'+(mv[i]/mx*120)+'px"></i><span>'+(+m.slice(5))+'월</span></div>').join('');
   $('feeNote').textContent=noFee?'⚠ 수수료 금액을 안 적은 계약완료 '+noFee+'건이 있어요. 고객 보기 화면에서 "💰 수수료 금액 입력"을 눌러 주세요.':'계약완료로 체크할 때 적은 수수료 금액(만원)으로 계산해요.'}
 $('feeRange').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;feeR=b.dataset.r;for(const x of $('feeRange').children)x.setAttribute('aria-pressed',x===b);renderFee()});
+// ================= 보기 화면: 감도 · 추후 통화 바로 바꾸기 =================
+async function setHeatQuick(c,h){const nh=c.heat===h?'':h;const {error}=await sb.from('customers').update({heat:nh,updated_at:new Date().toISOString()}).eq('id',c.id);
+  if(error){toast('저장하지 못했어요');return}c.heat=nh;for(const b of $('vHeat').children)b.setAttribute('aria-pressed',b.dataset.vh===nh);toast(nh?'감도 '+nh+' '+HEAT[nh]+'(으)로 바꿨어요':'감도를 지웠어요');loadAll()}
+let csC=null;
+function openCS(c){csC=c;$('csP').textContent=c.name+' 님'+(c.site?' · '+c.site:'');$('csDate').value=c.callDate||'';fillTimes($('csTime'),c.callTime||'','시간 미정 (오전 9시 알림)');$('csErr').textContent='';
+  for(const b of $('csQ').children)b.setAttribute('aria-pressed',!!c.callDate&&b.dataset.d!==undefined&&addDays(+b.dataset.d)===c.callDate);$('csClr').hidden=!c.callDate;show('cs')}
+$('csQ').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $('csQ').children)x.setAttribute('aria-pressed',x===b);$('csDate').value=addDays(+b.dataset.d)});
+$('csDate').addEventListener('input',()=>{for(const x of $('csQ').children)x.setAttribute('aria-pressed',addDays(+x.dataset.d)===$('csDate').value)});
+$('csNo').addEventListener('click',()=>close('cs'));
+async function saveCS(d,t){const c=csC;if(!c)return;const row={call_date:d||null,call_time:d?(t||''):'',call_notified_at:null,call_alerts:0,updated_at:new Date().toISOString()};
+  const {error}=await sb.from('customers').update(row).eq('id',c.id);if(error){$('csErr').textContent='저장하지 못했어요.';return}
+  close('cs');c.callDate=row.call_date||'';c.callTime=row.call_time;toast(d?'추후 통화 '+fmtDate(d)+(t?' '+t:'')+' 저장했어요':'추후 통화 일정을 지웠어요');
+  if($('vw').open)openView(c);loadAll()}
+$('csOk').addEventListener('click',()=>{const d=$('csDate').value;if(!d){$('csErr').textContent='날짜를 골라 주세요.';return}saveCS(d,$('csTime').value)});
+$('csClr').addEventListener('click',()=>saveCS('',''));
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
