@@ -699,8 +699,14 @@ $('spQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();c
 $('spClr').addEventListener('click',()=>{siteF='';syncSpBtn();render()});
 // ================= 사이드 =================
 const SDST=['전달','방문','계약','취소'];
-function sideMsg(c){const r=siteRows[c.site]||{};const lastN=(notesBy[c.id]||[])[0];
-  return '[사이드 고객 전달]\n현장: '+c.site+'\n고객: '+c.name+' '+(c.phone||'')+(c.addr?'\n거주지: '+c.addr:'')+(c.heat?'\n감도: '+c.heat+' '+HEAT[c.heat]:'')+(c.stage==='방문예약'&&c.nextAt?'\n방문예약: '+krDate(c.nextAt)+(c.nextTime?' '+krTime(c.nextTime):''):'')+((lastN?lastN.body:c.memo)?'\n메모: '+(lastN?lastN.body:c.memo):'')+'\n\n전달: '+nameOf(c.ownerId)+(staff[c.ownerId]?.phone?' '+staff[c.ownerId].phone:'')+(r.side_fee?'\n수수료: '+r.side_fee:'')}
+const sdType={};
+const sdQ={};
+function sideMsg(c,ty){const q=(sdQ[c.id]||'').trim();
+  const head=['현장: '+(c.site||''),'고객명: '+c.name,'연락처: '+(c.phone||'')];
+  if(ty==='인콜')return ['[인콜]',...head,'','인콜 바로 통화 부탁드립니다.'].join('\n');
+  if(ty==='방문예약')return ['[방문예약]',...head,'방문일자: '+(c.nextAt?krDate(c.nextAt):'(미정)'),'방문시간: '+(c.nextTime?krTime(c.nextTime):'(미정)'),...(q?['문의사항: '+q]:[]),'','예약안내 바로 통화·문자 부탁드립니다.'].join('\n');
+  return ['[관심고객]',...head,...(q?['문의사항: '+q]:[]),'','바로 통화 부탁드립니다!'].join('\n')}
+const tyOf=c=>sdType[c.id]||(c.stage==='방문예약'?'방문예약':'관심고객');
 function renderSide(){
   const cs=all.filter(c=>isSide(c.site));
   const cnt={'':0};for(const s of SDST)cnt[s]=0;for(const c of cs)cnt[c.sideStatus||'']=(cnt[c.sideStatus||'']||0)+1;
@@ -711,7 +717,9 @@ function renderSide(){
     return '<div class="sdc" data-id="'+esc(c.id)+'"><div class="t1"><b>'+esc(c.name)+'</b><span class="siteN">'+esc(c.site)+'</span>'+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+'</span>':'')+'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span></div>'+
       '<div class="pt">🤝 '+esc(r.side_name||'사이드 담당 미입력')+(r.side_phone?' · '+esc(r.side_phone):'')+(r.side_fee?' · 수수료 '+esc(r.side_fee):'')+(c.sideAt?' · '+esc(hm(c.sideAt))+' 전달':'')+'</div>'+
       (canEd?'<div class="st">'+SDST.map(s=>'<button type="button" data-st="'+s+'" aria-pressed="'+(c.sideStatus===s)+'">'+s+'</button>').join('')+'</div>'+
-        '<div class="go">'+(pp?'<a class="send" href="'+esc(smsLink(pp,sideMsg(c)))+'" data-send="1">📤 넘기기 (문자)</a>':'<button type="button" class="send" data-copy="1">📋 고객 정보 복사</button>')+'</div>':'<div class="pt">상태: '+esc(c.sideStatus||'미전달')+'</div>')+'</div>'}).join('')
+        '<div class="seg sdTy">'+['관심고객','방문예약','인콜'].map(t=>'<button type="button" data-ty="'+t+'" aria-pressed="'+(tyOf(c)===t)+'">'+t+'</button>').join('')+'</div>'+
+        (tyOf(c)==='인콜'?'':'<input class="sdQ" data-q="1" value="'+esc(sdQ[c.id]||'')+'" placeholder="문의사항 (있으면 적어 주세요)" autocomplete="off">')+
+        '<div class="go"><button type="button" class="send" data-copy="1">📤 넘기기 (카톡 복사)</button></div>':'<div class="pt">상태: '+esc(c.sideStatus||'미전달')+'</div>')+'</div>'}).join('')
     :'<div class="empty">'+(cs.length?'조건에 맞는 고객이 없어요.':'사이드 현장 고객이 없어요. 아래 "현장 구분"에서 사이드 현장을 정해 주세요.')+'</div>';
   const pool=SITES.filter(x=>x.g===sdG);
   
@@ -725,10 +733,11 @@ async function setSideStatus(c,st){const t=new Date().toISOString();const ns=c.s
   toast(ns?'사이드 '+ns+'(으)로 바꿨어요':'사이드 상태를 지웠어요');loadAll()}
 $('sdStat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdF=b.dataset.f;renderSide()});
 $('sdGrade').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdG=b.dataset.g;for(const x of $('sdGrade').children)x.setAttribute('aria-pressed',x===b);renderSide()});
+$('sdList').addEventListener('input',e=>{const el=e.target.closest('[data-q]');if(!el)return;const card=el.closest('.sdc');sdQ[card.dataset.id]=el.value});
 $('sdList').addEventListener('click',e=>{const card=e.target.closest('.sdc');if(!card)return;const c=all.find(x=>x.id===card.dataset.id);if(!c)return;
   const st=e.target.closest('[data-st]');if(st){setSideStatus(c,st.dataset.st);return}
-  if(e.target.closest('[data-send]')){if(c.sideStatus!=='전달'&&!c.sideStatus)setSideStatus(c,'전달');return}
-  if(e.target.closest('[data-copy]')){const tx=sideMsg(c);try{navigator.clipboard.writeText(tx)}catch(_){const ta=document.createElement('textarea');ta.value=tx;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(__){}ta.remove()}toast('고객 정보를 복사했어요. 카톡에 붙여넣어 주세요');if(!c.sideStatus)setSideStatus(c,'전달');return}
+  const ty=e.target.closest('[data-ty]');if(ty){sdType[c.id]=ty.dataset.ty;renderSide();return}
+  if(e.target.closest('[data-copy]')){const tx=sideMsg(c,tyOf(c));try{navigator.clipboard.writeText(tx)}catch(_){const ta=document.createElement('textarea');ta.value=tx;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(__){}ta.remove()}toast('복사했어요! 카톡에 붙여넣어 주세요');if(!c.sideStatus)setSideStatus(c,'전달');return}
   if(e.target.closest('a,button'))return;openView(c)});
 let sdKind='direct';
 function setSdKind(k){sdKind=k;for(const x of $('sdKind').children)x.setAttribute('aria-pressed',x.dataset.k===k);$('sdSideBox').hidden=k!=='side'}
