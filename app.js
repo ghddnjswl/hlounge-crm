@@ -723,7 +723,7 @@ function renderSide(){
       (canEd?'<div class="st">'+SDST.map(s=>'<button type="button" data-st="'+s+'" aria-pressed="'+(c.sideStatus===s)+'">'+s+'</button>').join('')+'</div>'+
         '<div class="seg sdTy">'+['관심고객','방문예약','인콜'].map(t=>'<button type="button" data-ty="'+t+'" aria-pressed="'+(tyOf(c)===t)+'">'+t+'</button>').join('')+'</div>'+
         (tyOf(c)==='인콜'?'':'<input class="sdQ" data-q="1" value="'+esc(sdQ[c.id]||'')+'" placeholder="문의사항 (있으면 적어 주세요)" autocomplete="off">')+
-        '<div class="go"><button type="button" class="send" data-copy="1">📤 넘기기 (카톡 복사)</button></div>':'<div class="pt">상태: '+esc(c.sideStatus||'미전달')+'</div>')+'</div>'}).join('')
+        '<div class="go">'+(c.sideStatus?'<button type="button" class="sent" data-copy="1">✅ 전달 완료'+(c.sideAt?' '+esc(hm(c.sideAt)):'')+' · 다시 복사</button>':'<button type="button" class="send" data-copy="1">📤 넘기기 (카톡 복사)</button>')+'</div>':'<div class="pt">상태: '+esc(c.sideStatus||'미전달')+'</div>')+'</div>'}).join('')
     :'<div class="empty">'+(cs.length?'조건에 맞는 고객이 없어요.':'사이드 현장 고객이 없어요. 아래 "현장 구분"에서 사이드 현장을 정해 주세요.')+'</div>';
   const pool=SITES.filter(x=>x.g===sdG);
   
