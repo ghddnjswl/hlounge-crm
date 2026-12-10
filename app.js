@@ -246,18 +246,20 @@ $('pushBtn').addEventListener('click',async()=>{
 function tickNow(){const d=new Date();$('memoNow').textContent='🕒 '+(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+') '+pad(d.getHours())+':'+pad(d.getMinutes())+' 기록'}
 setInterval(()=>{if($('dlg').open)tickNow()},10000);
 function noteAt(iso){const d=new Date(iso),ds=ymd(d);return (ds===today()?'오늘':(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+')')+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+const AC={'이능화':'#1f6feb','홍지훈':'#0a8f4e'},ACX=['#7a4cc2','#c26a00','#0f8a8a'];
+function authorColor(id){const nm=(staff[id]?.name||'').trim();if(AC[nm])return AC[nm];const ids=Object.keys(staff).sort();return ACX[Math.max(0,ids.indexOf(id))%ACX.length]}
 function noteHtml(x,full,cc){const who=x.author_id&&staff[x.author_id]?staff[x.author_id].name:'';const cls=full?'log':'nt';
   if(x.kind==='request'){const body=String(x.body||'').replace(/^→\s*/,'');
     return '<div class="'+cls+' req"><b>'+esc(noteAt(x.created_at))+'</b><span class="rq">'+esc((who||'대표')+' →')+'</span> '+esc(body)+'</div>'}
-  const boss=isBoss(x);
-  return '<div class="'+cls+(boss?' boss':'')+'"><b>'+esc(noteAt(x.created_at)+(KIND[x.kind]?' · '+KIND[x.kind]:'')+(boss||full||(cc&&x.author_id&&x.author_id!==cc.ownerId)?(who?' · '+who:''):''))+'</b>'+esc(x.body)+'</div>'}
+  const boss=isBoss(x),oth=!boss&&cc&&x.author_id&&x.author_id!==cc.ownerId,col=oth?authorColor(x.author_id):'';
+  return '<div class="'+cls+(boss?' boss':'')+(oth?' oth':'')+'"'+(col?' style="--ac:'+col+'"':'')+'><b>'+esc(noteAt(x.created_at)+(KIND[x.kind]?' · '+KIND[x.kind]:'')+(boss||full||(cc&&x.author_id&&x.author_id!==cc.ownerId)?(who?' · '+who:''):''))+'</b>'+esc(x.body)+'</div>'}
 const KIND={call:'통화',request:'대표 요청',memo:'',visit:'방문 완료'};
 async function loadNotes(c){
   $('logWrap').hidden=true;$('logs').innerHTML='';if(!c)return;
   const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
   if(!data||!data.length)return;
   $('logWrap').hidden=false;
-  $('logs').innerHTML=data.map(n=>noteHtml(n,true)).join('');
+  $('logs').innerHTML=data.map(n=>noteHtml(n,true,c)).join('');
 }
 function open(c,mode,preTo){
   if(mode==='view'&&c)return openView(c);
@@ -653,7 +655,7 @@ async function openView(c){vC=c;const canEd=owner||c.ownerId===uid,ph=(c.phone||
   show('vw');
   const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
   if(vC!==c)return;
-  $('vLogs').innerHTML=data&&data.length?data.map(n=>noteHtml(n,true)).join(''):(c.memo?'<div class="log">'+esc(c.memo)+'</div>':'<div class="muted">아직 기록이 없어요.</div>');
+  $('vLogs').innerHTML=data&&data.length?data.map(n=>noteHtml(n,true,c)).join(''):(c.memo?'<div class="log">'+esc(c.memo)+'</div>':'<div class="muted">아직 기록이 없어요.</div>');
 }
 $('vX').addEventListener('click',()=>close('vw'));
 $('vw').addEventListener('click',e=>{const t=e.target;if(!vC)return;
