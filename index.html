@@ -87,7 +87,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <h1 id="hTitle">분양 고객관리</h1>
     <p id="today"></p>
     <div class="stats" id="myStats"><span class="stat" id="sToday">오늘 방문 0명</span><span class="stat" id="sCall">콜 0명</span><span class="stat" id="sLate">지난 예약 0명</span><span class="stat" id="sTodo" hidden>요청 0건</span><span class="stat" id="sAll">전체 0명</span></div>
-    <div class="tabs" id="tabs" hidden><button type="button" data-v="me" aria-pressed="true">내 고객</button><button type="button" data-v="site" aria-pressed="false">현장별</button><button type="button" data-v="team" aria-pressed="false">팀 현황</button></div>
+    <div class="tabs" id="tabs" hidden><button type="button" data-v="today" aria-pressed="true">오늘 할 일</button><button type="button" data-v="mine" aria-pressed="false">내 고객</button><button type="button" data-v="site" aria-pressed="false">현장별</button><button type="button" data-v="team" aria-pressed="false">팀 현황</button></div>
     <div id="sync">불러오는 중…</div>
     <div class="me"><span id="meName"></span><button type="button" id="pushBtn">🔔 알림 켜기</button><button type="button" id="logout">로그아웃</button></div>
     <div class="toast" id="toast" role="status" hidden></div>
@@ -125,12 +125,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .note{padding:16px;border-radius:14px;background:var(--soft)}
 </style>
 <main class="band wrap" id="meView">
-  <section class="sec">
+  <section class="sec" id="secToday">
     <div id="todoWrap" hidden><h2>📌 대표님 요청</h2><div class="list" id="todoList" style="margin-bottom:28px"></div></div>
-    <h2>오늘 할 일 · 방문 · 콜</h2>
-    <div class="list" id="due"></div>
+    <h2>오늘 할 일 <span class="muted" id="tlCount" style="font-size:15px;font-weight:600"></span></h2>
+    <div class="tl" id="tl"></div>
+    <div id="doneWrap" hidden><h3 class="doneH">끝낸 일</h3><div class="tl done" id="tlDone"></div></div>
+    <div class="list" id="due" hidden></div>
   </section>
-  <section class="sec">
+  <section class="sec" id="secMine">
     <h2>내 전체 고객</h2>
     <div class="tools"><input id="q" type="search" placeholder="이름, 번호, 메모 검색" aria-label="고객 검색"></div>
     <div class="fl" style="margin:4px 0 6px">현장</div>
@@ -238,6 +240,48 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .sf .err:empty{display:none}.sf .err{margin-bottom:8px}
 .sf .foot{flex-wrap:nowrap}.sf .pri{flex:1;min-height:50px;font-size:17px}
 .memoBox{display:block}
+#meView{grid-template-columns:minmax(0,1fr)!important;max-width:1100px}
+/* 휴대폰 앱 느낌: 하단 탭, + 버튼, 오늘 할 일 목록 */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav button{border:0;background:none;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mut)}
+.bnav button span{font-size:21px;line-height:1}
+.bnav button[aria-pressed=true]{color:var(--emd)}
+.fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:41;width:60px;height:60px;border-radius:50%;border:0;background:#0b0b0b;color:#fff;font-size:32px;line-height:1;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+@media(max-width:899px){
+  body.app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  body.app #tabs,body.app #addBtn{display:none!important}
+  body.app .top{padding-top:14px;padding-bottom:14px}
+  body.app .top h1{font-size:24px}
+  body.app .stats{margin-top:8px}
+  body.app #foot{display:none}
+}
+@media(min-width:900px){.bnav,.fab{display:none!important}}
+.tl{display:grid;gap:8px;margin-bottom:20px}
+.ti{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px 10px 10px 12px}
+.ti.over{border-left:5px solid #e5243b}
+.ti .tm{font-weight:800;font-size:15px;line-height:1.2;text-align:center}
+.ti .tm small{display:block;font-size:11px;font-weight:700;color:var(--mut)}
+.ti.over .tm{color:#c0254a}
+.ti .who{min-width:0;cursor:pointer}
+.ti .who b{font-size:17px}
+.ti .who div{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ti .qa{display:flex;gap:6px}
+.ti .qa a,.ti .qa button{width:44px;height:44px;min-height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;padding:0;border:1px solid var(--line);background:var(--bg);color:inherit}
+.ti .qa a.call{background:#00a86b;border-color:#00a86b}
+.tl.done .ti{opacity:.55;grid-template-columns:62px minmax(0,1fr)}
+.doneH{font-size:15px;color:var(--mut);margin:8px 0}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.rgrid button{min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:16px;font-weight:800;border-radius:14px}
+.rgrid button span{font-size:26px}
+.rgrid button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rbox{display:grid;gap:8px;background:var(--soft);border-radius:12px;padding:12px}
+.quick2 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.smsTxt{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+.sendSms{display:flex;align-items:center;justify-content:center;flex:1;min-height:52px;border-radius:12px;text-decoration:none;font-size:17px}
+#pasteBox summary{cursor:pointer;font-weight:700;color:var(--emd);min-height:36px;display:flex;align-items:center}
+#pasteTxt{margin-top:8px}
+.smsBtn{flex:0 0 auto!important;width:52px}
+
 .siteN{font-size:13px;font-weight:700;color:var(--emd);background:var(--soft);padding:2px 8px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .nts{display:grid;gap:4px}.nt{font-size:14px;line-height:1.4;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .nt b{font-size:12px;color:var(--mut);font-weight:700;margin-right:6px}
@@ -281,6 +325,13 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
         <h3>요청할 일</h3>
         <input id="fTodo" aria-label="요청 내용" autocomplete="off" placeholder="예: 오늘 중으로 콜 부탁해요">
         <div class="quick2" id="todoQuick"><button type="button">콜 부탁해요</button><button type="button">오늘 중 콜</button><button type="button">방문예약 잡아 주세요</button></div>
+      </section>
+      <section class="grp" id="pasteGrp" hidden>
+        <details id="pasteBox"><summary>📋 붙여넣기로 한 번에 채우기</summary>
+          <textarea id="pasteTxt" rows="3" placeholder="예: 홍길동 010-1234-5678 송파더그리드 84A 850312 하남 / 12월 15일 3시 방문"></textarea>
+          <button type="button" id="pasteGo" class="pri" style="width:100%;margin-top:8px">채우기</button>
+          <div class="muted" id="pasteMsg" style="margin-top:6px"></div>
+        </details>
       </section>
       <section class="grp">
         <h3>현장</h3>
@@ -330,6 +381,37 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
     </footer>
   </form>
 </dialog>
+<dialog id="res" class="sheet">
+  <form class="sheetf" id="resForm" novalidate>
+    <header class="sh"><h2 id="resT">통화 어땠어요?</h2><button type="button" class="x" id="resX" aria-label="닫기">✕</button></header>
+    <div class="sb">
+      <div class="rgrid" id="resBtns">
+        <button type="button" data-r="miss"><span>📵</span>부재중</button>
+        <button type="button" data-r="done"><span>✅</span>통화완료</button>
+        <button type="button" data-r="visit"><span>🏠</span>방문예약 잡음</button>
+        <button type="button" data-r="drop"><span>🙅</span>관심없음</button>
+      </div>
+      <div class="rbox" id="rMiss" hidden><b id="rMissTxt"></b><div class="quick2" id="rMissQ"><button type="button" data-m="2h" aria-pressed="true">2시간 뒤 다시</button><button type="button" data-m="tm" aria-pressed="false">내일 오전</button><button type="button" data-m="no" aria-pressed="false">알림 안 함</button></div></div>
+      <div class="rbox" id="rDone" hidden><b>다시 연락할 날</b><div class="quick2" id="rDoneQ"><button type="button" data-d="0">오늘</button><button type="button" data-d="2">2일 후</button><button type="button" data-d="3" aria-pressed="true">3일 후</button><button type="button" data-d="7">1주일 후</button><button type="button" data-d="-1">정하지 않음</button></div>
+        <b style="margin-top:6px">고객 감도</b><div class="quick2" id="rHeat"><button type="button" data-h="A">A 아주좋음</button><button type="button" data-h="B">B 좋음</button><button type="button" data-h="C">C 보통</button><button type="button" data-h="D">D 관심없음</button></div></div>
+      <div class="rbox" id="rVisit" hidden><b>방문 날짜·시간</b><div class="two"><label>방문 날짜<input id="rDate" type="date"></label><label>방문 시간<select id="rTime"></select></label></div></div>
+      <label class="memoBox" style="margin-top:12px"><span class="fl">메모 (선택) · 🎤 키보드 마이크로 말해도 돼요</span><textarea id="rMemo" rows="3" placeholder="예: 84A 관심, 주말에 가족이랑 상의 후 연락"></textarea></label>
+      <div class="err" id="rErr"></div>
+    </div>
+    <footer class="sf"><div class="foot"><button type="button" id="resLater">나중에</button><button class="pri" id="resSave">저장</button></div></footer>
+  </form>
+</dialog>
+<dialog id="sms" class="sheet">
+  <div class="sheetf">
+    <header class="sh"><h2 id="smsT">문자 보내기</h2><button type="button" class="x" id="smsX" aria-label="닫기">✕</button></header>
+    <div class="sb">
+      <div class="quick2" id="smsQ" style="margin:12px 0"></div>
+      <textarea id="smsTxt" rows="7" class="smsTxt" aria-label="문자 내용"></textarea>
+      <p class="muted" style="margin:6px 0 12px">내용은 고쳐서 보내도 돼요. 보내기를 누르면 휴대폰 문자 앱이 열려요.</p>
+    </div>
+    <footer class="sf"><div class="foot"><a class="pri sendSms" id="smsGo" href="#">💬 문자 앱으로 보내기</a></div></footer>
+  </div>
+</dialog>
 <dialog id="cfm"><div class="dlg"><h2>이 고객을 삭제할까요?</h2><p class="muted" id="cfmTxt"></p><div class="foot"><button id="cfmNo">취소</button><button class="pri" id="cfmYes" style="background:#c0254a;border-color:#c0254a">삭제</button></div></div></dialog>
 <dialog id="alarm"><div class="dlg"><h2 id="cpH">방문예약 저장했어요</h2>
 <p class="muted" style="margin:0" id="cpP">아래 내용을 복사해서 네이버 캘린더 새 일정에 붙여넣고, 날짜·시간만 고른 뒤 공유 캘린더에 저장하세요.</p>
@@ -340,6 +422,13 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 
 
 </div>
+<nav class="bnav" id="bnav" hidden aria-label="화면 이동">
+  <button type="button" data-v="today" aria-pressed="true"><span>📋</span>오늘</button>
+  <button type="button" data-v="mine" aria-pressed="false"><span>👥</span>내 고객</button>
+  <button type="button" data-v="site" aria-pressed="false"><span>🏢</span>현장</button>
+  <button type="button" data-v="team" aria-pressed="false"><span>📊</span>팀</button>
+</nav>
+<button type="button" class="fab" id="fab" hidden aria-label="고객 추가">+</button>
 <footer class="band muted" id="foot" hidden>"팀 현황"에서 팀원 모두의 고객과 놓친 예약·요청을 함께 볼 수 있어요. 고객 수정은 담당자 본인만 할 수 있어요.</footer>
 
 
