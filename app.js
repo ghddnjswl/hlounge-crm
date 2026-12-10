@@ -812,7 +812,6 @@ function renderFee(){if(!$('feeKpi'))return;const now=new Date(),ym=d=>d.slice(0
   $('feeKpi').innerHTML='<div class="big"><small>'+(feeR==='m'?'이번 달':feeR==='y'?'올해':'전체')+' 수수료 합계</small><b>'+fmtMan(tot)+'</b></div><div><small>계약완료</small><b>'+cs.length+'건</b></div><div><small>진행 중 (가계약 · 동호지정)</small><b>'+prog+' · '+dong+'</b></div>';
   const grp=(key)=>{const m={};for(const c of cs){const k=key(c);m[k]=(m[k]||0)+(c.fee||0)}return Object.entries(m).sort((a,b)=>b[1]-a[1])};
   const barHtml=arr=>{const mx=Math.max(1,...arr.map(x=>x[1]));return arr.length?arr.map(([k,v])=>'<div class="bar"><span class="nm3">'+esc(k)+'</span><span class="tr"><i style="width:'+Math.max(2,v/mx*100)+'%"></i></span><span class="v">'+fmtMan(v)+'</span></div>').join(''):'<div class="muted">계약완료 건이 없어요.</div>'};
-  $('feeByStaff').innerHTML=barHtml(grp(c=>nameOf(c.ownerId)));
   $('feeBySite').innerHTML=barHtml(grp(c=>c.site||'(현장 미입력)'));
   const months=[];for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
   const mv=months.map(m=>done.filter(c=>ymd(new Date(c.dealAt)).slice(0,7)===m).reduce((a,c)=>a+(c.fee||0),0)),mx=Math.max(1,...mv);
