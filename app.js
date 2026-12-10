@@ -487,7 +487,7 @@ function renderToday(){
       '<div>'+esc([c.site,(c.callMiss?'부재 '+c.callMiss+'회':''),lastN?lastN.body:c.memo].filter(Boolean).join(' · '))+'</div></div>'+
       '<div class="qa">'+(ph?'<a class="call" href="tel:'+esc(ph)+'" data-cid="'+esc(c.id)+'" aria-label="전화">📞</a><button type="button" data-a="sms" aria-label="문자">💬</button>':'')+
       (x.k==='visit'?'<button type="button" data-a="visited" aria-label="방문 완료">✅</button>':'')+'</div></div>'}).join('')
-    :'<div class="empty">오늘 할 콜·방문이 없어요 👍<br><span style="font-size:14px">고객 창에서 "다시 연락할 날"을 정하면 여기에 떠요.</span></div>';
+    :'<div class="empty">오늘 스케줄이 없어요 👍<br><span style="font-size:14px">고객 창에서 "추후 통화 스케줄"이나 방문예약을 잡으면 여기에 떠요.</span></div>';
   // 끝낸 일: 오늘 내가 남긴 통화·부재·방문 기록
   const done=[];
   for(const c of list){const n=(notesBy[c.id]||[]).find(x=>x.author_id===uid&&['call','miss','visit','drop','vplan'].includes(x.kind)&&ymd(new Date(x.created_at))===t);
