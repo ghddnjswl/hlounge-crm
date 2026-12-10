@@ -132,7 +132,7 @@ function card(c,dueView,ro,showOwner){
   const canVisit=!ro&&c.stage==='방문예약'&&c.nextAt&&c.nextAt<=today();
   const reqBtn=!ro&&c.todo&&c.ownerId===uid&&!/배정해 주세요/.test(c.todo)?'<button type="button" class="vbtn" data-a="reqdone">✅ 확인</button>':'';
   const visitBtn=reqBtn+(canVisit?'<button type="button" class="vbtn" data-a="visited">✅ 방문 완료</button>':'');
-  const acts=visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="edit">고객정보수정</button>':ro?'<button type="button" data-a="view">기록 보기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="edit">고객정보수정</button>')+(canEd&&!ro&&c.phone?'<button type="button" class="smsBtn ab" data-a="sms">문자발송</button>':'');
+  const acts=visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="edit">고객정보수정</button>':ro?'<button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="cmt">💬 코멘트 달기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="edit">고객정보수정</button>')+(canEd&&!ro&&c.phone?'<button type="button" class="smsBtn ab" data-a="sms">문자발송</button>':'');
   const lateVisit=c.nextAt&&c.nextAt<today(),lateCall=c.callDate&&c.callDate<today();
   const whenB=w?(lateVisit?'<span class="lateB">⚠ 방문 확인 · '+esc(fmtDate(c.nextAt))+'</span>':'<span class="when">🏠 방문 '+esc(w)+'</span>'):'';
   const callB=c.callDate?(lateCall?'<span class="lateB">'+(c.callMiss?'⚠ 부재 확인 · ':'⚠ 콜 확인 · ')+esc(fmtDate(c.callDate))+'</span>':'<span class="callB">'+esc(callText(c))+'</span>'):'';
@@ -142,7 +142,7 @@ function card(c,dueView,ro,showOwner){
     ((whenB||callB)?'<div class="row">'+whenB+callB+'</div>':'')+
     '<div class="row">'+tel+(sub?'<span class="muted" style="font-size:14px">'+sub+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 실패</span>':'')+'</div>'+
     (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 콜 · '+esc(c.todo)+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
-    ((notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>noteHtml(x)).join('')+'</div>':(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
+    ((notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>noteHtml(x,false,c)).join('')+'</div>':(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
 }
 function render(){
   const todoL=list.filter(c=>c.todo).sort((a,b)=>(a.todoAt||'')<(b.todoAt||'')?-1:1);
@@ -246,11 +246,11 @@ $('pushBtn').addEventListener('click',async()=>{
 function tickNow(){const d=new Date();$('memoNow').textContent='🕒 '+(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+') '+pad(d.getHours())+':'+pad(d.getMinutes())+' 기록'}
 setInterval(()=>{if($('dlg').open)tickNow()},10000);
 function noteAt(iso){const d=new Date(iso),ds=ymd(d);return (ds===today()?'오늘':(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+')')+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
-function noteHtml(x,full){const who=x.author_id&&staff[x.author_id]?staff[x.author_id].name:'';const cls=full?'log':'nt';
+function noteHtml(x,full,cc){const who=x.author_id&&staff[x.author_id]?staff[x.author_id].name:'';const cls=full?'log':'nt';
   if(x.kind==='request'){const body=String(x.body||'').replace(/^→\s*/,'');
     return '<div class="'+cls+' req"><b>'+esc(noteAt(x.created_at))+'</b><span class="rq">'+esc((who||'대표')+' →')+'</span> '+esc(body)+'</div>'}
   const boss=isBoss(x);
-  return '<div class="'+cls+(boss?' boss':'')+'"><b>'+esc(noteAt(x.created_at)+(KIND[x.kind]?' · '+KIND[x.kind]:'')+(boss||full?(who?' · '+who:''):''))+'</b>'+esc(x.body)+'</div>'}
+  return '<div class="'+cls+(boss?' boss':'')+'"><b>'+esc(noteAt(x.created_at)+(KIND[x.kind]?' · '+KIND[x.kind]:'')+(boss||full||(cc&&x.author_id&&x.author_id!==cc.ownerId)?(who?' · '+who:''):''))+'</b>'+esc(x.body)+'</div>'}
 const KIND={call:'통화',request:'대표 요청',memo:'',visit:'방문 완료'};
 async function loadNotes(c){
   $('logWrap').hidden=true;$('logs').innerHTML='';if(!c)return;
@@ -412,7 +412,7 @@ $('assignBtn').addEventListener('click',()=>{if(teamPick)open(null,'assign',team
 $('assignTop').addEventListener('click',()=>open(null,'assign'));
 $('fWho').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||!b.dataset.sid)return;assignTo=b.dataset.sid;for(const x of $('fWho').children)x.setAttribute('aria-checked',x===b)});
 $('todoQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('fTodo').value=b.textContent});
-const cardClick=src=>e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=src().find(x=>x.id===b.closest('[data-id]').dataset.id);if(!c)return;if(b.dataset.a==='copy')openCopy(c);else if(b.dataset.a==='sms')openSms(c);else if(b.dataset.a==='reqdone')reqDone(c);else open(c,b.dataset.a)};
+const cardClick=src=>e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=src().find(x=>x.id===b.closest('[data-id]').dataset.id);if(!c)return;if(b.dataset.a==='copy')openCopy(c);else if(b.dataset.a==='sms')openSms(c);else if(b.dataset.a==='reqdone')reqDone(c);else if(b.dataset.a==='cmt')openCmt(c);else open(c,b.dataset.a)};
 $('todoList').addEventListener('click',cardClick(()=>list));
 $('meView').addEventListener('click',e=>{if(e.target.closest('#todoList,#tl,#tlDone'))return;cardClick(()=>all)(e)});
 $('scopeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;scopeAll=b.dataset.sc==='all';for(const x of $('scopeSeg').children)x.setAttribute('aria-pressed',x===b);siteF='';pickId=null;syncSpBtn();if(curView==='mine')$('hTitle').textContent=scopeAll?'팀 전체 고객':'내 전체 고객';$('mineH').textContent=scopeAll?'팀 전체 고객':'내 전체 고객';render()});
@@ -649,7 +649,7 @@ async function openView(c){vC=c;const canEd=owner||c.ownerId===uid,ph=(c.phone||
     '<div class="fh">계약 단계'+(c.dealAt?' <small>'+esc(hm(c.dealAt))+'</small>':'')+'</div><div class="seg dealSeg" id="vDeal">'+DEALS.map(d=>'<button type="button" data-deal="'+d+'" aria-pressed="'+(c.deal===d)+'"'+(canEd?'':' disabled')+'>'+d+'</button>').join('')+'</div>'+
     '<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>').join('')+'</dl>'+
     '<h3 class="vh">상담 기록</h3><div id="vLogs"><div class="muted">불러오는 중…</div></div>';
-  $('vFoot').innerHTML=canEd?'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vMemo">메모 추가</button>':'<button type="button" class="pri" id="vClose">나가기</button>';
+  $('vFoot').innerHTML=canEd?'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vMemo">메모 추가</button>':'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vCmt">💬 코멘트 달기</button>';
   show('vw');
   const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
   if(vC!==c)return;
@@ -661,6 +661,7 @@ $('vw').addEventListener('click',e=>{const t=e.target;if(!vC)return;
   else if(t.closest('#vMemo')){close('vw');open(vC,'call')}
   else if(t.closest('#vSms')){close('vw');openSms(vC)}
   else if(t.closest('#vClose'))close('vw');
+  else if(t.closest('#vCmt')){close('vw');openCmt(vC)}
   else{const d=t.closest('[data-deal]');if(d&&!d.disabled)setDeal(vC,d.dataset.deal)}});
 const DEALS=['동호지정','가계약','계약완료'];
 async function setDeal(c,d){const nd=c.deal===d?'':d,t=new Date().toISOString();
@@ -763,6 +764,15 @@ $('nt').addEventListener('close',markNtSeen);
 $('fltReset').addEventListener('click',()=>{gfilter='전체';filter='전체';sortO='recent';hfilter='전체';dfilter='전체';
   for(const [id,k,v] of [['gchips','g','전체'],['chips','s','전체'],['sortChips','o','recent'],['hchips','h','전체'],['dchips','d','전체']])for(const x of $(id).children)x.setAttribute('aria-pressed',x.dataset[k]===v);
   render()});
+// ================= 팀 코멘트 (다른 사람 고객에게) =================
+let cmC=null;
+function openCmt(c){cmC=c;$('cmT').textContent='💬 '+c.name+' 님 코멘트';$('cmHint').textContent='담당 '+nameOf(c.ownerId)+' 님 고객이에요. 남긴 코멘트는 담당자 알림(🔔)에 떠요.';$('cmTxt').value='';$('cmErr').textContent='';show('cm');setTimeout(()=>$('cmTxt').focus(),250)}
+$('cmX').addEventListener('click',()=>close('cm'));$('cmCancel').addEventListener('click',()=>close('cm'));
+$('cmForm').addEventListener('submit',async e=>{e.preventDefault();const t=$('cmTxt').value.trim();if(!t){$('cmErr').textContent='코멘트를 적어 주세요.';return}
+  $('cmSave').disabled=true;
+  try{const {error}=await sb.from('notes').insert({customer_id:cmC.id,kind:'memo',body:t});if(error)throw error;close('cm');toast('코멘트를 남겼어요');loadAll()}
+  catch(err){$('cmErr').textContent=/row-level|policy|permission/i.test(err?.message||'')?'설정 SQL(11)을 먼저 실행해 주세요.':'저장하지 못했어요. ('+(err?.message||'')+')'}
+  finally{$('cmSave').disabled=false}});
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

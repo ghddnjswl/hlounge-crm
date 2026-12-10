@@ -564,6 +564,17 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
     <footer class="sf"><div class="foot"><button type="button" id="ntAll">모두 확인</button></div></footer>
   </div>
 </dialog>
+<dialog id="cm" class="sheet">
+  <form class="sheetf" id="cmForm" novalidate>
+    <header class="sh"><h2 id="cmT">코멘트 달기</h2><button type="button" class="x" id="cmX" aria-label="닫기">✕</button></header>
+    <div class="sb">
+      <p class="muted" style="margin:12px 0 8px" id="cmHint"></p>
+      <textarea id="cmTxt" rows="5" class="smsTxt" placeholder="예: 이 고객 저도 통화해 봤는데 59타입도 관심 있어요"></textarea>
+      <div class="err" id="cmErr"></div>
+    </div>
+    <footer class="sf"><div class="foot"><button type="button" id="cmCancel">나가기</button><button class="pri" id="cmSave">코멘트 남기기</button></div></footer>
+  </form>
+</dialog>
 <dialog id="vw" class="sheet">
   <div class="sheetf">
     <header class="sh"><h2 id="vT">고객</h2><button type="button" class="x" id="vX" aria-label="닫기">✕</button></header>
@@ -627,6 +638,6 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=54"></script>
+<script src="app.js?v=55"></script>
 </body>
 </html>
