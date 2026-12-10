@@ -544,9 +544,9 @@ body.v-mine #hTitle::before{display:none}
         <div class="seg" id="fWho" role="radiogroup" aria-label="담당자"></div>
         <h3>요청할 일</h3>
         <input id="fTodo" aria-label="요청 내용" autocomplete="off" placeholder="예: 오늘 중으로 콜 부탁해요">
+        <div class="quick2" id="todoQuick"><button type="button">콜 부탁해요</button><button type="button">오늘 중 콜</button><button type="button">방문예약 잡아 주세요</button></div>
         <h3>문의 경로 <span style="font-weight:400">(선택)</span></h3>
         <div class="seg" id="fInq"><button type="button" data-q="관심등록" aria-pressed="false">관심등록</button><button type="button" data-q="선착순" aria-pressed="false">선착순</button><button type="button" data-q="방문예약" aria-pressed="false">방문예약</button><button type="button" data-q="인콜" aria-pressed="false">인콜</button></div>
-        <div class="quick2" id="todoQuick"><button type="button">콜 부탁해요</button><button type="button">오늘 중 콜</button><button type="button">방문예약 잡아 주세요</button></div>
       </section>
       <section class="grp" id="pasteGrp" hidden>
         <details id="pasteBox"><summary>📋 붙여넣기로 한 번에 채우기</summary>
@@ -571,7 +571,7 @@ body.v-mine #hTitle::before{display:none}
       <section class="grp">
         <h3>고객 정보</h3>
         <div class="two">
-          <label>성명 *<input id="fName" required autocomplete="off"></label>
+          <label>성명<input id="fName" autocomplete="off" placeholder="모르면 비워 두세요"></label>
           <div class="fld"><span class="lblRow"><label for="fPhone">연락처</label><a id="callBtn" class="callBtn" href="#" hidden>📞 전화 걸기</a></span><input id="fPhone" type="tel" inputmode="numeric" maxlength="13" autocomplete="off" placeholder="010-0000-0000"></div>
         </div>
         <div class="two">
@@ -723,6 +723,6 @@ body.v-mine #hTitle::before{display:none}
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=78"></script>
+<script src="app.js?v=79"></script>
 </body>
 </html>

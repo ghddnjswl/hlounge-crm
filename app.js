@@ -272,6 +272,7 @@ async function loadNotes(c){
   $('logs').innerHTML=data.map(n=>noteHtml(n,true,c)).join('');
 }
 function open(c,mode,preTo){
+  const ownerAdd=mode==='add';if(ownerAdd)mode='assign';
   if(mode==='view'&&c)return openView(c);
   const visited=mode==='visited';if(visited)mode='call';
   const ro=mode==='view',afterCall=mode==='call';
@@ -298,7 +299,8 @@ function open(c,mode,preTo){
   for(const g of $('form').querySelectorAll('.sb > .grp'))g.classList.toggle('mo-hide',afterCall&&!g.contains($('fMemo'))&&!(visited&&g.id==='callGrp'));
   $('memoGo').hidden=!(afterCall&&!visited);
   if(afterCall&&!visited)setTimeout(()=>$('fMemo').focus(),250);
-  $('pasteGrp').hidden=!!c||mode==='view';$('pasteBox').open=false;$('pasteTxt').value='';$('pasteMsg').textContent='';
+  $('pasteGrp').hidden=!!c||mode==='view'||owner;
+  if(ownerAdd){for(const x of $('fInq').children)x.setAttribute('aria-pressed',x.dataset.q==='인콜');$('dTitle').textContent='고객 추가 · 담당자 지정';$('fTodo').value='바로 콜 부탁해요'}$('pasteBox').open=false;$('pasteTxt').value='';$('pasteMsg').textContent='';
   loadNotes(c);
   // 담당자가 대표 요청 고객을 처음 열면 '확인'으로 표시
   if(c&&c.todo&&c.ownerId===uid&&!c.todoSeenAt&&!/배정해 주세요/.test(c.todo)){const t=new Date().toISOString();c.todoSeenAt=t;sb.from('customers').update({todo_seen_at:t}).eq('id',c.id).then(()=>{})}
@@ -306,8 +308,8 @@ function open(c,mode,preTo){
 }
 async function save(e){
   e.preventDefault();
-  const name=$('fName').value.trim();
-  if(!name){$('err').textContent='성명을 적어 주세요.';$('fName').focus();return}
+  const name=$('fName').value.trim()||($('fPhone').value.trim()?'이름 미상':'');
+  if(!name){$('err').textContent='성명이나 연락처 중 하나는 적어 주세요.';$('fPhone').focus();return}
   if(ctype==='방문예약'&&!$('fDate').value){$('err').textContent='방문 예약 날짜를 적어 주세요.';$('fDate').focus();return}
   const prev0=editing||{};
   // 기존 고객인데 담당자를 안 바꿨으면 일반 저장으로 처리
@@ -433,7 +435,7 @@ $('todoList').addEventListener('click',cardClick(()=>list));
 $('meView').addEventListener('click',e=>{if(e.target.closest('#todoList,#tl,#tlDone'))return;cardClick(()=>all)(e)});
 $('scopeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;scopeAll=b.dataset.sc==='all';for(const x of $('scopeSeg').children)x.setAttribute('aria-pressed',x===b);siteF='';pickId=null;syncSpBtn();if(curView==='mine')$('hTitle').textContent=scopeAll?'팀 전체 고객':'내 전체 고객';$('mineH').textContent=scopeAll?'팀 전체 고객':'내 전체 고객';render()});
 $('teamCards').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=all.find(x=>x.id===b.closest('[data-id]').dataset.id);if(c)open(c,owner?'edit':'view')});
-$('addBtn').addEventListener('click',()=>open(null));
+$('addBtn').addEventListener('click',()=>open(null,owner?'add':undefined));
 $('cancel').addEventListener('click',()=>close('dlg'));
 // ---- 검색: 이름·번호·현장·거주지·메모 (초성도 가능) + 자동완성
 const isCho=t=>/^[ㄱ-ㅎ]+$/.test(t);
@@ -477,7 +479,7 @@ function setView(v){curView=v;
   renderTeam();renderSites();window.scrollTo(0,0)}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 $('bnav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
-$('fab').addEventListener('click',()=>open(null));
+$('fab').addEventListener('click',()=>open(null,owner?'add':undefined));
 $('siteIdx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;siteIdx=siteIdx===b.dataset.k?'':b.dataset.k;render()});
 $('siteChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;siteF=b.dataset.s;render()});
 $('sortChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sortO=b.dataset.o;for(const x of $('sortChips').children)x.setAttribute('aria-pressed',x===b);render()});
