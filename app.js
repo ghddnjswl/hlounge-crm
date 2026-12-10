@@ -399,7 +399,7 @@ function setView(v){curView=v;
   const me=v==='today'||v==='mine';
   $('meView').hidden=!me;$('secToday').hidden=v!=='today';$('secMine').hidden=v!=='mine';
   $('teamView').hidden=v!=='team';$('siteView').hidden=v!=='site';$('myStats').hidden=!me;$('addBtn').hidden=!me;
-  $('hTitle').textContent=v==='team'?'팀 고객관리 현황':v==='site'?'현장별 고객관리':v==='mine'?'내 고객':'오늘 할 일';
+  $('hTitle').textContent=v==='team'?'팀 고객관리 현황':v==='site'?'현장별 고객관리':v==='mine'?'내 고객':'에이치라운지';
   renderTeam();renderSites();window.scrollTo(0,0)}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 $('bnav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
@@ -441,8 +441,8 @@ function renderToday(){
   for(const c of list){const n=(notesBy[c.id]||[]).find(x=>x.author_id===uid&&['call','miss','visit','drop','vplan'].includes(x.kind)&&ymd(new Date(x.created_at))===t);
     if(n&&!items.some(i=>i.c===c))done.push({c,n})}
   done.sort((a,b)=>a.n.created_at<b.n.created_at?1:-1);
-  $('doneWrap').hidden=!done.length;
-  $('tlDone').innerHTML=done.map(({c,n})=>'<div class="ti" data-id="'+esc(c.id)+'"><div class="tm">'+esc(hm(n.created_at))+'</div><div class="who" data-a="edit"><b>'+esc(c.name)+'</b><div>'+esc((RESL[n.kind]||'')+' · '+n.body)+'</div></div></div>').join('');
+  $('doneWrap').hidden=!done.length;$('doneN').textContent=done.length+'건';
+  $('tlDone').innerHTML=done.map(({c,n})=>'<div class="dr" data-id="'+esc(c.id)+'" data-a="edit"><span class="t">'+esc(hm(n.created_at).replace(/^오늘\s*/,''))+'</span><span class="n"><b>'+esc(c.name)+'</b>'+esc(c.site||'')+'</span><span class="r">'+esc(RESL[n.kind]||'기록')+'</span></div>').join('');
 }
 const RESL={call:'✅ 통화완료',miss:'📵 부재중',visit:'🏠 방문 완료',drop:'🙅 관심없음',vplan:'🏠 방문예약'};
 $('secToday').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||e.target.closest('#todoList'))return;const row=b.closest('[data-id]');if(!row)return;const c=list.find(x=>x.id===row.dataset.id);if(!c)return;

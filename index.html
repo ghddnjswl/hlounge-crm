@@ -129,7 +129,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <div id="todoWrap" hidden><h2>📌 대표님 요청</h2><div class="list" id="todoList" style="margin-bottom:28px"></div></div>
     <h2>오늘 할 일 <span class="muted" id="tlCount" style="font-size:15px;font-weight:600"></span></h2>
     <div class="tl" id="tl"></div>
-    <div id="doneWrap" hidden><h3 class="doneH">끝낸 일</h3><div class="tl done" id="tlDone"></div></div>
+    <details id="doneWrap" class="doneBox" hidden><summary><span>✔ 오늘 끝낸 일</span><b id="doneN"></b><i>펼치기</i></summary><div class="dl" id="tlDone"></div></details>
     <div class="list" id="due" hidden></div>
   </section>
   <section class="sec" id="secMine">
@@ -248,7 +248,7 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .bnav button[aria-pressed=true]{color:var(--emd)}
 .fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:41;width:60px;height:60px;border-radius:50%;border:0;background:#0b0b0b;color:#fff;font-size:32px;line-height:1;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 @media(max-width:899px){
-  body.app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  body.app{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
   body.app #tabs,body.app #addBtn{display:none!important}
   body.app .top{padding-top:14px;padding-bottom:14px}
   body.app .top h1{font-size:24px}
@@ -268,8 +268,18 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .ti .qa{display:flex;gap:6px}
 .ti .qa a,.ti .qa button{width:44px;height:44px;min-height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;padding:0;border:1px solid var(--line);background:var(--bg);color:inherit}
 .ti .qa a.call{background:#00a86b;border-color:#00a86b}
-.tl.done .ti{opacity:.55;grid-template-columns:62px minmax(0,1fr)}
-.doneH{font-size:15px;color:var(--mut);margin:8px 0}
+.doneBox{background:var(--soft);border-radius:14px;margin:4px 0 24px}
+.doneBox summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 16px;cursor:pointer;font-weight:700;color:var(--mut)}
+.doneBox summary::-webkit-details-marker{display:none}
+.doneBox summary b{background:var(--card);border-radius:99px;padding:2px 10px;font-size:13px;color:var(--ink)}
+.doneBox summary i{margin-left:auto;font-style:normal;font-size:13px;font-weight:600}
+.doneBox[open] summary i{font-size:0}.doneBox[open] summary i::after{content:'접기';font-size:13px}
+.dl{padding:0 8px 8px}
+.dr{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 8px;border-top:1px solid var(--line);cursor:pointer}
+.dr .t{font-size:13px;color:var(--mut);font-weight:700}
+.dr .n{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}
+.dr .n b{color:var(--ink);font-size:15px;margin-right:6px}
+.dr .r{font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
 .rgrid button{min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:16px;font-weight:800;border-radius:14px}
 .rgrid button span{font-size:26px}
@@ -433,6 +443,6 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>
