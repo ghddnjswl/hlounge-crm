@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>에이치라운지 고객관리</title>
-<meta name="theme-color" content="#00a86b">
+<meta name="theme-color" content="#161d29">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="고객관리">
@@ -19,7 +19,7 @@
    PICTURE: 오늘 연락할 고객 리스트 자체 / 대표 화면은 직원별 현황표.
    COLOUR+TYPE: 흰 바탕, 에메랄드(할 일), 연분홍(밀린 연락), 검정. Pretendard.
    LAYOUT: 한 열, 넓으면 왼쪽 콜 리스트 / 오른쪽 전체 고객. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#eef5f1);--mut:light-dark(#5b625e,#9fb2a8);--line:light-dark(#e4e7e5,#1c3529);--card:light-dark(#fff,#08201a);--em:#00a86b;--emd:light-dark(#00875a,#3fd39b);--pk:light-dark(#ffd6e0,#4a1f2b);--pki:light-dark(#8a1c3a,#ffc2d1);--soft:light-dark(#f3f6f4,#0c261d)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e131b);--ink:light-dark(#11151c,#eef1f5);--mut:light-dark(#5c6370,#9aa6b6);--line:light-dark(#e4e6ea,#263042);--card:light-dark(#fff,#151c27);--em:#161d29;--emd:light-dark(#8a6a2e,#d6b57a);--gold:#c8a66a;--call:#1f7a5c;--pk:light-dark(#ffd6e0,#4a1f2b);--pki:light-dark(#8a1c3a,#ffc2d1);--soft:light-dark(#f4f5f7,#1a2230)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
@@ -37,20 +37,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <body>
 
 <style>
-.top{background:var(--em);color:#fff;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
+.top{background:linear-gradient(135deg,#10151e 0%,#1d2738 100%);border-bottom:2px solid var(--gold);color:#fff;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
 .top h1{font-size:clamp(28px,5vw,44px);font-weight:800}
 .top p{margin:6px 0 0;opacity:.9}
 .top .pri{background:#0b0b0b;border-color:#0b0b0b;font-size:17px;padding:0 22px;min-height:52px}
 .hbtns{display:flex;gap:8px;flex-wrap:wrap}.top .pri.red{background:#e5243b;border-color:#e5243b}
 .stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.stat{background:rgba(255,255,255,.16);border-radius:10px;padding:6px 12px;font-weight:700;white-space:nowrap}
+.stat{background:rgba(255,255,255,.08);border:1px solid rgba(200,166,106,.35);color:#f3e6cc;border-radius:10px;padding:6px 12px;font-weight:700;white-space:nowrap}
 #sync{font-size:13px;opacity:.85;margin-top:8px}
 .tabs{display:flex;gap:6px;margin-top:14px}
-.tabs button{background:rgba(255,255,255,.16);border:0;color:#fff;font-weight:700;border-radius:99px;min-height:40px}
-.tabs button[aria-pressed=true]{background:#fff;color:#0b0b0b}
+.tabs button{background:rgba(255,255,255,.08);border:0;color:#fff;font-weight:700;border-radius:99px;min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--gold);color:#161d29}
 </style>
 <style>
-#authView{min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:var(--em)}
+#authView{min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:linear-gradient(135deg,#10151e 0%,#1d2738 100%)}
 .authCard{width:min(420px,100%);background:var(--card);border-radius:20px;padding:28px 22px;display:grid;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
 .authCard h1{font-size:26px;font-weight:800}
 .authCard input{min-height:48px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);width:100%;color:var(--ink)}
@@ -59,10 +59,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .linkBtn{border:0;background:none;color:var(--emd);font-weight:700;text-decoration:underline;min-height:40px}
 .wait{text-align:center;display:grid;gap:10px}
 .me{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px;opacity:.95}
-.me button{min-height:34px;padding:0 12px;border-radius:99px;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:13px}
+.me button{min-height:34px;padding:0 12px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:13px}
 .pend{display:grid;gap:8px;margin-bottom:24px}
 .toast{margin-top:10px;background:#fff;color:#0b0b0b;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700;display:inline-block}
-.nv{font-size:12px;font-weight:700;color:#03a94f}
+.nv{font-size:12px;font-weight:700;color:var(--call)}
 .pend .c{display:flex;justify-content:space-between;align-items:center;gap:10px}
 </style>
 <section id="authView">
@@ -116,7 +116,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 .acts button{flex:1 1 auto}
-.acts .ab{flex:1 1 0;min-width:0;font-size:14px;padding:0 6px;white-space:nowrap;letter-spacing:-.2px}
+.acts .ab{flex:1 1 28%;min-width:84px;font-size:14px;padding:0 6px;white-space:nowrap;letter-spacing:-.2px}
 .done{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 .empty{padding:22px;border:1px dashed var(--line);border-radius:14px;text-align:center;color:var(--mut)}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
@@ -280,6 +280,11 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .sf .foot{flex-wrap:nowrap}.sf .pri{flex:1;min-height:50px;font-size:17px}
 .memoBox{display:block}
 .c[data-id]{cursor:pointer}
+.top h1{letter-spacing:-.5px}
+#hTitle::before{content:'H LOUNGE';display:block;font-size:11px;letter-spacing:3px;font-weight:700;color:var(--gold);margin-bottom:4px}
+body.v-mine #hTitle::before{display:none}
+.bellN{box-shadow:0 0 0 2px #161d29!important}
+.bell{background:rgba(200,166,106,.16)!important}
 .feeKpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
 .feeKpi div{background:var(--soft);border-radius:14px;padding:14px}
 .feeKpi small{display:block;color:var(--mut);font-weight:700;font-size:13px}
@@ -353,7 +358,7 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .vtop .siteN{font-size:14px}
 .vq{display:flex;gap:8px;margin:12px 0 4px}
 .vq a,.vq button{flex:1;min-height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px;font-weight:800;text-decoration:none;border:1px solid var(--line);background:var(--card);color:inherit}
-.vq a.call{background:#00a86b;border-color:#00a86b;color:#fff}
+.vq a.call{background:var(--call);border-color:var(--call);color:#fff}
 .vinfo{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px 12px;margin:14px 0;font-size:15px}
 .vinfo dt{color:var(--mut);font-weight:600}
 .vinfo dd{margin:0;font-weight:600;overflow-wrap:anywhere}
@@ -410,7 +415,7 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .bnav button{border:0;background:none;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mut)}
 .bnav button span{font-size:21px;line-height:1}
 .bnav button[aria-pressed=true]{color:var(--emd)}
-.fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:41;width:60px;height:60px;border-radius:50%;border:0;background:#0b0b0b;color:#fff;font-size:32px;line-height:1;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:41;width:60px;height:60px;border-radius:50%;border:2px solid var(--gold);background:#161d29;color:var(--gold);font-size:32px;line-height:1;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 @media(max-width:899px){
   body.app{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
   body.app #tabs,body.app #addBtn{display:none!important}
@@ -433,7 +438,7 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .ti .who div{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ti .qa{display:flex;gap:6px}
 .ti .qa a,.ti .qa button{width:44px;height:44px;min-height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;padding:0;border:1px solid var(--line);background:var(--bg);color:inherit}
-.ti .qa a.call{background:#00a86b;border-color:#00a86b}
+.ti .qa a.call{background:var(--call);border-color:var(--call)}
 .doneBox{background:var(--soft);border-radius:14px;margin:4px 0 24px}
 .doneBox summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 16px;cursor:pointer;font-weight:700;color:var(--mut)}
 .doneBox summary::-webkit-details-marker{display:none}
@@ -466,7 +471,7 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .nt.req,.log.req{color:var(--ink)}
 .nt.oth,.log.oth{color:var(--ac);font-weight:700}.nt.oth b,.log.oth b{color:var(--ac)}
 .log.oth{border-left:3px solid var(--ac);padding-left:8px}.rq{color:#d7263d;font-weight:800}
-.vbtn{background:#00a86b;border-color:#00a86b;color:#fff;font-weight:700}
+.vbtn{background:var(--call);border-color:var(--call);color:#fff;font-weight:700}
 .siteChips button{font-weight:600}.siteChips button small{opacity:.7;margin-left:4px;font-weight:400}
 .lastc{font-size:12px;color:var(--mut);white-space:nowrap}
 .rs{display:inline-block;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap;margin-left:4px}
@@ -476,7 +481,7 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .siteF{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink);font-size:16px;margin-bottom:12px}
 .tag.own{background:#0b0b0b;color:#fff}
 .lblRow{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:20px}
-.callBtn{display:inline-flex;align-items:center;padding:2px 10px;border-radius:99px;background:#00a86b;color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;margin:-4px 0}
+.callBtn{display:inline-flex;align-items:center;padding:2px 10px;border-radius:99px;background:var(--call);color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;margin:-4px 0}
 .sheet .fld input{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);width:100%;display:block;color:var(--ink);font-size:16px}
 .sheet .fld{display:grid;gap:4px}
 .todoB{background:#fff1b8;color:#4d3a00;border-radius:8px;padding:7px 10px;font-weight:700;font-size:14px;overflow-wrap:anywhere}
@@ -489,11 +494,11 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .heat button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.2;min-height:56px;font-size:14px;padding:4px 2px}
 .heat button b{font-size:17px}
 .heat button+button{border-left:1px solid var(--line)}
-.heat button[data-h=A][aria-checked=true]{background:#00a86b;color:#fff}
+.heat button[data-h=A][aria-checked=true]{background:#b48a3c;color:#fff}
 .heat button[data-h=B][aria-checked=true]{background:#7fd6b4;color:#063b27}
 .heat button[data-h=C][aria-checked=true]{background:#c9cfcc;color:#1b1f1d}
 .heat button[data-h=D][aria-checked=true]{background:#5b625e;color:#fff}
-.tag.hA{background:#00a86b;color:#fff;font-weight:700}.tag.hB{background:#7fd6b4;color:#063b27;font-weight:700}.tag.hC{background:#c9cfcc;color:#1b1f1d}.tag.hD{background:#5b625e;color:#fff}
+.tag.hA{background:#b48a3c;color:#fff;font-weight:700}.tag.hB{background:#eadcbf;color:#5a4417;font-weight:700}.tag.hC{background:#c9cfcc;color:#1b1f1d}.tag.hD{background:#5b625e;color:#fff}
 @media(max-width:600px){dialog.sheet{width:100vw;height:100dvh;max-height:100dvh;margin:0;inset:0;border-radius:0}.two{gap:8px}}
 </style>
 <dialog id="dlg" class="sheet">
@@ -672,6 +677,6 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=62"></script>
+<script src="app.js?v=63"></script>
 </body>
 </html>
