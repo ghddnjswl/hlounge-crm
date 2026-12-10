@@ -94,6 +94,7 @@ async function enter(session){
   $('meName').textContent=(p.name||'')+(owner?' · 대표':'');
   $('addBtn').hidden=false;$('assignTop').hidden=!owner;$('tabs').hidden=false;$('bnav').hidden=false;$('fab').hidden=false;$('bell').hidden=false;if(owner){scopeAll=true;$('scopeSeg').hidden=true;for(const x of $('scopeSeg').children)x.setAttribute('aria-pressed',x.dataset.sc==='all');$('mineH').textContent='팀 전체 고객'}document.body.classList.add('app');setView(curView);pushState().catch(()=>{});
   if(!started){started=true;await loadAll();
+    deepAdd();
     chan=sb.channel('crm').on('postgres_changes',{event:'*',schema:'public',table:'customers'},()=>soon())
       .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>soon()).on('postgres_changes',{event:'*',schema:'public',table:'notes'},()=>soon()).subscribe(st=>{if(st==='SUBSCRIBED')$('sync').textContent='저장됨 · 실시간 동기화'})}
 }
@@ -898,6 +899,14 @@ $('calGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-
 $('calPrev').addEventListener('click',()=>{const [y,m]=calM.split('-').map(Number);const d=new Date(y,m-2,1);calM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderCal()});
 $('calNext').addEventListener('click',()=>{const [y,m]=calM.split('-').map(Number);const d=new Date(y,m,1);calM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderCal()});
 $('calDay').addEventListener('click',e=>{e.stopPropagation();const r=e.target.closest('.cdi');if(!r)return;const c=all.find(x=>x.id===r.dataset.id);if(c)openView(c)});
+// 텔레그램 알림 링크: ?add=인콜&site=현장명 → 고객 추가 창 바로 열기
+function deepAdd(){try{const q=new URLSearchParams(location.search);const add=q.get('add');if(!add)return;
+  const st=q.get('site')||'';history.replaceState(null,'',location.pathname);
+  open(null,owner?'add':undefined);
+  if(st){const hit=SITES.find(x=>x.n===st)||SITES.find(x=>siteMatch(x.n,st))||SITES.find(x=>siteMatch(st,x.n));$('fSite').value=hit?hit.n:st;if(hit)setGrade(hit.g)}
+  if(owner){for(const x of $('fInq').children)x.setAttribute('aria-pressed',x.dataset.q===add)}
+  else{$('fMemo').value='['+add+'] ';}
+  setTimeout(()=>$('fPhone').focus(),300)}catch(e){}}
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
