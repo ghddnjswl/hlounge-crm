@@ -69,7 +69,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </style>
 <section id="authView" hidden>
   <form class="authCard" id="authForm" novalidate>
-    <div><h1>에이치라운지 고객관리</h1><p class="muted" style="margin:6px 0 0" id="authSub">팀원 전용이에요. 로그인해 주세요.</p></div>
+    <div><img src="logo.png" alt="" class="authLogo"><h1>에이치라운지 고객관리</h1><p class="muted" style="margin:6px 0 0" id="authSub">팀원 전용이에요. 로그인해 주세요.</p></div>
     <label id="nameRow" hidden>이름<input id="aName" autocomplete="name" placeholder="예: 홍지훈"></label>
     <label>이메일<input id="aEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com"></label>
     <label>비밀번호<input id="aPw" type="password" autocomplete="current-password" placeholder="6자 이상"></label>
@@ -287,6 +287,8 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .sf .foot{flex-wrap:nowrap}.sf .pri{flex:1;min-height:50px;font-size:17px}
 .memoBox{display:block}
 .c[data-id]{cursor:pointer}
+.authLogo{display:block;height:56px;width:auto;margin:0 0 14px}
+html.ios-pwa #authView{border-top:22px solid #fff}
 .ver{font-size:11px;opacity:.55;margin-top:2px}
 .inqT{display:flex;align-items:center;gap:8px;font-size:15px}
 .newc .it,.inqT .it{font-weight:800;border-radius:99px;padding:5px 12px;font-size:14px}
