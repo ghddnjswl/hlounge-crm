@@ -117,7 +117,7 @@ function card(c,dueView,ro,showOwner){
   const tel=c.phone?'<a class="tel" href="tel:'+esc(c.phone.replace(/[^0-9+]/g,''))+'"'+(canEd?' data-cid="'+esc(c.id)+'"':'')+'>'+esc(c.phone)+'</a>':'';
   const needAssign=owner&&!ro&&/배정해 주세요/.test(c.todo||'');
   const canVisit=!ro&&c.stage==='방문예약'&&c.nextAt&&c.nextAt<=today();
-  const reqBtn=!ro&&c.todo&&c.ownerId===uid&&!/배정해 주세요/.test(c.todo)?'<button type="button" class="vbtn" data-a="reqdone">✅ 요청 처리 완료</button>':'';
+  const reqBtn=!ro&&c.todo&&c.ownerId===uid&&!/배정해 주세요/.test(c.todo)?'<button type="button" class="vbtn" data-a="reqdone">✅ 확인</button>':'';
   const visitBtn=reqBtn+(canVisit?'<button type="button" class="vbtn" data-a="visited">✅ 방문 완료</button>':'');
   const acts=visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" data-a="edit">열기 / 수정</button>':ro?'<button type="button" data-a="view">기록 보기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" data-a="edit">열기 / 수정</button>'+(c.stage==='방문예약'&&c.nextAt&&c.nextAt>=today()?'<button type="button" class="cbtn" data-a="copy">📋 일정 복사</button>':''))+(canEd&&!ro&&c.phone?'<button type="button" class="smsBtn" data-a="sms" aria-label="문자">💬</button>':'');
   const lateVisit=c.nextAt&&c.nextAt<today(),lateCall=c.callDate&&c.callDate<today();
@@ -559,7 +559,7 @@ $('pasteGo').addEventListener('click',()=>{const r=parsePaste($('pasteTxt').valu
 async function reqDone(c){const t=new Date().toISOString();
   const {error}=await sb.from('customers').update({todo:'',todo_at:null,todo_done_at:t,todo_seen_at:c.todoSeenAt||t,updated_at:t}).eq('id',c.id);
   if(error){toast('처리하지 못했어요');return}
-  await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'✅ 대표님 요청 처리 완료 ('+(c.todo||'')+')'});toast('요청을 처리 완료로 바꿨어요');loadAll()}
+  await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'✅ 대표님 요청 확인 ('+(c.todo||'')+')'});toast('확인했어요');loadAll()}
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
