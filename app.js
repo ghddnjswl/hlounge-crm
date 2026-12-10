@@ -15,6 +15,12 @@ const cho=t=>[...t].map(ch=>{const c=ch.charCodeAt(0)-0xAC00;return c>=0&&c<1117
 const IDX=['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ','A','기타'],DBL={'ㄲ':'ㄱ','ㄸ':'ㄷ','ㅃ':'ㅂ','ㅆ':'ㅅ','ㅉ':'ㅈ'};
 const ini=k=>{if(k==='(현장 미입력)')return'기타';const ch=String(k).trim()[0]||'';const c=cho(ch);if(/[ㄱ-ㅎ]/.test(c))return DBL[c]||c;return/[a-z0-9]/i.test(ch)?'A':'기타'};
 const isBoss=n=>!!(n&&n.author_id&&staff[n.author_id]&&staff[n.author_id].role==='owner');
+// 현장명: 띄어쓰기·단어 순서 상관없이 (예: 용산코르디아 → 코르디아 용산), 초성도
+function siteMatch(name,q){const n=String(name||'').toLowerCase().replace(/\s+/g,''),qs=String(q||'').toLowerCase().replace(/\s+/g,'');if(!qs)return true;
+  const ch=/^[ㄱ-ㅎ]+$/.test(qs),N=ch?cho(n):n;if(N.includes(qs))return true;
+  // 앞에서부터 현장명 안에 있는 가장 긴 조각으로 잘라 봄 (순서 상관없이 최대 3조각)
+  let r=qs,k=0;while(r&&k<3){let L=r.length;while(L>0&&!N.includes(r.slice(0,L)))L--;if(L<2&&!(L===1&&r.length===1))return false;r=r.slice(L);k++}
+  return r===''}
 const norm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
 const gradeOf=n=>(SITES.find(x=>x.n===n)||{}).g||'';
 
@@ -371,7 +377,7 @@ function closeList(){$('siteList').hidden=true;$('fSite').setAttribute('aria-exp
 function fillList(){
   const q=norm($('fSite').value),qc=cho(q);
   const pool=SITES;
-  matches=(q?pool.filter(x=>{const n=norm(x.n);return n.includes(q)||cho(n).includes(qc)}):pool).slice(0,40);
+  matches=(q?pool.filter(x=>siteMatch(x.n,q)):pool).slice(0,40);
   $('siteList').innerHTML=matches.length?matches.map((x,i)=>'<li role="option" id="so'+i+'" data-i="'+i+'" aria-selected="'+(i===hl)+'"><span>'+esc(x.n)+'</span><span class="g '+(x.g==='하이엔드'?'hi':'lo')+'">'+x.g+'</span></li>').join(''):'<li class="muted" style="cursor:default">목록에 없어요. 그대로 저장하면 새 현장으로 기록돼요.</li>';
   $('siteList').hidden=false;$('fSite').setAttribute('aria-expanded','true');
 }
@@ -408,12 +414,13 @@ const isCho=t=>/^[ㄱ-ㅎ]+$/.test(t);
 function hay(c){return [c.name,c.phone,(c.phone||'').replace(/\D/g,''),c.site,c.addr,c.memo,c.todo,noteTxt[c.id]||''].join(' ')}
 function srch(c,q){const qs=norm(q);if(!qs)return true;const h=norm(hay(c));
   if(h.includes(qs))return true;
+  if(c.site&&siteMatch(c.site,q))return true;
   if(/^\d{3,}$/.test(qs))return(c.phone||'').replace(/\D/g,'').includes(qs);
   if(isCho(qs))return cho(norm([c.name,c.site,c.addr].join(''))).includes(qs);return false}
 function hitWhere(c,q){const qs=norm(q);
   if(norm(c.name).includes(qs)||(isCho(qs)&&cho(norm(c.name)).includes(qs)))return'';
   if((c.phone||'').replace(/\D/g,'').includes(qs.replace(/\D/g,''))&&/\d/.test(qs))return c.phone;
-  if(norm(c.site).includes(qs)||(isCho(qs)&&cho(norm(c.site)).includes(qs)))return'';
+  if(c.site&&siteMatch(c.site,q))return'';
   if(norm(c.addr).includes(qs))return c.addr;
   const t=[c.memo,noteTxt[c.id]||''].join(' ');const i=norm(t).length?t.toLowerCase().indexOf(q.trim().toLowerCase()):-1;
   if(i>=0)return'메모: …'+t.slice(Math.max(0,i-8),i+q.length+14).trim()+'…';return''}
@@ -628,6 +635,20 @@ $('vw').addEventListener('click',e=>{const t=e.target;if(!vC)return;
 // 카드 빈 곳을 누르면 보기
 document.addEventListener('click',e=>{const art=e.target.closest('article.c[data-id]');if(!art||e.target.closest('a,button,[data-a],input,select,textarea'))return;
   const c=all.find(x=>x.id===art.dataset.id);if(c)openView(c)});
+// ================= 현장 선택 =================
+function siteCounts(){const sc={};for(const c of list){if(gfilter!=='전체'&&c.grade!==gfilter)continue;const k=c.site||'(현장 미입력)';sc[k]=(sc[k]||0)+1}return sc}
+function fillSp(){const sc=siteCounts(),q=$('spQ').value.trim();
+  const ks=Object.keys(sc).filter(k=>siteMatch(k,q)).sort((a,b)=>sc[b]-sc[a]||a.localeCompare(b,'ko'));
+  const tot=Object.values(sc).reduce((a,b)=>a+b,0);
+  $('spList').innerHTML=(q?'':'<li data-s="" class="'+(!siteF?'on':'')+'">전체 현장<b>'+tot+'명</b></li>')+
+    (ks.length?ks.map(k=>{const g=gradeOf(k);return'<li data-s="'+esc(k)+'" class="'+(k===siteF?'on':'')+'">'+esc(k)+(g?'<span class="g">'+g+'</span>':'')+'<b>'+sc[k]+'명</b></li>'}).join(''):'<li class="none">맞는 현장이 없어요</li>')}
+function syncSpBtn(){$('spTxt').textContent=siteF||'현장 선택';$('spBtn').classList.toggle('on',!!siteF);$('spClr').hidden=!siteF}
+$('spBtn').addEventListener('click',()=>{$('spQ').value='';fillSp();show('sp');setTimeout(()=>$('spQ').focus(),200)});
+$('spQ').addEventListener('input',fillSp);
+$('spX').addEventListener('click',()=>close('sp'));
+$('spList').addEventListener('click',e=>{const li=e.target.closest('li[data-s]');if(!li)return;siteF=li.dataset.s;siteIdx='';close('sp');syncSpBtn();render()});
+$('spQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const li=$('spList').querySelector('li[data-s]:not([data-s=""])');if(li)li.click()}});
+$('spClr').addEventListener('click',()=>{siteF='';syncSpBtn();render()});
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

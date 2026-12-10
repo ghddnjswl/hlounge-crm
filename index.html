@@ -136,9 +136,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <h2 class="mineH">내 전체 고객</h2>
     <div class="tools qwrap"><input id="q" type="search" placeholder="🔍 이름 · 현장 · 번호 · 메모 검색 (초성 가능)" aria-label="고객 검색" autocomplete="off" role="combobox" aria-controls="qList" aria-expanded="false"><ul id="qList" class="qList" role="listbox" hidden></ul></div>
     <div class="flt">
-      <div class="fh">현장분류 <small>(글자를 한 번 더 누르면 해제)</small></div>
+      <div class="fh">현장분류</div>
       <div class="seg" id="gchips"></div>
-      <div class="idxGrid" id="siteIdx"></div>
+      <div class="spRow"><button type="button" id="spBtn" class="spBtn">🏢 <span id="spTxt">현장 선택</span> <i>▾</i></button><button type="button" id="spClr" class="spClr" hidden aria-label="현장 선택 해제">✕</button></div>
+      <div class="idxGrid" id="siteIdx" hidden></div>
       <div class="chips siteChips" id="siteChips" hidden></div>
       <div class="fh">타입</div>
       <div class="seg" id="chips"></div>
@@ -247,6 +248,17 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .sf .foot{flex-wrap:nowrap}.sf .pri{flex:1;min-height:50px;font-size:17px}
 .memoBox{display:block}
 .c[data-id]{cursor:pointer}
+.spRow{display:flex;gap:8px;margin-top:8px}
+.spBtn{flex:1;min-height:48px;border-radius:12px;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:15px;font-weight:700;text-align:left}
+.spBtn i{margin-left:auto;font-style:normal;color:var(--mut)}
+.spBtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.spBtn.on i{color:inherit}
+.spClr{width:48px;min-height:48px;border-radius:12px;padding:0;font-size:16px}
+.spList{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.spList li{display:flex;align-items:center;gap:8px;min-height:50px;padding:0 12px;border-radius:10px;cursor:pointer;border:1px solid var(--line)}
+.spList li.on{border-color:var(--ink);background:var(--soft);font-weight:800}
+.spList li .g{font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;background:var(--soft);color:var(--mut)}
+.spList li b{margin-left:auto;font-size:14px;color:var(--emd)}
+.spList li.none{border:0;color:var(--mut);cursor:default}
 .vtop{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:14px 0 4px}
 .vtop .siteN{font-size:14px}
 .vq{display:flex;gap:8px;margin:12px 0 4px}
@@ -448,6 +460,15 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
     </footer>
   </form>
 </dialog>
+<dialog id="sp" class="sheet">
+  <div class="sheetf">
+    <header class="sh"><h2>현장 선택</h2><button type="button" class="x" id="spX" aria-label="닫기">✕</button></header>
+    <div class="sb">
+      <input id="spQ" type="search" autocomplete="off" placeholder="🔍 현장명 일부만 쳐도 돼요 (예: 용산코르디아, 윤슬, ㅇㅅ)" aria-label="현장 검색" style="width:100%;min-height:50px;font-size:16px;border-radius:12px;margin:12px 0 8px">
+      <ul id="spList" class="spList"></ul>
+    </div>
+  </div>
+</dialog>
 <dialog id="vw" class="sheet">
   <div class="sheetf">
     <header class="sh"><h2 id="vT">고객</h2><button type="button" class="x" id="vX" aria-label="닫기">✕</button></header>
@@ -507,6 +528,6 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=35"></script>
+<script src="app.js?v=36"></script>
 </body>
 </html>
