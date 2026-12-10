@@ -144,7 +144,7 @@ function card(c,dueView,ro,showOwner){
   const visitBtn=reqBtn+(canVisit?'<button type="button" class="vbtn" data-a="visited">✅ 방문 완료</button>':'');
   const acts=isNewCall?'<button type="button" class="reqGo" data-a="reqopen">확인하기</button>':visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" class="ab" data-a="view">보기</button>':ro?'<button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="cmt">💬 코멘트 달기</button>':(dueView?'<button type="button" class="done" data-a="call">상담기록 추가</button>':'')+'<button type="button" class="ab" data-a="view">보기</button>')+(canEd&&!ro&&c.phone?'<button type="button" class="smsBtn ab" data-a="sms">문자발송</button>':'');
   const lateVisit=c.nextAt&&c.nextAt<today(),lateCall=c.callDate&&c.callDate<today();
-  const whenB=w?(lateVisit?'<span class="lateB">⚠ 방문 확인 · '+esc(fmtDate(c.nextAt))+'</span>':'<span class="when">🏠 방문 '+esc(w)+'</span>'):'';
+  const whenB=w?(lateVisit?'<span class="lateB">⚠ 방문 확인 · '+esc(fmtDate(c.nextAt))+'</span>':'<span class="when">🏠 예약 '+esc(w)+'</span>'):'';
   const callB=c.callDate?(lateCall?'<span class="lateB">'+(c.callMiss?'⚠ 부재 확인 · ':'⚠ 콜 확인 · ')+esc(fmtDate(c.callDate))+'</span>':'<span class="callB">'+esc(callText(c))+'</span>'):'';
   const sub=[c.addr].filter(Boolean).map(esc).join(' · ');
   if(isNewCall)return '<article class="c newc" data-id="'+esc(c.id)+'">'+
