@@ -287,7 +287,7 @@ function open(c,mode,preTo){
   loadNotes(c);
   // 담당자가 대표 요청 고객을 처음 열면 '확인'으로 표시
   if(c&&c.todo&&c.ownerId===uid&&!c.todoSeenAt&&!/배정해 주세요/.test(c.todo)){const t=new Date().toISOString();c.todoSeenAt=t;sb.from('customers').update({todo_seen_at:t}).eq('id',c.id).then(()=>{})}
-  show('dlg');if(!c&&!assignMode)$('fName').focus();
+  show('dlg');const sbx=$('form').querySelector('.sb');if(sbx)sbx.scrollTop=0;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
 async function save(e){
   e.preventDefault();
