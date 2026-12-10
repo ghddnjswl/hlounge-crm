@@ -417,7 +417,7 @@ function fillSuggest(){const q=$('q').value.trim(),box=$('qList');
   box.innerHTML=sHits.length?sHits.map((c,i)=>{const w=hitWhere(c,q);return'<li role="option" data-i="'+i+'" aria-selected="'+(i===sHl)+'"><b>'+esc(c.name)+'</b>'+(c.site?'<span class="ss">'+esc(c.site)+'</span>':'')+(c.heat?'<span class="tag h'+c.heat+'">'+c.heat+'</span>':'')+(w?'<div class="sw">'+esc(w)+'</div>':'')+'</li>'}).join(''):'<li class="none">찾는 고객이 없어요</li>';
   box.hidden=false}
 $('q').addEventListener('input',()=>{sHl=-1;render();fillSuggest()});
-$('q').addEventListener('focus',fillSuggest);
+$('q').addEventListener('focus',()=>{fillSuggest();if(innerWidth<900)setTimeout(()=>$('q').scrollIntoView({block:'start',behavior:'smooth'}),250)});
 $('q').addEventListener('blur',()=>setTimeout(()=>$('qList').hidden=true,180));
 $('q').addEventListener('keydown',e=>{if($('qList').hidden)return;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sHl=Math.max(0,Math.min(sHits.length-1,sHl+(e.key==='ArrowDown'?1:-1)));fillSuggest()}

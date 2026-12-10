@@ -134,7 +134,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   </section>
   <section class="sec" id="secMine">
     <h2 class="mineH">내 전체 고객</h2>
-    <div class="tools qwrap"><input id="q" type="search" placeholder="🔍 이름 · 현장 · 번호 · 메모 검색 (초성 가능)" aria-label="고객 검색" autocomplete="off" role="combobox" aria-controls="qList" aria-expanded="false"><ul id="qList" class="qList" role="listbox" hidden></ul></div>
     <div class="flt">
       <div class="fh">현장분류 <small>(글자를 한 번 더 누르면 해제)</small></div>
       <div class="seg" id="gchips"></div>
@@ -147,6 +146,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div class="fh">감도</div>
       <div class="seg" id="hchips"></div>
     </div>
+    <div class="tools qwrap"><input id="q" type="search" placeholder="🔍 이름 · 현장 · 번호 · 메모 검색 (초성 가능)" aria-label="고객 검색" autocomplete="off" role="combobox" aria-controls="qList" aria-expanded="false"><ul id="qList" class="qList" role="listbox" hidden></ul></div>
     <div class="list" id="all"></div>
   </section>
 </main>
@@ -248,7 +248,7 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .memoBox{display:block}
 .idxChips{gap:6px!important;margin-bottom:18px!important}
 .idxChips button{min-width:40px;min-height:36px!important;padding:0 10px!important;font-weight:800}
-.flt{margin:6px 0 18px}
+.flt{margin:0 0 16px}
 .fh{font-size:14px;font-weight:800;margin:14px 0 6px}
 .fh small{font-weight:500;color:var(--mut);font-size:12px}
 .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
@@ -485,6 +485,6 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>
