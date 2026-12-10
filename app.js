@@ -581,7 +581,7 @@ const SMS=[
 ];
 const krDate=s=>{const [y,m,d]=s.split('-').map(Number);return m+'월 '+d+'일('+'일월화수목금토'[new Date(y,m-1,d).getDay()]+')'};
 const krTime=t=>{const [h,m]=t.split(':').map(Number);return(h<12?'오전 ':'오후 ')+((h%12)||12)+'시'+(m?' '+m+'분':'')};
-let siteInfo={},siteRows={},sdF='',sdG='일반',sdEdit='';
+let siteInfo={},siteRows={},sdF='',sdSite='',sdG='일반',sdEdit='';
 const isSide=s=>!!(s&&siteRows[s]&&siteRows[s].kind==='side');
 const myName=()=>(meP?.name||'').trim()||'담당자';
 function smsLink(phone,body){const ios=/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent);return 'sms:'+phone.replace(/[^0-9+]/g,'')+(ios?'&':'?')+'body='+encodeURIComponent(body)}
@@ -712,7 +712,11 @@ function sideMsg(c,ty){const q=(sdQ[c.id]||'').trim();
   return ['[관심고객]',...head,...(q?['문의사항: '+q]:[]),'','바로 통화 부탁드립니다!'].join('\n')}
 const tyOf=c=>sdType[c.id]||(c.stage==='방문예약'?'방문예약':'관심고객');
 function renderSide(){
-  const cs=all.filter(c=>isSide(c.site));
+  const csAll=all.filter(c=>isSide(c.site));
+  const sc={};for(const c of csAll)sc[c.site]=(sc[c.site]||0)+1;if(sdSite&&!sc[sdSite])sdSite='';
+  $('sdSiteF').innerHTML='<button type="button" data-s="" aria-pressed="'+(!sdSite)+'">전체<small>'+csAll.length+'</small></button>'+Object.keys(sc).sort((a,b)=>sc[b]-sc[a]||a.localeCompare(b,'ko')).map(k=>'<button type="button" data-s="'+esc(k)+'" aria-pressed="'+(k===sdSite)+'">'+esc(k)+'<small>'+sc[k]+'</small></button>').join('');
+  const cs=csAll.filter(c=>!sdSite||c.site===sdSite);
+  $('sdSetSec').hidden=!owner;
   const cnt={'':0};for(const s of SDST)cnt[s]=0;for(const c of cs)cnt[c.sideStatus||'']=(cnt[c.sideStatus||'']||0)+1;
   $('sdStat').innerHTML=[['','전체',cs.length],['미전달','미전달',cnt['']],...SDST.map(s=>[s,s,cnt[s]])].map(([k,l,n])=>'<button type="button" data-f="'+k+'" aria-pressed="'+(sdF===k)+'">'+l+' '+n+'</button>').join('');
   const shown=cs.filter(c=>!sdF||(sdF==='미전달'?!c.sideStatus:c.sideStatus===sdF)).sort((a,b)=>(a.sideStatus?1:0)-(b.sideStatus?1:0)||((b.updatedAt||'')>(a.updatedAt||'')?1:-1));
@@ -735,6 +739,7 @@ async function setSideStatus(c,st){const t=new Date().toISOString();const ns=c.s
   const {error}=await sb.from('customers').update(row).eq('id',c.id);if(error){toast('저장하지 못했어요 (09 SQL 실행 필요)');return}
   if(ns)await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'🤝 사이드 '+ns+(siteRows[c.site]?.side_name?' ('+siteRows[c.site].side_name+')':'')});
   toast(ns?'사이드 '+ns+'(으)로 바꿨어요':'사이드 상태를 지웠어요');loadAll()}
+$('sdSiteF').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdSite=b.dataset.s;renderSide()});
 $('sdStat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdF=b.dataset.f;renderSide()});
 $('sdGrade').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdG=b.dataset.g;for(const x of $('sdGrade').children)x.setAttribute('aria-pressed',x===b);renderSide()});
 $('sdList').addEventListener('input',e=>{const el=e.target.closest('[data-q]');if(!el)return;const card=el.closest('.sdc');sdQ[card.dataset.id]=el.value});
@@ -746,7 +751,7 @@ $('sdList').addEventListener('click',e=>{const card=e.target.closest('.sdc');if(
 let sdKind='direct';
 function setSdKind(k){sdKind=k;for(const x of $('sdKind').children)x.setAttribute('aria-pressed',x.dataset.k===k);$('sdSideBox').hidden=k!=='side'}
 $('sdKind').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSdKind(b.dataset.k)});
-$('sdSites').addEventListener('click',e=>{const row=e.target.closest('.sdRow');if(!row)return;const s=row.dataset.site,r=siteRows[s]||{};sdEdit=s;
+$('sdSites').addEventListener('click',e=>{const row=e.target.closest('.sdRow');if(!row||!owner)return;const s=row.dataset.site,r=siteRows[s]||{};sdEdit=s;
   $('sdT').textContent=s;setSdKind(r.kind==='side'?'side':'direct');$('sdName').value=r.side_name||'';$('sdPhone').value=r.side_phone||'';$('sdFee').value=r.side_fee||'';$('sdAddr').value=r.mh_addr||siteInfo[s]||'';$('sdErr').textContent='';show('sdDlg')});
 $('sdPhone').addEventListener('input',()=>{const v=fmtPhone($('sdPhone').value);if(v!==$('sdPhone').value)$('sdPhone').value=v});
 $('sdX').addEventListener('click',()=>close('sdDlg'));

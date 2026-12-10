@@ -190,10 +190,13 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:var(--soft)}
   <section class="sec">
     <h2>사이드 고객 <span class="muted" id="sdCount" style="font-size:15px;font-weight:600"></span></h2>
     <p class="muted" style="margin:0 0 10px">사이드 현장 고객이에요. 유형(관심고객·방문예약·인콜)을 고르고 📤 넘기기를 누르면 카톡용 문구가 복사되고 '전달'로 바뀌어요.</p>
+    <div class="fh" style="margin-top:4px">현장</div>
+    <div class="chips sdSiteChips" id="sdSiteF"></div>
+    <div class="fh">상태</div>
     <div class="seg" id="sdStat" style="margin-bottom:12px"></div>
     <div class="tl" id="sdList"></div>
   </section>
-  <section class="sec" style="margin-top:20px">
+  <section class="sec" id="sdSetSec" style="margin-top:20px" hidden>
     <h2>현장 구분 · 수수료 <span class="muted" style="font-size:15px;font-weight:600">직접 / 사이드</span></h2>
     <p class="muted" style="margin:0 0 10px" id="sdHint">현장을 누르면 직접·사이드와 사이드 담당자 정보를 정할 수 있어요.</p>
     <div class="seg" id="sdGrade" style="margin-bottom:10px"><button type="button" data-g="일반" aria-pressed="true">일반</button><button type="button" data-g="하이엔드" aria-pressed="false">하이엔드</button></div>
@@ -325,6 +328,9 @@ body.v-mine #hTitle::before{display:none}
 .dealSeg button[aria-pressed=true]{background:#5b34c4!important;border-color:#5b34c4!important;color:#fff!important}
 .tag.side{background:#fff1d6;color:#8a5300;font-weight:700}
 .sdSites{display:grid;gap:6px}
+.sdSiteChips{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px;margin-bottom:4px}
+.sdSiteChips button{white-space:nowrap;flex:0 0 auto}
+.sdSiteChips button small{margin-left:4px;opacity:.7}
 .sdRow{display:flex;align-items:center;gap:8px;min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
 .sdRow .nm2{font-weight:700;flex:1;min-width:0}
 .sdRow .nm2 small{display:block;font-weight:500;color:var(--mut);font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -679,6 +685,6 @@ body.v-mine #hTitle::before{display:none}
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=67"></script>
+<script src="app.js?v=68"></script>
 </body>
 </html>
