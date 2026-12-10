@@ -14,6 +14,7 @@ const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const cho=t=>[...t].map(ch=>{const c=ch.charCodeAt(0)-0xAC00;return c>=0&&c<11172?CHO[Math.floor(c/588)]:ch}).join('');
 const IDX=['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ','A','기타'],DBL={'ㄲ':'ㄱ','ㄸ':'ㄷ','ㅃ':'ㅂ','ㅆ':'ㅅ','ㅉ':'ㅈ'};
 const ini=k=>{if(k==='(현장 미입력)')return'기타';const ch=String(k).trim()[0]||'';const c=cho(ch);if(/[ㄱ-ㅎ]/.test(c))return DBL[c]||c;return/[a-z0-9]/i.test(ch)?'A':'기타'};
+const isBoss=n=>!!(n&&n.author_id&&staff[n.author_id]&&staff[n.author_id].role==='owner');
 const norm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
 const gradeOf=n=>(SITES.find(x=>x.n===n)||{}).g||'';
 
@@ -131,7 +132,7 @@ function card(c,dueView,ro,showOwner){
     ((whenB||callB)?'<div class="row">'+whenB+callB+'</div>':'')+
     '<div class="row">'+tel+(sub?'<span class="muted" style="font-size:14px">'+sub+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 실패</span>':'')+'</div>'+
     (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 콜 · '+esc(c.todo)+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
-    ((notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>'<div class="nt"><b>'+esc(noteAt(x.created_at)+(KIND[x.kind]?' · '+KIND[x.kind]:''))+'</b>'+esc(x.body)+'</div>').join('')+'</div>':(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
+    ((notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>'<div class="nt'+(isBoss(x)?' boss':'')+'"><b>'+esc(noteAt(x.created_at)+(KIND[x.kind]?' · '+KIND[x.kind]:'')+(isBoss(x)?' · 대표':''))+'</b>'+esc(x.body)+'</div>').join('')+'</div>':(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
 }
 function render(){
   const todoL=list.filter(c=>c.todo).sort((a,b)=>(a.todoAt||'')<(b.todoAt||'')?-1:1);
@@ -239,7 +240,7 @@ async function loadNotes(c){
   const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
   if(!data||!data.length)return;
   $('logWrap').hidden=false;
-  $('logs').innerHTML=data.map(n=>'<div class="log"><b>'+esc(noteAt(n.created_at)+(KIND[n.kind]?' · '+KIND[n.kind]:'')+(n.author_id&&staff[n.author_id]?' · '+staff[n.author_id].name:''))+'</b>'+esc(n.body)+'</div>').join('');
+  $('logs').innerHTML=data.map(n=>'<div class="log'+(isBoss(n)?' boss':'')+'"><b>'+esc(noteAt(n.created_at)+(KIND[n.kind]?' · '+KIND[n.kind]:'')+(n.author_id&&staff[n.author_id]?' · '+staff[n.author_id].name:''))+'</b>'+esc(n.body)+'</div>').join('');
 }
 function open(c,mode,preTo){
   const visited=mode==='visited';if(visited)mode='call';
