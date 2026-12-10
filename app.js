@@ -122,7 +122,7 @@ function card(c,dueView,ro,showOwner){
   const canVisit=!ro&&c.stage==='방문예약'&&c.nextAt&&c.nextAt<=today();
   const reqBtn=!ro&&c.todo&&c.ownerId===uid&&!/배정해 주세요/.test(c.todo)?'<button type="button" class="vbtn" data-a="reqdone">✅ 확인</button>':'';
   const visitBtn=reqBtn+(canVisit?'<button type="button" class="vbtn" data-a="visited">✅ 방문 완료</button>':'');
-  const acts=visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" data-a="edit">보기 / 수정</button>':ro?'<button type="button" data-a="view">기록 보기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" data-a="edit">보기 / 수정</button>'+(c.stage==='방문예약'&&c.nextAt&&c.nextAt>=today()?'<button type="button" class="cbtn" data-a="copy">📋 일정 복사</button>':''))+(canEd&&!ro&&c.phone?'<button type="button" class="smsBtn" data-a="sms" aria-label="문자">💬</button>':'');
+  const acts=visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" data-a="edit">✏️ 수정</button>':ro?'<button type="button" data-a="view">기록 보기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" data-a="edit">✏️ 수정</button>'+(c.stage==='방문예약'&&c.nextAt&&c.nextAt>=today()?'<button type="button" class="cbtn" data-a="copy">📋 일정 복사</button>':''))+(canEd&&!ro&&c.phone?'<button type="button" class="smsBtn" data-a="sms" aria-label="문자">💬</button>':'');
   const lateVisit=c.nextAt&&c.nextAt<today(),lateCall=c.callDate&&c.callDate<today();
   const whenB=w?(lateVisit?'<span class="lateB">⚠ 방문 확인 · '+esc(fmtDate(c.nextAt))+'</span>':'<span class="when">🏠 방문 '+esc(w)+'</span>'):'';
   const callB=c.callDate?(lateCall?'<span class="lateB">'+(c.callMiss?'⚠ 부재 확인 · ':'⚠ 콜 확인 · ')+esc(fmtDate(c.callDate))+'</span>':'<span class="callB">'+esc(callText(c))+'</span>'):'';
@@ -248,6 +248,7 @@ async function loadNotes(c){
   $('logs').innerHTML=data.map(n=>noteHtml(n,true)).join('');
 }
 function open(c,mode,preTo){
+  if(mode==='view'&&c)return openView(c);
   const visited=mode==='visited';if(visited)mode='call';
   const ro=mode==='view',afterCall=mode==='call';
   // 대표: 새 고객 배정('assign') 또는 기존 고객 열기('edit')에서 담당자 지정·변경 가능
@@ -472,7 +473,7 @@ function renderToday(){
     const ph=c.phone.replace(/[^0-9+]/g,'');
     const lastN=(notesBy[c.id]||[])[0];
     return '<div class="ti'+(over?' over':'')+'" data-id="'+esc(c.id)+'"><div class="tm">'+tm+'</div>'+
-      '<div class="who" data-a="edit"><b>'+(x.k==='call'?'📞 ':'🏠 ')+esc(c.name)+'</b>'+(c.heat?' <span class="tag h'+c.heat+'" style="font-size:11px">'+c.heat+'</span>':'')+
+      '<div class="who" data-a="view"><b>'+(x.k==='call'?'📞 ':'🏠 ')+esc(c.name)+'</b>'+(c.heat?' <span class="tag h'+c.heat+'" style="font-size:11px">'+c.heat+'</span>':'')+
       '<div>'+esc([c.site,(c.callMiss?'부재 '+c.callMiss+'회':''),lastN?lastN.body:c.memo].filter(Boolean).join(' · '))+'</div></div>'+
       '<div class="qa">'+(ph?'<a class="call" href="tel:'+esc(ph)+'" data-cid="'+esc(c.id)+'" aria-label="전화">📞</a><button type="button" data-a="sms" aria-label="문자">💬</button>':'')+
       (x.k==='visit'?'<button type="button" data-a="visited" aria-label="방문 완료">✅</button>':'')+'</div></div>'}).join('')
@@ -601,6 +602,32 @@ async function reqDone(c){const t=new Date().toISOString();
   const {error}=await sb.from('customers').update({todo:'',todo_at:null,todo_done_at:t,todo_seen_at:c.todoSeenAt||t,updated_at:t}).eq('id',c.id);
   if(error){toast('처리하지 못했어요');return}
   await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'✅ 신규 콜 확인 ('+(c.todo||'')+')'});toast('확인했어요');loadAll()}
+// ================= 고객 보기 (읽기 전용) =================
+let vC=null;
+async function openView(c){vC=c;const canEd=owner||c.ownerId===uid,ph=(c.phone||'').replace(/[^0-9+]/g,'');
+  $('vT').textContent=c.name+' 님';
+  const rows=[['연락처',c.phone],['생년월일',c.birth],['거주지',c.addr],['문의유형',c.stage+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')],
+    ['추후 통화',c.callDate?fmtDate(c.callDate)+(c.callTime?' '+c.callTime:''):''],['담당자',nameOf(c.ownerId)],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]);
+  $('vBody').innerHTML='<div class="vtop">'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.grade?'<span class="tag">'+esc(c.grade)+'</span>':'')+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+'</div>'+
+    (ph?'<div class="vq"><a class="call" href="tel:'+esc(ph)+'"'+(canEd?' data-cid="'+esc(c.id)+'"':'')+'>📞 전화</a>'+(canEd?'<button type="button" id="vSms">💬 문자</button>':'')+'</div>':'')+
+    (c.todo?'<div class="todoB">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 콜 · '+esc(c.todo))+'</div>':'')+
+    '<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>').join('')+'</dl>'+
+    '<h3 class="vh">상담 기록</h3><div id="vLogs"><div class="muted">불러오는 중…</div></div>';
+  $('vFoot').innerHTML=canEd?'<button type="button" id="vMemo">메모 추가</button><button type="button" class="pri" id="vEdit">✏️ 수정</button>':'<button type="button" class="pri" id="vClose">닫기</button>';
+  show('vw');
+  const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
+  if(vC!==c)return;
+  $('vLogs').innerHTML=data&&data.length?data.map(n=>noteHtml(n,true)).join(''):(c.memo?'<div class="log">'+esc(c.memo)+'</div>':'<div class="muted">아직 기록이 없어요.</div>');
+}
+$('vX').addEventListener('click',()=>close('vw'));
+$('vw').addEventListener('click',e=>{const t=e.target;if(!vC)return;
+  if(t.closest('#vEdit')){close('vw');open(vC,'edit')}
+  else if(t.closest('#vMemo')){close('vw');open(vC,'call')}
+  else if(t.closest('#vSms')){close('vw');openSms(vC)}
+  else if(t.closest('#vClose'))close('vw')});
+// 카드 빈 곳을 누르면 보기
+document.addEventListener('click',e=>{const art=e.target.closest('article.c[data-id]');if(!art||e.target.closest('a,button,[data-a],input,select,textarea'))return;
+  const c=all.find(x=>x.id===art.dataset.id);if(c)openView(c)});
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
