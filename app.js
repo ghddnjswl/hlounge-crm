@@ -210,7 +210,7 @@ function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,
 async function pushState(){
   if(!('serviceWorker' in navigator)||!('PushManager' in window)){$('pushBtn').hidden=!isIOS();return}
   const reg=await navigator.serviceWorker.ready;const s=await reg.pushManager.getSubscription();
-  $('pushBtn').textContent=s&&Notification.permission==='granted'?'🔔 알림 켜짐':'🔔 알림 켜기';
+  $('pushBtn').textContent=s&&Notification.permission==='granted'?'✓ 알림 켜짐':'알림 켜기';
 }
 $('pushBtn').addEventListener('click',async()=>{
   const out=[];const step=(ok,t)=>{out.push((ok?'✅ ':'❌ ')+t);$('copyTxt').value=out.join('\n')};
@@ -789,7 +789,7 @@ $('fltReset').addEventListener('click',()=>{gfilter='전체';filter='전체';sor
   render()});
 // ================= 팀 코멘트 (다른 사람 고객에게) =================
 let cmC=null;
-function openCmt(c){cmC=c;$('cmT').textContent='💬 '+c.name+' 님 코멘트';$('cmHint').textContent='담당 '+nameOf(c.ownerId)+' 님 고객이에요. 남긴 코멘트는 담당자 알림(🔔)에 떠요.';$('cmTxt').value='';$('cmErr').textContent='';show('cm');setTimeout(()=>$('cmTxt').focus(),250)}
+function openCmt(c){cmC=c;$('cmT').textContent='💬 '+c.name+' 님 코멘트';$('cmHint').textContent='담당 '+nameOf(c.ownerId)+' 님 고객이에요. 남긴 코멘트는 담당자 알림에 떠요.';$('cmTxt').value='';$('cmErr').textContent='';show('cm');setTimeout(()=>$('cmTxt').focus(),250)}
 $('cmX').addEventListener('click',()=>close('cm'));$('cmCancel').addEventListener('click',()=>close('cm'));
 $('cmForm').addEventListener('submit',async e=>{e.preventDefault();const t=$('cmTxt').value.trim();if(!t){$('cmErr').textContent='코멘트를 적어 주세요.';return}
   $('cmSave').disabled=true;
