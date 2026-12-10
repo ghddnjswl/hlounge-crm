@@ -503,7 +503,11 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
     <header class="sh"><h2 id="smsT">문자 보내기</h2><button type="button" class="x" id="smsX" aria-label="닫기">✕</button></header>
     <div class="sb">
       <div class="quick2" id="smsQ" style="margin:12px 0"></div>
-      <textarea id="smsTxt" rows="7" class="smsTxt" aria-label="문자 내용"></textarea>
+      <div id="smsExtra" class="rbox" style="margin-bottom:10px" hidden>
+        <label class="fl">모델하우스 주소 <span id="smsSiteL" class="muted"></span><input id="smsAddr" autocomplete="off" placeholder="한 번 적으면 이 현장은 팀 모두 자동으로 채워져요"></label>
+        <label class="fl">내 휴대폰 번호<input id="smsMyPh" inputmode="tel" autocomplete="off" placeholder="010-0000-0000 (한 번 적으면 기억해요)"></label>
+      </div>
+      <textarea id="smsTxt" rows="13" class="smsTxt" aria-label="문자 내용"></textarea>
       <p class="muted" style="margin:6px 0 12px">내용은 고쳐서 보내도 돼요. 보내기를 누르면 휴대폰 문자 앱이 열려요.</p>
     </div>
     <footer class="sf"><div class="foot"><a class="pri sendSms" id="smsGo" href="#">💬 문자 앱으로 보내기</a></div></footer>
@@ -529,6 +533,6 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=38"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>

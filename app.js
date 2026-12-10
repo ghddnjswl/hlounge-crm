@@ -99,6 +99,7 @@ async function enter(session){
 let soonT=null;const soon=()=>{clearTimeout(soonT);soonT=setTimeout(loadAll,300)};
 async function loadAll(){
   const [c,p,n]=await Promise.all([sb.from('customers').select('*').order('created_at'),sb.from('profiles').select('*'),sb.from('notes').select('customer_id,kind,body,created_at,author_id').order('created_at',{ascending:false}).limit(2000)]);
+  try{Promise.resolve(sb.from('site_info').select('site,mh_addr')).then(r=>{if(r&&r.data){siteInfo={};for(const x of r.data)siteInfo[x.site]=x.mh_addr}}).catch(()=>{})}catch(e){}
   notesBy={};noteTxt={};for(const x of (n.data||[])){const a=(notesBy[x.customer_id]=notesBy[x.customer_id]||[]);if(a.length<2)a.push(x);noteTxt[x.customer_id]=(noteTxt[x.customer_id]||'')+' '+x.body}
   if(c.error||p.error){$('sync').textContent='불러오지 못했어요. 새로고침해 주세요.';return}
   staff={};pending=[];for(const r of p.data){if(r.approved)staff[r.id]=r;else pending.push(r)}
@@ -556,20 +557,30 @@ $('resForm').addEventListener('submit',async e=>{e.preventDefault();const c=resC
 // ================= 문자 보내기 =================
 const SMS=[
   ['방문 감사',c=>c.name+'님 안녕하세요, '+(c.site||'분양')+' 상담 담당 '+myName()+'입니다.\n오늘 방문해 주셔서 감사합니다. 궁금하신 점은 언제든 편하게 연락 주세요.'],
-  ['예약 확인',c=>c.name+'님 안녕하세요, '+(c.site||'분양')+' 담당 '+myName()+'입니다.\n'+(c.nextAt?fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:'')+' ':'')+'견본주택 방문 예약 확인드립니다. 도착 전에 연락 주시면 바로 안내해 드릴게요.'],
+  ['예약 확인',c=>{const st=c.site||'(현장명)',ad=($('smsAddr').value||'').trim()||'(모델하우스 주소)',ph=($('smsMyPh').value||'').trim()||'010-0000-0000';
+    return '['+st+'] 방문예약 확정 안내\n\n'+c.name+' 고객님, 안녕하세요.\n'+st+'에 방문예약해 주셔서 진심으로 감사드립니다.\n\n▶ 예약일시: '+(c.nextAt?krDate(c.nextAt)+(c.nextTime?' '+krTime(c.nextTime):''):'(날짜·시간)')+'\n▶ 장소: '+ad+'\n▶ 문의: '+myName()+' '+ph+'\n\n일정 변경이 필요하시거나 당일 방문이 어려우신 경우 편하게 연락 주시면,\n원하시는 시간으로 변경 또는 취소 도와드리겠습니다.\n\n감사합니다.'}],
   ['부재중',c=>c.name+'님 안녕하세요, '+(c.site||'분양')+' 담당 '+myName()+'입니다.\n문의 주셔서 연락드렸는데 통화가 어려우셔서 문자 남깁니다. 편하실 때 연락 부탁드립니다.'],
   ['조건 안내',c=>c.name+'님 안녕하세요, '+(c.site||'분양')+' 담당 '+myName()+'입니다.\n현재 분양 조건이 좋은 세대가 남아 있어 안내드려요. 통화 가능하신 시간 알려 주시면 자세히 설명드리겠습니다.'],
 ];
+const krDate=s=>{const [y,m,d]=s.split('-').map(Number);return m+'월 '+d+'일('+'일월화수목금토'[new Date(y,m-1,d).getDay()]+')'};
+const krTime=t=>{const [h,m]=t.split(':').map(Number);return(h<12?'오전 ':'오후 ')+((h%12)||12)+'시'+(m?' '+m+'분':'')};
+let siteInfo={};
 const myName=()=>(meP?.name||'').trim()||'담당자';
 function smsLink(phone,body){const ios=/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent);return 'sms:'+phone.replace(/[^0-9+]/g,'')+(ios?'&':'?')+'body='+encodeURIComponent(body)}
 function openSms(c){smsC=c;$('smsT').textContent='💬 '+c.name+' 님께 문자';
+  $('smsAddr').value=siteInfo[c.site||'']||'';$('smsMyPh').value=meP?.phone||'';$('smsExtra').hidden=true;$('smsSiteL').textContent=c.site?'('+c.site+')':'';
   $('smsQ').innerHTML=SMS.map((t,i)=>'<button type="button" data-i="'+i+'" aria-pressed="'+(i===0)+'">'+t[0]+'</button>').join('');
   $('smsTxt').value=SMS[0][1](c);syncSms();show('sms')}
 function syncSms(){if(smsC)$('smsGo').href=smsLink(smsC.phone,$('smsTxt').value)}
-$('smsQ').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!smsC)return;for(const x of $('smsQ').children)x.setAttribute('aria-pressed',x===b);$('smsTxt').value=SMS[+b.dataset.i][1](smsC);syncSms()});
+$('smsQ').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!smsC)return;for(const x of $('smsQ').children)x.setAttribute('aria-pressed',x===b);$('smsExtra').hidden=SMS[+b.dataset.i][0]!=='예약 확인';$('smsTxt').value=SMS[+b.dataset.i][1](smsC);syncSms()});
+for(const id of ['smsAddr','smsMyPh'])$(id).addEventListener('input',()=>{if(id==='smsMyPh'){const v=fmtPhone($('smsMyPh').value);if(v!==$('smsMyPh').value)$('smsMyPh').value=v}const i=+($('smsQ').querySelector('[aria-pressed=true]')?.dataset.i||0);if(smsC&&SMS[i][0]==='예약 확인'){$('smsTxt').value=SMS[i][1](smsC);syncSms()}});
 $('smsTxt').addEventListener('input',syncSms);
 $('smsX').addEventListener('click',()=>close('sms'));
-$('smsGo').addEventListener('click',()=>{const c=smsC;if(c){const kind=$('smsQ').querySelector('[aria-pressed=true]')?.textContent||'문자';sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'💬 문자 보냄 ('+kind+')'}).then(()=>loadAll())}setTimeout(()=>close('sms'),300)});
+$('smsGo').addEventListener('click',()=>{const c=smsC;
+  if(c&&!$('smsExtra').hidden){const ad=$('smsAddr').value.trim(),ph=$('smsMyPh').value.trim();
+    if(c.site&&ad&&ad!==(siteInfo[c.site]||'')){siteInfo[c.site]=ad;sb.from('site_info').upsert({site:c.site,mh_addr:ad,updated_at:new Date().toISOString()}).then(()=>{})}
+    if(ph&&meP&&ph!==(meP.phone||'')){meP.phone=ph;sb.from('profiles').update({phone:ph}).eq('id',uid).then(()=>{})}}
+  if(c){const kind=$('smsQ').querySelector('[aria-pressed=true]')?.textContent||'문자';sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'💬 문자 보냄 ('+kind+')'}).then(()=>loadAll())}setTimeout(()=>close('sms'),300)});
 
 // ================= 붙여넣기로 채우기 =================
 function parsePaste(t){
