@@ -19,7 +19,7 @@ const gradeOf=n=>(SITES.find(x=>x.n===n)||{}).g||'';
 
 let heat='',grade='',ctype='관심고객',hl=-1,matches=[];
 let hfilter='전체',gfilter='전체',filter='전체',siteF='',sortO='recent',sitePick=null,siteScope='all',siteH='전체';
-let curView='today',pendingCall=null,resC=null,resR='',missMode='2h',doneDays=3,resHeat='',smsC=null,siteIdx='',notesBy={},noteTxt={},uid=null,meP=null,owner=false,all=[],list=[],staff={},pending=[],teamPick=null;
+let curView='today',pendingCall=null,resC=null,resR='',missMode='2h',doneDays=3,resHeat='',smsC=null,pickId=null,siteIdx='',notesBy={},noteTxt={},uid=null,meP=null,owner=false,all=[],list=[],staff={},pending=[],teamPick=null;
 let editing=null,assignMode=false,assignTo=null,signup=false,lastSaved=null;
 
 const $=id=>document.getElementById(id);
@@ -141,7 +141,7 @@ function render(){
   const due=list.filter(c=>isDue(c)&&!c.todo).sort(byKey);
   $('due').innerHTML=due.length?due.map(c=>card(c,true)).join(''):'<div class="empty">오늘 방문 예약이나 콜할 고객이 없어요.</div>';
   const q=$('q').value.trim();
-  const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(!siteIdx||ini(c.site||'(현장 미입력)')===siteIdx)&&(!q||srch(c,q))).sort(sortO==='new'?(a,b)=>(b.createdAt||'')>(a.createdAt||'')?1:-1:sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
+  const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(pickId?c.id===pickId:(!siteIdx||ini(c.site||'(현장 미입력)')===siteIdx)&&(!q||srch(c,q)))).sort(sortO==='new'?(a,b)=>(b.createdAt||'')>(a.createdAt||'')?1:-1:sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
   $('all').innerHTML=shown.length?shown.map(c=>card(c,false)).join(''):'<div class="empty">'+(list.length?'조건에 맞는 고객이 없어요.':'아직 고객이 없어요. 위의 "+ 고객 추가"로 시작하세요.')+'</div>';
   $('sToday').textContent='오늘 방문 '+list.filter(c=>c.nextAt===today()).length+'명';
   $('sCall').textContent='오늘 콜 '+list.filter(isCallDue).length+'명';
@@ -416,14 +416,15 @@ function fillSuggest(){const q=$('q').value.trim(),box=$('qList');
   sHits=list.filter(c=>srch(c,q)).slice(0,8);
   box.innerHTML=sHits.length?sHits.map((c,i)=>{const w=hitWhere(c,q);return'<li role="option" data-i="'+i+'" aria-selected="'+(i===sHl)+'"><b>'+esc(c.name)+'</b>'+(c.site?'<span class="ss">'+esc(c.site)+'</span>':'')+(c.heat?'<span class="tag h'+c.heat+'">'+c.heat+'</span>':'')+(w?'<div class="sw">'+esc(w)+'</div>':'')+'</li>'}).join(''):'<li class="none">찾는 고객이 없어요</li>';
   box.hidden=false}
-$('q').addEventListener('input',()=>{sHl=-1;render();fillSuggest()});
+$('q').addEventListener('input',()=>{sHl=-1;pickId=null;render();fillSuggest()});
 $('q').addEventListener('focus',()=>{fillSuggest();if(innerWidth<900)setTimeout(()=>$('q').scrollIntoView({block:'start',behavior:'smooth'}),250)});
 $('q').addEventListener('blur',()=>setTimeout(()=>$('qList').hidden=true,180));
 $('q').addEventListener('keydown',e=>{if($('qList').hidden)return;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sHl=Math.max(0,Math.min(sHits.length-1,sHl+(e.key==='ArrowDown'?1:-1)));fillSuggest()}
-  else if(e.key==='Enter'){e.preventDefault();const c=sHits[sHl>=0?sHl:0];if(c){$('qList').hidden=true;open(c,'edit')}}
+  else if(e.key==='Enter'){e.preventDefault();const c=sHits[sHl>=0?sHl:0];if(c)pickCust(c)}
   else if(e.key==='Escape')$('qList').hidden=true});
-$('qList').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(!li)return;e.preventDefault();const c=sHits[+li.dataset.i];$('qList').hidden=true;$('q').blur();if(c)open(c,'edit')});
+$('qList').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(!li)return;e.preventDefault();const c=sHits[+li.dataset.i];if(c)pickCust(c)});
+function pickCust(c){pickId=c.id;$('qList').hidden=true;$('q').value=c.name;$('q').blur();render();setTimeout(()=>{const el=document.querySelector('#all [data-id="'+c.id+'"]');if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},50)}
 const pick=e=>{const r=e.target.closest('tr[data-sid]');if(!r)return;if(e.type==='keydown'&&e.key!=='Enter')return;teamPick=r.dataset.sid;renderTeam();$('teamList').scrollIntoView({behavior:'smooth'})};
 $('teamRows').addEventListener('click',pick);$('teamRows').addEventListener('keydown',pick);
 function setView(v){curView=v;
