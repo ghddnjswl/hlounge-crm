@@ -91,7 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <p id="today"></p>
     <div class="stats" id="myStats"><span class="stat" id="sToday">오늘 방문 0명</span><span class="stat" id="sCall">콜 0명</span><span class="stat" id="sLate">지난 예약 0명</span><span class="stat" id="sTodo" hidden>요청 0건</span><span class="stat" id="sAll">전체 0명</span></div>
     <div class="tabs" id="tabs" hidden><button type="button" data-v="today" aria-pressed="true">오늘 스케줄</button><button type="button" data-v="mine" aria-pressed="false">고객</button><button type="button" data-v="side" aria-pressed="false">사이드</button><button type="button" data-v="team" aria-pressed="false">팀 현황</button></div>
-    <div id="sync">불러오는 중…</div><div class="ver">버전 12.10-2330<span id="pwaTag"></span></div>
+    <div id="sync">불러오는 중…</div><div class="ver">버전 12.10-2335<span id="pwaTag"></span></div>
     <div class="me"><span id="meName"></span><button type="button" id="pushBtn">알림 켜기</button><button type="button" id="logout">로그아웃</button></div>
     <div class="toast" id="toast" role="status" hidden></div>
   </div>
@@ -134,6 +134,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <h2>오늘 스케줄 <span class="muted" id="tlCount" style="font-size:15px;font-weight:600"></span></h2>
     <div class="tl" id="tl"></div>
     <div id="upWrap" hidden><h2 style="margin-top:8px">다가오는 방문예약 <span class="muted" style="font-size:15px;font-weight:600">D-2까지</span></h2><div class="tl" id="tlUp"></div></div>
+    <div class="calBox">
+      <div class="calHead"><button type="button" id="calPrev" aria-label="이전 달">‹</button><h2 id="calT" style="margin:0"></h2><button type="button" id="calNext" aria-label="다음 달">›</button></div>
+      <div class="calGrid" id="calGrid"></div>
+      <div id="calDay"></div>
+    </div>
     <details id="doneWrap" class="doneBox" hidden><summary><span>✔ 오늘 끝낸 일</span><b id="doneN"></b><i>펼치기</i></summary><div class="dl" id="tlDone"></div></details>
     <div class="list" id="due" hidden></div>
   </section>
@@ -287,6 +292,28 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .sf .foot{flex-wrap:nowrap}.sf .pri{flex:1;min-height:50px;font-size:17px}
 .memoBox{display:block}
 .c[data-id]{cursor:pointer}
+.calBox{border:1px solid var(--line);border-radius:16px;padding:12px;margin:8px 0 20px;background:var(--card)}
+.calHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calHead h2{font-size:18px}
+.calHead button{width:40px;height:40px;min-height:40px;border-radius:50%;font-size:22px;padding:0;line-height:1}
+.calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.calGrid .wd{font-size:12px;font-weight:700;color:var(--mut);text-align:center;padding:4px 0}
+.calGrid .wd.sun{color:#d22e44}.calGrid .wd.sat{color:#1a5fd0}
+.calGrid button{min-height:46px;border:0;border-radius:10px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:6px 0 4px;font-size:14px;font-weight:600;color:var(--ink)}
+.calGrid button.out{opacity:.3}
+.calGrid button.today{background:var(--soft);font-weight:900}
+.calGrid button[aria-pressed=true]{background:#a8384a;color:#fff}
+.calGrid button i{font-style:normal;font-size:11px;font-weight:800;min-width:18px;border-radius:99px;background:#7a4cc2;color:#fff;padding:0 5px;line-height:16px}
+.calGrid button[aria-pressed=true] i{background:#fff;color:#a8384a}
+.calGrid button.sun{color:#d22e44}.calGrid button.sat{color:#1a5fd0}
+.calGrid button[aria-pressed=true].sun,.calGrid button[aria-pressed=true].sat{color:#fff}
+#calDay{margin-top:10px;display:grid;gap:6px}
+.cdi{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;border-radius:12px;background:var(--soft);cursor:pointer}
+.cdi .t{font-weight:800;font-size:15px}
+.cdi .n{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.cdi .n b{font-size:15px;margin-right:6px}
+.cdi .o{font-size:12px;font-weight:700;background:#0b0b0b;color:#fff;border-radius:99px;padding:2px 8px}
+.cdi.vis{opacity:.55}
 .authLogo{display:block;height:56px;width:auto;margin:0 0 14px}
 .ver{font-size:11px;opacity:.55;margin-top:2px}
 .inqT{display:flex;align-items:center;gap:8px;font-size:15px}
@@ -745,6 +772,6 @@ html.ios-pwa dialog.sheet .sf{padding-bottom:28px}
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=85"></script>
+<script src="app.js?v=86"></script>
 </body>
 </html>
