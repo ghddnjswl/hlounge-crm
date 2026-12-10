@@ -286,6 +286,7 @@ function open(c,mode,preTo){
   else $('fMemo').placeholder='상담 내용을 적어 주세요. 저장하면 지금 시각으로 기록돼요.';
   // 메모 추가: 코멘트 칸만 (방문 완료 때는 다음 통화 일정도 같이)
   for(const g of $('form').querySelectorAll('.sb > .grp'))g.classList.toggle('mo-hide',afterCall&&!g.contains($('fMemo'))&&!(visited&&g.id==='callGrp'));
+  $('memoGo').hidden=!(afterCall&&!visited);
   if(afterCall&&!visited)setTimeout(()=>$('fMemo').focus(),250);
   $('pasteGrp').hidden=!!c||mode==='view';$('pasteBox').open=false;$('pasteTxt').value='';$('pasteMsg').textContent='';
   loadNotes(c);

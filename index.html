@@ -272,6 +272,7 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .sf .foot{flex-wrap:nowrap}.sf .pri{flex:1;min-height:50px;font-size:17px}
 .memoBox{display:block}
 .c[data-id]{cursor:pointer}
+.inGo{display:block;width:100%;min-height:52px;margin-top:10px;border-radius:12px;font-size:17px;font-weight:800}
 .top{position:relative}
 .bell{position:absolute;top:12px;right:14px;z-index:5;width:46px;height:46px;min-height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.18);font-size:22px;padding:0;display:flex;align-items:center;justify-content:center}
 .bellN{position:absolute;top:2px;right:0;min-width:20px;height:20px;border-radius:99px;background:#e5243b;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 0 0 2px var(--em)}
@@ -524,6 +525,7 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
       <section class="grp">
         <h3 class="mhead"><span id="memoLbl">통화 메모</span><span class="now" id="memoNow"></span></h3>
         <label class="memoBox"><textarea id="fMemo" aria-label="통화 메모" placeholder="통화 내용을 적어 주세요. 저장하면 지금 시각으로 기록돼요."></textarea></label>
+        <button type="submit" class="pri inGo" id="memoGo" hidden>등록하기</button>
         <div id="logWrap" hidden><div class="muted" style="margin-bottom:6px">대화 기록 · 최신순</div><div class="logs" id="logs"></div></div>
       </section>
     </div>
@@ -572,9 +574,10 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
     <div class="sb">
       <p class="muted" style="margin:12px 0 8px" id="cmHint"></p>
       <textarea id="cmTxt" rows="5" class="smsTxt" placeholder="예: 이 고객 저도 통화해 봤는데 59타입도 관심 있어요"></textarea>
+      <button type="submit" class="pri inGo" id="cmSave">등록하기</button>
       <div class="err" id="cmErr"></div>
     </div>
-    <footer class="sf"><div class="foot"><button type="button" id="cmCancel">나가기</button><button class="pri" id="cmSave">코멘트 남기기</button></div></footer>
+    <footer class="sf"><div class="foot"><button type="button" id="cmCancel">나가기</button></div></footer>
   </form>
 </dialog>
 <dialog id="vw" class="sheet">
@@ -641,6 +644,6 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=58"></script>
+<script src="app.js?v=59"></script>
 </body>
 </html>
