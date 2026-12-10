@@ -290,7 +290,7 @@ async function save(e){
   const afterCall=!!$('form').dataset.call,memo=$('fMemo').value.trim(),prev=editing||{};
   const todoTxt=assignMode?$('fTodo').value.trim():'';
   const clearTodo=!wasAssign&&!!memo&&!!prev.todo&&!/배정해 주세요/.test(prev.todo)&&prev.ownerId===uid;
-  const row={name,phone:fmtPhone($('fPhone').value),grade,site:$('fSite').value.trim(),birth:fmtBirth($('fBirth').value),addr:$('fAddr').value.trim(),heat,
+  const row={name,phone:fmtPhone($('fPhone').value),grade:gradeOf($('fSite').value.trim())||grade,site:$('fSite').value.trim(),birth:fmtBirth($('fBirth').value),addr:$('fAddr').value.trim(),heat,
     stage:ctype,visit_date:ctype==='방문예약'?$('fDate').value:null,visit_time:ctype==='방문예약'?($('fTime').value||''):'',
     last_memo:memo||prev.memo||'',updated_at:new Date().toISOString(),
     call_date:$('fCallDate').value||null,call_time:$('fCallDate').value?($('fCallTime').value||''):''};
@@ -369,7 +369,7 @@ $('fGrade').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 function closeList(){$('siteList').hidden=true;$('fSite').setAttribute('aria-expanded','false');hl=-1}
 function fillList(){
   const q=norm($('fSite').value),qc=cho(q);
-  const pool=SITES.filter(x=>!grade||x.g===grade);
+  const pool=SITES;
   matches=(q?pool.filter(x=>{const n=norm(x.n);return n.includes(q)||cho(n).includes(qc)}):pool).slice(0,40);
   $('siteList').innerHTML=matches.length?matches.map((x,i)=>'<li role="option" id="so'+i+'" data-i="'+i+'" aria-selected="'+(i===hl)+'"><span>'+esc(x.n)+'</span><span class="g '+(x.g==='하이엔드'?'hi':'lo')+'">'+x.g+'</span></li>').join(''):'<li class="muted" style="cursor:default">목록에 없어요. 그대로 저장하면 새 현장으로 기록돼요.</li>';
   $('siteList').hidden=false;$('fSite').setAttribute('aria-expanded','true');
