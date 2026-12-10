@@ -26,7 +26,7 @@ const gradeOf=n=>(SITES.find(x=>x.n===n)||{}).g||'';
 
 let heat='',grade='',ctype='관심고객',hl=-1,matches=[];
 let hfilter='전체',gfilter='전체',filter='전체',siteF='',sortO='recent',sitePick=null,siteScope='all',siteH='전체';
-let curView='today',pendingCall=null,resC=null,resR='',missMode='2h',doneDays=3,resHeat='',smsC=null,pickId=null,siteIdx='',notesBy={},noteTxt={},uid=null,meP=null,owner=false,all=[],list=[],staff={},pending=[],teamPick=null;
+let curView='today',pendingCall=null,resC=null,resR='',missMode='2h',doneDays=3,resHeat='',smsC=null,scopeAll=false,pickId=null,siteIdx='',notesBy={},noteTxt={},uid=null,meP=null,owner=false,all=[],list=[],staff={},pending=[],teamPick=null;
 let editing=null,assignMode=false,assignTo=null,signup=false,lastSaved=null;
 
 const $=id=>document.getElementById(id);
@@ -148,13 +148,14 @@ function render(){
   const due=list.filter(c=>isDue(c)&&!c.todo).sort(byKey);
   $('due').innerHTML=due.length?due.map(c=>card(c,true)).join(''):'<div class="empty">오늘 방문 예약이나 콜할 고객이 없어요.</div>';
   const q=$('q').value.trim();
-  const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(pickId?c.id===pickId:(!siteIdx||ini(c.site||'(현장 미입력)')===siteIdx)&&(!q||srch(c,q)))).sort(sortO==='new'?(a,b)=>(b.createdAt||'')>(a.createdAt||'')?1:-1:sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
-  $('all').innerHTML=shown.length?shown.map(c=>card(c,false)).join(''):'<div class="empty">'+(list.length?'조건에 맞는 고객이 없어요.':'아직 고객이 없어요. 위의 "+ 고객 추가"로 시작하세요.')+'</div>';
+  const src=scopeAll?all:list;
+  const shown=src.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(pickId?c.id===pickId:(!siteIdx||ini(c.site||'(현장 미입력)')===siteIdx)&&(!q||srch(c,q)))).sort(sortO==='new'?(a,b)=>(b.createdAt||'')>(a.createdAt||'')?1:-1:sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
+  $('all').innerHTML=shown.length?shown.map(c=>scopeAll?card(c,false,!(owner||c.ownerId===uid),true):card(c,false)).join(''):'<div class="empty">'+(src.length?'조건에 맞는 고객이 없어요.':'아직 고객이 없어요. 위의 "+ 고객 추가"로 시작하세요.')+'</div>';
   $('sToday').textContent='오늘 방문 '+list.filter(c=>c.nextAt===today()).length+'명';
   $('sCall').textContent='오늘 콜 '+list.filter(isCallDue).length+'명';
   $('sLate').textContent='지난 예약 '+list.filter(isLate).length+'명';
   $('sAll').textContent='전체 '+list.length+'명';
-  const sc={};for(const c of list){if(gfilter!=='전체'&&c.grade!==gfilter)continue;const k=c.site||'(현장 미입력)';sc[k]=(sc[k]||0)+1}
+  const sc={};for(const c of (scopeAll?all:list)){if(gfilter!=='전체'&&c.grade!==gfilter)continue;const k=c.site||'(현장 미입력)';sc[k]=(sc[k]||0)+1}
   const all0=Object.keys(sc).sort((a,b)=>a==='(현장 미입력)'?1:b==='(현장 미입력)'?-1:a.localeCompare(b,'ko'));
   const idxs=new Set(all0.map(ini));
   if(siteIdx&&!idxs.has(siteIdx))siteIdx='';
@@ -405,7 +406,8 @@ $('fWho').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
 $('todoQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('fTodo').value=b.textContent});
 const cardClick=src=>e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=src().find(x=>x.id===b.closest('[data-id]').dataset.id);if(!c)return;if(b.dataset.a==='copy')openCopy(c);else if(b.dataset.a==='sms')openSms(c);else if(b.dataset.a==='reqdone')reqDone(c);else open(c,b.dataset.a)};
 $('todoList').addEventListener('click',cardClick(()=>list));
-$('meView').addEventListener('click',e=>{if(e.target.closest('#todoList,#tl,#tlDone'))return;cardClick(()=>list)(e)});
+$('meView').addEventListener('click',e=>{if(e.target.closest('#todoList,#tl,#tlDone'))return;cardClick(()=>all)(e)});
+$('scopeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;scopeAll=b.dataset.sc==='all';for(const x of $('scopeSeg').children)x.setAttribute('aria-pressed',x===b);siteF='';pickId=null;syncSpBtn();if(curView==='mine')$('hTitle').textContent=scopeAll?'팀 전체 고객':'내 전체 고객';$('mineH').textContent=scopeAll?'팀 전체 고객':'내 전체 고객';render()});
 $('teamCards').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=all.find(x=>x.id===b.closest('[data-id]').dataset.id);if(c)open(c,owner?'edit':'view')});
 $('addBtn').addEventListener('click',()=>open(null));
 $('cancel').addEventListener('click',()=>close('dlg'));
@@ -427,7 +429,7 @@ function hitWhere(c,q){const qs=norm(q);
 let sHits=[],sHl=-1;
 function fillSuggest(){const q=$('q').value.trim(),box=$('qList');
   if(!q){box.hidden=true;return}
-  sHits=list.filter(c=>srch(c,q)).slice(0,8);
+  sHits=(scopeAll?all:list).filter(c=>srch(c,q)).slice(0,8);
   box.innerHTML=sHits.length?sHits.map((c,i)=>{const w=hitWhere(c,q);return'<li role="option" data-i="'+i+'" aria-selected="'+(i===sHl)+'"><b>'+esc(c.name)+'</b>'+(c.site?'<span class="ss">'+esc(c.site)+'</span>':'')+(c.heat?'<span class="tag h'+c.heat+'">'+c.heat+'</span>':'')+(w?'<div class="sw">'+esc(w)+'</div>':'')+'</li>'}).join(''):'<li class="none">찾는 고객이 없어요</li>';
   box.hidden=false}
 $('q').addEventListener('input',()=>{sHl=-1;pickId=null;render();fillSuggest()});
@@ -447,7 +449,7 @@ function setView(v){curView=v;
   const me=v==='today'||v==='mine';document.body.classList.toggle('v-mine',v==='mine');
   $('meView').hidden=!me;$('secToday').hidden=v!=='today';$('secMine').hidden=v!=='mine';
   $('teamView').hidden=v!=='team';$('siteView').hidden=v!=='site';$('myStats').hidden=!me;$('addBtn').hidden=!me;
-  $('hTitle').textContent=v==='team'?'팀 고객관리 현황':v==='site'?'현장별 고객관리':v==='mine'?'내 전체 고객':'에이치라운지';
+  $('hTitle').textContent=v==='team'?'팀 고객관리 현황':v==='site'?'현장별 고객관리':v==='mine'?(scopeAll?'팀 전체 고객':'내 전체 고객'):'에이치라운지';
   renderTeam();renderSites();window.scrollTo(0,0)}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 $('bnav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
@@ -636,7 +638,7 @@ $('vw').addEventListener('click',e=>{const t=e.target;if(!vC)return;
 document.addEventListener('click',e=>{const art=e.target.closest('article.c[data-id]');if(!art||e.target.closest('a,button,[data-a],input,select,textarea'))return;
   const c=all.find(x=>x.id===art.dataset.id);if(c)openView(c)});
 // ================= 현장 선택 =================
-function siteCounts(){const sc={};for(const c of list){if(gfilter!=='전체'&&c.grade!==gfilter)continue;const k=c.site||'(현장 미입력)';sc[k]=(sc[k]||0)+1}return sc}
+function siteCounts(){const sc={};for(const c of (scopeAll?all:list)){if(gfilter!=='전체'&&c.grade!==gfilter)continue;const k=c.site||'(현장 미입력)';sc[k]=(sc[k]||0)+1}return sc}
 function fillSp(){const sc=siteCounts(),q=$('spQ').value.trim();
   const ks=Object.keys(sc).filter(k=>siteMatch(k,q)).sort((a,b)=>sc[b]-sc[a]||a.localeCompare(b,'ko'));
   const tot=Object.values(sc).reduce((a,b)=>a+b,0);

@@ -87,7 +87,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <h1 id="hTitle">분양 고객관리</h1>
     <p id="today"></p>
     <div class="stats" id="myStats"><span class="stat" id="sToday">오늘 방문 0명</span><span class="stat" id="sCall">콜 0명</span><span class="stat" id="sLate">지난 예약 0명</span><span class="stat" id="sTodo" hidden>요청 0건</span><span class="stat" id="sAll">전체 0명</span></div>
-    <div class="tabs" id="tabs" hidden><button type="button" data-v="today" aria-pressed="true">오늘 할 일</button><button type="button" data-v="mine" aria-pressed="false">내 고객</button><button type="button" data-v="site" aria-pressed="false">현장별</button><button type="button" data-v="team" aria-pressed="false">팀 현황</button></div>
+    <div class="tabs" id="tabs" hidden><button type="button" data-v="today" aria-pressed="true">오늘 할 일</button><button type="button" data-v="mine" aria-pressed="false">고객</button><button type="button" data-v="team" aria-pressed="false">팀 현황</button></div>
     <div id="sync">불러오는 중…</div>
     <div class="me"><span id="meName"></span><button type="button" id="pushBtn">🔔 알림 켜기</button><button type="button" id="logout">로그아웃</button></div>
     <div class="toast" id="toast" role="status" hidden></div>
@@ -133,8 +133,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="list" id="due" hidden></div>
   </section>
   <section class="sec" id="secMine">
-    <h2 class="mineH">내 전체 고객</h2>
-    <div class="fh" style="margin-top:4px">고객 찾기</div>
+    <h2 class="mineH" id="mineH">내 전체 고객</h2>
+    <div class="seg" id="scopeSeg" style="margin:4px 0 6px"><button type="button" data-sc="me" aria-pressed="true">👤 내 고객</button><button type="button" data-sc="all" aria-pressed="false">👥 팀 전체</button></div>
+    <div class="fh">고객 찾기</div>
     <div class="tools qwrap"><input id="q" type="search" placeholder="🔍 이름 · 번호 · 메모 (초성 가능)" aria-label="고객 검색" autocomplete="off" role="combobox" aria-controls="qList" aria-expanded="false"><ul id="qList" class="qList" role="listbox" hidden></ul></div>
     <div class="flt">
       <div class="fh">현장분류</div>
@@ -309,7 +310,7 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .impH span{font-weight:500;color:var(--mut);font-size:.92em}
 #meView{grid-template-columns:minmax(0,1fr)!important;max-width:1100px}
 /* 휴대폰 앱 느낌: 하단 탭, + 버튼, 오늘 할 일 목록 */
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav button{border:0;background:none;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mut)}
 .bnav button span{font-size:21px;line-height:1}
 .bnav button[aria-pressed=true]{color:var(--emd)}
@@ -520,8 +521,7 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 </div>
 <nav class="bnav" id="bnav" hidden aria-label="화면 이동">
   <button type="button" data-v="today" aria-pressed="true"><span>📋</span>오늘</button>
-  <button type="button" data-v="mine" aria-pressed="false"><span>👥</span>내 고객</button>
-  <button type="button" data-v="site" aria-pressed="false"><span>🏢</span>현장</button>
+  <button type="button" data-v="mine" aria-pressed="false"><span>👥</span>고객</button>
   <button type="button" data-v="team" aria-pressed="false"><span>📊</span>팀</button>
 </nav>
 <button type="button" class="fab" id="fab" hidden aria-label="고객 추가">+</button>
@@ -529,6 +529,6 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=36"></script>
+<script src="app.js?v=37"></script>
 </body>
 </html>
