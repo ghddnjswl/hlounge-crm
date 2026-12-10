@@ -35,7 +35,7 @@ function close(id){const d=$(id);try{d.close()}catch(e){d.removeAttribute('open'
 const nameOf=id=>(staff[id]?.name)||'팀원';
 
 // DB 행 → 화면용
-function fromRow(r){return{id:r.id,ownerId:r.owner_id,name:r.name,phone:r.phone,grade:r.grade,site:r.site,birth:r.birth,addr:r.addr,stage:r.stage,
+function fromRow(r){return{createdAt:r.created_at||'',id:r.id,ownerId:r.owner_id,name:r.name,phone:r.phone,grade:r.grade,site:r.site,birth:r.birth,addr:r.addr,stage:r.stage,
   nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||'',callDate:r.call_date||'',callTime:r.call_time||'',todoSeenAt:r.todo_seen_at||'',todoDoneAt:r.todo_done_at||'',todoLast:r.todo_last||'',callMiss:r.call_miss||0}}
 
 function whenText(c){
@@ -103,8 +103,8 @@ sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN'||ev==='INITIAL_SESS
 
 // ---------- 화면 ----------
 $('today').textContent=(()=>{const d=new Date();return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+DOW[d.getDay()]+'요일'})();
-$('hchips').innerHTML=['전체','A','B','C','D'].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-h="'+s+'">'+(s==='전체'?'모든 감도':s+' '+HEAT[s])+'</button>').join('');
-$('gchips').innerHTML=['전체','하이엔드','일반'].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-g="'+s+'">'+(s==='전체'?'모든 분류':s)+'</button>').join('');
+$('hchips').innerHTML=['전체','A','B','C','D'].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-h="'+s+'">'+s+'</button>').join('');
+$('gchips').innerHTML=['전체','일반','하이엔드'].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-g="'+s+'">'+s+'</button>').join('');
 $('chips').innerHTML=['전체',...STAGES].map(s=>'<button type="button" aria-pressed="'+(s==='전체')+'" data-s="'+s+'">'+s+'</button>').join('');
 
 const hm=iso=>{if(!iso)return'';const d=new Date(iso),ds=ymd(d);return (ds===today()?'':(d.getMonth()+1)+'/'+d.getDate()+' ')+pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -141,7 +141,7 @@ function render(){
   const due=list.filter(c=>isDue(c)&&!c.todo).sort(byKey);
   $('due').innerHTML=due.length?due.map(c=>card(c,true)).join(''):'<div class="empty">오늘 방문 예약이나 콜할 고객이 없어요.</div>';
   const q=$('q').value.trim();
-  const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(!siteIdx||ini(c.site||'(현장 미입력)')===siteIdx)&&(!q||srch(c,q))).sort(sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
+  const shown=list.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(!siteIdx||ini(c.site||'(현장 미입력)')===siteIdx)&&(!q||srch(c,q))).sort(sortO==='new'?(a,b)=>(b.createdAt||'')>(a.createdAt||'')?1:-1:sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
   $('all').innerHTML=shown.length?shown.map(c=>card(c,false)).join(''):'<div class="empty">'+(list.length?'조건에 맞는 고객이 없어요.':'아직 고객이 없어요. 위의 "+ 고객 추가"로 시작하세요.')+'</div>';
   $('sToday').textContent='오늘 방문 '+list.filter(c=>c.nextAt===today()).length+'명';
   $('sCall').textContent='오늘 콜 '+list.filter(isCallDue).length+'명';
@@ -149,9 +149,9 @@ function render(){
   $('sAll').textContent='전체 '+list.length+'명';
   const sc={};for(const c of list){if(gfilter!=='전체'&&c.grade!==gfilter)continue;const k=c.site||'(현장 미입력)';sc[k]=(sc[k]||0)+1}
   const all0=Object.keys(sc).sort((a,b)=>a==='(현장 미입력)'?1:b==='(현장 미입력)'?-1:a.localeCompare(b,'ko'));
-  const idxs=[...new Set(all0.map(ini))].sort((a,b)=>IDX.indexOf(a)-IDX.indexOf(b));
-  if(siteIdx&&!idxs.includes(siteIdx))siteIdx='';
-  $('siteIdx').innerHTML='<button type="button" data-k="" aria-pressed="'+(!siteIdx)+'">전체</button>'+idxs.map(k=>'<button type="button" data-k="'+esc(k)+'" aria-pressed="'+(k===siteIdx)+'">'+esc(k)+'</button>').join('');
+  const idxs=new Set(all0.map(ini));
+  if(siteIdx&&!idxs.has(siteIdx))siteIdx='';
+  $('siteIdx').innerHTML=IDX.slice(0,14).concat([...idxs].filter(k=>k==='A'||k==='기타')).map(k=>'<button type="button" data-k="'+esc(k)+'" aria-pressed="'+(k===siteIdx)+'"'+(idxs.has(k)?'':' disabled')+'>'+esc(k)+'</button>').join('');
   const opts=all0.filter(k=>!siteIdx||ini(k)===siteIdx||k===siteF);
   $('siteChips').innerHTML='<button type="button" data-s="" aria-pressed="'+(!siteF)+'">전체<small>'+list.length+'</small></button>'+opts.map(k=>'<button type="button" data-s="'+esc(k)+'" aria-pressed="'+(k===siteF)+'">'+esc(k)+'<small>'+sc[k]+'</small></button>').join('');
   if(siteF&&!sc[siteF]){siteF=''}
@@ -437,7 +437,7 @@ function setView(v){curView=v;
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 $('bnav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 $('fab').addEventListener('click',()=>open(null));
-$('siteIdx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;siteIdx=b.dataset.k;render()});
+$('siteIdx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;siteIdx=siteIdx===b.dataset.k?'':b.dataset.k;render()});
 $('siteChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;siteF=b.dataset.s;render()});
 $('sortChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sortO=b.dataset.o;for(const x of $('sortChips').children)x.setAttribute('aria-pressed',x===b);render()});
 const pickSiteRow=e=>{const r=e.target.closest('tr[data-site]');if(!r)return;if(e.type==='keydown'&&e.key!=='Enter')return;sitePick=r.dataset.site;siteH='전체';renderSites();$('siteSec').scrollIntoView({behavior:'smooth'})};
