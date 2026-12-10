@@ -252,8 +252,8 @@ function noteHtml(x,full,cc){const who=x.author_id&&staff[x.author_id]?staff[x.a
   if(x.kind==='request'){const body=String(x.body||'').replace(/^→\s*/,'');
     return '<div class="'+cls+' req"><b>'+esc(noteAt(x.created_at))+'</b><span class="rq">'+esc((who||'대표')+' →')+'</span> '+esc(body)+'</div>'}
   const boss=isBoss(x),oth=!boss&&cc&&x.author_id&&x.author_id!==cc.ownerId,col=oth?authorColor(x.author_id):'';
-  return '<div class="'+cls+(boss?' boss':'')+(oth?' oth':'')+'"'+(col?' style="--ac:'+col+'"':'')+'><b>'+esc(noteAt(x.created_at)+(KIND[x.kind]?' · '+KIND[x.kind]:'')+(boss||full||(cc&&x.author_id&&x.author_id!==cc.ownerId)?(who?' · '+who:''):''))+'</b>'+esc(x.body)+'</div>'}
-const KIND={call:'통화',request:'대표 요청',memo:'',visit:'방문 완료'};
+  return '<div class="'+cls+(boss?' boss':'')+(oth?' oth':'')+'"'+(col?' style="--ac:'+col+'"':'')+'><b>'+esc(noteAt(x.created_at)+(KIND[x.kind]?' · '+KIND[x.kind]:'')+(who?' · '+who:''))+'</b>'+esc(x.body)+'</div>'}
+const KIND={call:'',request:'대표 요청',memo:'',visit:'방문 완료'};
 async function loadNotes(c){
   $('logWrap').hidden=true;$('logs').innerHTML='';if(!c)return;
   const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
