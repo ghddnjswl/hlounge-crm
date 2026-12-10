@@ -270,14 +270,17 @@ function open(c,mode,preTo){
   setGrade(c?.grade||'');closeList();$('fName').value=c?.name||'';$('fPhone').value=c?.phone||'';syncCall();$('fSite').value=c?.site||'';$('fBirth').value=fmtBirth(c?.birth);setHeat(c?.heat||'');$('fAddr').value=c?.addr||'';
   setType(STAGES.includes(c?.stage)?c.stage:'관심고객');
   $('fDate').value=c?.nextAt||'';setTimeOpt(c?.nextTime||'');
-  $('fCallDate').value=afterCall?'':(c?.callDate||'');fillTimes($('fCallTime'),afterCall?'':(c?.callTime||''),'시간 미정 (오전 9시 알림)');
+  $('fCallDate').value=visited?'':(c?.callDate||'');fillTimes($('fCallTime'),visited?'':(c?.callTime||''),'시간 미정 (오전 9시 알림)');
   $('fMemo').value='';tickNow();$('memoNow').hidden=ro;$('fMemo').closest('label').hidden=ro;
   $('memoLbl').textContent=assignMode&&!c?'참고 메모 (선택)':(c?'통화 메모 추가':'통화 메모');
   for(const el of $('form').querySelectorAll('input,select,textarea,.seg button,.quick2 button'))el.disabled=ro;
-  $('delBtn').hidden=!c||ro;$('save').hidden=ro;
+  $('delBtn').hidden=!c||ro||afterCall;$('save').hidden=ro;
   $('form').dataset.call=afterCall?'1':'';$('form').dataset.visited=visited?'1':'';
   if(visited){setType('관심고객');$('fDate').value='';$('dTitle').textContent=c.name+' 님 방문 완료';$('memoLbl').textContent='방문 상담 내용';$('fMemo').placeholder='예: 84A 마음에 들어함, 대출 확인 후 연락 주기로';}
   else $('fMemo').placeholder='통화 내용을 적어 주세요. 저장하면 지금 시각으로 기록돼요.';
+  // 메모 추가: 코멘트 칸만 (방문 완료 때는 다음 통화 일정도 같이)
+  for(const g of $('form').querySelectorAll('.sb > .grp'))g.classList.toggle('mo-hide',afterCall&&!g.contains($('fMemo'))&&!(visited&&g.id==='callGrp'));
+  if(afterCall&&!visited)setTimeout(()=>$('fMemo').focus(),250);
   $('pasteGrp').hidden=!!c||mode==='view';$('pasteBox').open=false;$('pasteTxt').value='';$('pasteMsg').textContent='';
   loadNotes(c);
   // 담당자가 대표 요청 고객을 처음 열면 '확인'으로 표시
@@ -303,7 +306,7 @@ async function save(e){
     stage:ctype,visit_date:ctype==='방문예약'?$('fDate').value:null,visit_time:ctype==='방문예약'?($('fTime').value||''):'',
     last_memo:memo||prev.memo||'',updated_at:new Date().toISOString(),
     call_date:$('fCallDate').value||null,call_time:$('fCallDate').value?($('fCallTime').value||''):''};
-  if(afterCall||(row.call_date||'')!==(prev.callDate||'')||row.call_time!==(prev.callTime||'')){row.call_notified_at=null;row.call_alerts=0}
+  if((afterCall&&$('form').dataset.visited)||(row.call_date||'')!==(prev.callDate||'')||row.call_time!==(prev.callTime||'')){row.call_notified_at=null;row.call_alerts=0}
   if(assignMode){row.todo=todoTxt;row.todo_at=new Date().toISOString();row.todo_last=todoTxt;row.todo_seen_at=null;row.todo_done_at=null}
   if(clearTodo){row.todo='';row.todo_at=null;row.todo_done_at=new Date().toISOString();if(!prev.todoSeenAt)row.todo_seen_at=new Date().toISOString()}
   $('save').disabled=true;
