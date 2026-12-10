@@ -26,7 +26,7 @@ const gradeOf=n=>(SITES.find(x=>x.n===n)||{}).g||'';
 
 let heat='',grade='',ctype='관심고객',hl=-1,matches=[];
 let hfilter='전체',gfilter='전체',filter='전체',siteF='',sortO='recent',sitePick=null,siteScope='all',siteH='전체';
-let curView='today',pendingCall=null,resC=null,resR='',missMode='2h',doneDays=3,resHeat='',smsC=null,scopeAll=false,dfilter='전체',pickId=null,siteIdx='',notesBy={},noteTxt={},uid=null,meP=null,owner=false,all=[],list=[],staff={},pending=[],teamPick=null;
+let curView='today',pendingCall=null,resC=null,resR='',missMode='2h',doneDays=3,resHeat='',smsC=null,scopeAll=false,dfilter='전체',allNotes=[],pickId=null,siteIdx='',notesBy={},noteTxt={},uid=null,meP=null,owner=false,all=[],list=[],staff={},pending=[],teamPick=null;
 let editing=null,assignMode=false,assignTo=null,signup=false,lastSaved=null;
 
 const $=id=>document.getElementById(id);
@@ -91,7 +91,7 @@ async function enter(session){
   owner=p.role==='owner';
   $('authView').hidden=true;$('appView').hidden=false;$('foot').hidden=false;
   $('meName').textContent=(p.name||'')+(owner?' · 대표':'');
-  $('addBtn').hidden=false;$('assignTop').hidden=!owner;$('tabs').hidden=false;$('bnav').hidden=false;$('fab').hidden=false;document.body.classList.add('app');setView(curView);pushState().catch(()=>{});
+  $('addBtn').hidden=false;$('assignTop').hidden=!owner;$('tabs').hidden=false;$('bnav').hidden=false;$('fab').hidden=false;$('bell').hidden=false;document.body.classList.add('app');setView(curView);pushState().catch(()=>{});
   if(!started){started=true;await loadAll();
     chan=sb.channel('crm').on('postgres_changes',{event:'*',schema:'public',table:'customers'},()=>soon())
       .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>soon()).on('postgres_changes',{event:'*',schema:'public',table:'notes'},()=>soon()).subscribe(st=>{if(st==='SUBSCRIBED')$('sync').textContent='저장됨 · 실시간 동기화'})}
@@ -100,6 +100,7 @@ let soonT=null;const soon=()=>{clearTimeout(soonT);soonT=setTimeout(loadAll,300)
 async function loadAll(){
   const [c,p,n]=await Promise.all([sb.from('customers').select('*').order('created_at'),sb.from('profiles').select('*'),sb.from('notes').select('customer_id,kind,body,created_at,author_id').order('created_at',{ascending:false}).limit(2000)]);
   try{Promise.resolve(sb.from('site_info').select('*')).then(r=>{if(r&&r.data){siteInfo={};siteRows={};for(const x of r.data){siteInfo[x.site]=x.mh_addr;siteRows[x.site]=x}if(curView==='side')renderSide();render()}}).catch(()=>{})}catch(e){}
+  allNotes=n.data||[];
   notesBy={};noteTxt={};for(const x of (n.data||[])){const a=(notesBy[x.customer_id]=notesBy[x.customer_id]||[]);if(a.length<2)a.push(x);noteTxt[x.customer_id]=(noteTxt[x.customer_id]||'')+' '+x.body}
   if(c.error||p.error){$('sync').textContent='불러오지 못했어요. 새로고침해 주세요.';return}
   staff={};pending=[];for(const r of p.data){if(r.approved)staff[r.id]=r;else pending.push(r)}
@@ -131,7 +132,7 @@ function card(c,dueView,ro,showOwner){
   const canVisit=!ro&&c.stage==='방문예약'&&c.nextAt&&c.nextAt<=today();
   const reqBtn=!ro&&c.todo&&c.ownerId===uid&&!/배정해 주세요/.test(c.todo)?'<button type="button" class="vbtn" data-a="reqdone">✅ 확인</button>':'';
   const visitBtn=reqBtn+(canVisit?'<button type="button" class="vbtn" data-a="visited">✅ 방문 완료</button>':'');
-  const acts=visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" data-a="view">👀 보기</button><button type="button" data-a="edit">✏️ 수정</button>':ro?'<button type="button" data-a="view">기록 보기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" data-a="view">👀 보기</button><button type="button" data-a="edit">✏️ 수정</button>')+(canEd&&!ro&&c.phone?'<button type="button" class="smsBtn" data-a="sms">💬 문자</button>':'');
+  const acts=visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="edit">고객정보수정</button>':ro?'<button type="button" data-a="view">기록 보기</button>':(dueView?'<button type="button" class="done" data-a="call">메모 추가</button>':'')+'<button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="edit">고객정보수정</button>')+(canEd&&!ro&&c.phone?'<button type="button" class="smsBtn ab" data-a="sms">문자발송</button>':'');
   const lateVisit=c.nextAt&&c.nextAt<today(),lateCall=c.callDate&&c.callDate<today();
   const whenB=w?(lateVisit?'<span class="lateB">⚠ 방문 확인 · '+esc(fmtDate(c.nextAt))+'</span>':'<span class="when">🏠 방문 '+esc(w)+'</span>'):'';
   const callB=c.callDate?(lateCall?'<span class="lateB">'+(c.callMiss?'⚠ 부재 확인 · ':'⚠ 콜 확인 · ')+esc(fmtDate(c.callDate))+'</span>':'<span class="callB">'+esc(callText(c))+'</span>'):'';
@@ -147,7 +148,7 @@ function render(){
   const todoL=list.filter(c=>c.todo).sort((a,b)=>(a.todoAt||'')<(b.todoAt||'')?-1:1);
   $('todoWrap').hidden=!todoL.length;$('todoWrap').querySelector('h2').textContent=owner?'📥 배정할 고객 · 요청':'📞 신규 콜';$('todoList').innerHTML=todoL.map(c=>card(c,true)).join('');
   $('sTodo').hidden=!todoL.length;$('sTodo').textContent='요청 '+todoL.length+'건';
-  renderToday();
+  renderToday();renderBell();
   const due=list.filter(c=>isDue(c)&&!c.todo).sort(byKey);
   $('due').innerHTML=due.length?due.map(c=>card(c,true)).join(''):'<div class="empty">오늘 방문 예약이나 콜할 고객이 없어요.</div>';
   const q=$('q').value.trim();
@@ -730,6 +731,34 @@ $('sdForm').addEventListener('submit',async e=>{e.preventDefault();if(!sdEdit)re
   try{const {error}=await sb.from('site_info').upsert(row);if(error)throw error;siteRows[sdEdit]={...(siteRows[sdEdit]||{}),...row};siteInfo[sdEdit]=row.mh_addr;close('sdDlg');toast(sdEdit+' · '+(sdKind==='side'?'사이드 현장':'직접 현장')+'으로 저장했어요');renderSide();render()}
   catch(err){$('sdErr').textContent=/kind|side_/.test(err?.message||'')?'09 SQL을 먼저 실행해 주세요.':'저장하지 못했어요. ('+(err?.message||'')+')'}
   finally{$('sdSave').disabled=false}});
+// ================= 🔔 알림 =================
+const NT_KEY=()=>'hl_nt_seen_'+uid;
+const ntSeen=()=>{try{return localStorage.getItem(NT_KEY())||''}catch(e){return''}};
+function ntItems(){const wk=new Date(Date.now()-7*864e5).toISOString(),out=[],byId={};for(const c of all)byId[c.id]=c;
+  for(const n of allNotes){if(!n.created_at||n.created_at<wk||n.author_id===uid)continue;const c=byId[n.customer_id];if(!c)continue;
+    const mine=c.ownerId===uid,imp=/^(📝|🤝)/.test(n.body||'');
+    if(!(mine||(owner&&imp)))continue;
+    const who=nameOf(n.author_id);
+    if(n.kind==='request')out.push({t:n.created_at,c,ic:'📞',h:'신규 콜 · '+c.name+(c.site?' ('+c.site+')':''),b:who+' → '+String(n.body||'').replace(/^→\s*[^·]*·\s*/,'')});
+    else out.push({t:n.created_at,c,ic:imp?(n.body||'').slice(0,2):'💬',h:who+' · '+c.name+(c.site?' ('+c.site+')':''),b:n.body||''})}
+  if(owner)for(const c of all){
+    if(/배정해 주세요/.test(c.todo||'')&&(c.createdAt||c.todoAt)>=wk)out.push({t:c.createdAt||c.todoAt,c,ic:'📥',h:'홈페이지 신청 · '+c.name,b:(c.site||'')+' · 담당자를 배정해 주세요'});
+    if(c.ownerId!==uid&&c.todoSeenAt&&c.todoSeenAt>=wk&&!c.todoDoneAt)out.push({t:c.todoSeenAt,c,ic:'👀',h:nameOf(c.ownerId)+' 님이 확인했어요',b:c.name+' · '+(c.todo||c.todoLast||'')});
+    if(c.ownerId!==uid&&c.todoDoneAt&&c.todoDoneAt>=wk)out.push({t:c.todoDoneAt,c,ic:'✅',h:nameOf(c.ownerId)+' 님이 처리했어요',b:c.name+' · '+(c.todoLast||'')})}
+  return out.sort((a,b)=>a.t<b.t?1:-1).slice(0,60)}
+function renderBell(){if(!uid)return;const s=ntSeen(),items=ntItems(),n=items.filter(x=>x.t>s).length;
+  $('bellN').hidden=!n;$('bellN').textContent=n>99?'99+':n;if($('nt').open)fillNt()}
+let ntShownSeen='';
+function fillNt(){const items=ntItems();
+  $('ntHint').textContent=owner?'최근 7일 · 홈페이지 신청, 직원 확인·처리, 계약·사이드 변경, 내 고객에 남긴 코멘트':'최근 7일 · 새로 받은 신규 콜, 내 고객에 다른 사람이 남긴 코멘트';
+  $('ntList').innerHTML=items.length?items.map((x,i)=>'<li data-i="'+i+'" class="'+(x.t>ntShownSeen?'new':'')+'"><span class="ic">'+esc(x.ic)+'</span><div><b>'+esc(x.h)+'</b><div class="bd">'+esc(x.b)+'</div><div class="tm2">'+esc(hm(x.t))+'</div></div></li>').join(''):'<li class="none">새 알림이 없어요.</li>';
+  $('ntList')._items=items}
+function markNtSeen(){try{localStorage.setItem(NT_KEY(),new Date().toISOString())}catch(e){}renderBell()}
+$('bell').addEventListener('click',()=>{ntShownSeen=ntSeen();fillNt();show('nt')});
+$('ntX').addEventListener('click',()=>{close('nt');markNtSeen()});
+$('ntAll').addEventListener('click',()=>{markNtSeen();ntShownSeen=ntSeen();fillNt()});
+$('ntList').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(!li)return;const x=$('ntList')._items[+li.dataset.i];if(!x)return;close('nt');markNtSeen();openView(x.c)});
+$('nt').addEventListener('close',markNtSeen);
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
