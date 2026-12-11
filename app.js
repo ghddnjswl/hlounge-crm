@@ -43,6 +43,9 @@ const nameOf=id=>(staff[id]?.name)||'팀원';
 
 // DB 행 → 화면용
 let colVisited=false;
+// 자동으로 남는 기록(배정 요청·신규 콜 확인·홈페이지 신청 내용)은 코멘트로 안 보이게
+const isSysText=t=>/^\s*(✅\s*(신규 콜|대표님 요청)|\[홈페이지|→\s)/.test(String(t||''));
+const isSysNote=n=>!!n&&(n.kind==='request'||isSysText(n.body));
 const PIN_USERS=['이능화'];let pins=new Set(),pinsAt={},pinLocal=false;
 const pinOn=()=>!!(meP&&PIN_USERS.includes((meP.name||'').trim()));
 function fromRow(r){if('visited_at' in r)colVisited=true;return{visitedAt:r.visited_at||'',createdAt:r.created_at||'',id:r.id,ownerId:r.owner_id,name:r.name,phone:r.phone,grade:r.grade,site:r.site,birth:r.birth,addr:r.addr,stage:r.stage,
@@ -105,7 +108,7 @@ async function loadAll(){
   const [c,p,n]=await Promise.all([sb.from('customers').select('*').order('created_at'),sb.from('profiles').select('*'),sb.from('notes').select('customer_id,kind,body,created_at,author_id').order('created_at',{ascending:false}).limit(2000)]);
   try{Promise.resolve(sb.from('site_info').select('*')).then(r=>{if(r&&r.data){siteInfo={};siteRows={};for(const x of r.data){siteInfo[x.site]=x.mh_addr;siteRows[x.site]=x}if(curView==='side')renderSide();render()}}).catch(()=>{})}catch(e){}
   allNotes=n.data||[];
-  notesBy={};noteTxt={};for(const x of (n.data||[])){const a=(notesBy[x.customer_id]=notesBy[x.customer_id]||[]);if(a.length<2)a.push(x);noteTxt[x.customer_id]=(noteTxt[x.customer_id]||'')+' '+x.body}
+  notesBy={};noteTxt={};for(const x of (n.data||[])){const a=(notesBy[x.customer_id]=notesBy[x.customer_id]||[]);if(a.length<2&&!isSysNote(x))a.push(x);noteTxt[x.customer_id]=(noteTxt[x.customer_id]||'')+' '+x.body}
   if(c.error||p.error){$('sync').textContent='불러오지 못했어요. 새로고침해 주세요.';return}
   staff={};pending=[];for(const r of p.data){if(r.approved)staff[r.id]=r;else pending.push(r)}
   all=c.data.map(fromRow);list=all.filter(x=>x.ownerId===uid);
@@ -161,7 +164,7 @@ function card(c,dueView,ro,showOwner){
     ((whenB||callB)?'<div class="row">'+whenB+callB+'</div>':'')+
     '<div class="row">'+tel+(sub?'<span class="muted" style="font-size:14px">'+sub+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 실패</span>':'')+'</div>'+
     (c.todo?'<div class="todoB'+(/배정해 주세요/.test(c.todo)?'':' newCall')+'">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 (미확인 콜) · '+esc(String(c.todo).replace(/^\[[^\]]+\]\s*/,''))+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
-    (isNewCall?'<div class="inqT">'+inqType(c)+'</div>':(notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>noteHtml(x,false,c)).join('')+'</div>':(c.memo?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt&&!isNewCall?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
+    (isNewCall?'<div class="inqT">'+inqType(c)+'</div>':(notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>noteHtml(x,false,c)).join('')+'</div>':(c.memo&&!isSysText(c.memo)?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt&&!isNewCall?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
 }
 function render(){
   const todoL=list.filter(c=>c.todo).sort((a,b)=>(a.todoAt||'')<(b.todoAt||'')?-1:1);
@@ -279,7 +282,7 @@ async function loadNotes(c){
   const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
   if(!data||!data.length)return;
   $('logWrap').hidden=false;
-  $('logs').innerHTML=data.map(n=>noteHtml(n,true,c)).join('');
+  $('logs').innerHTML=data.filter(n=>!isSysNote(n)).map(n=>noteHtml(n,true,c)).join('');
 }
 function open(c,mode,preTo){
   const ownerAdd=mode==='add';if(ownerAdd)mode='assign';
@@ -505,7 +508,7 @@ $('cfmYes').addEventListener('click',async()=>{if(editing){if(editing.naverHref)
 
 
 // ================= 오늘 할 일 (시간순) =================
-function tlNotes(c){const L=allNotes.filter(n=>n.customer_id===c.id&&n.kind!=='request').slice(0,2);if(!L.length)return c.memo?'<p class="tn">'+esc(c.memo)+'</p>':'';
+function tlNotes(c){const L=allNotes.filter(n=>n.customer_id===c.id&&!isSysNote(n)).slice(0,2);if(!L.length)return c.memo&&!isSysText(c.memo)?'<p class="tn">'+esc(c.memo)+'</p>':'';
   return L.map(n=>'<p class="tn"><small>'+esc(noteAt(n.created_at))+(staff[n.author_id]?' · '+esc(staff[n.author_id].name):'')+'</small>'+esc(n.body)+'</p>').join('')}
 function renderToday(){
   const t=today(),items=[];
@@ -685,7 +688,8 @@ async function openView(c){vC=c;const canEd=owner||c.ownerId===uid,ph=(c.phone||
   show('vw');
   const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
   if(vC!==c)return;
-  $('vLogs').innerHTML=data&&data.length?data.map(n=>noteHtml(n,true,c)).join(''):(c.memo?'<div class="log">'+esc(c.memo)+'</div>':'<div class="muted">아직 기록이 없어요.</div>');
+  const dv=(data||[]).filter(n=>!isSysNote(n));
+  $('vLogs').innerHTML=dv.length?dv.map(n=>noteHtml(n,true,c)).join(''):(c.memo&&!isSysText(c.memo)?'<div class="log">'+esc(c.memo)+'</div>':'<div class="muted">아직 기록이 없어요.</div>');
 }
 $('vX').addEventListener('click',()=>close('vw'));
 $('vw').addEventListener('click',e=>{const t=e.target;if(!vC)return;
@@ -937,7 +941,7 @@ async function togglePin(id){const on=!pins.has(id),t=new Date().toISOString();
   if(curView==='pin')renderPins()}
 function renderPins(){const L=all.filter(c=>pins.has(c.id)).sort((a,b)=>(pinsAt[a.id]||'')<(pinsAt[b.id]||'')?1:-1);
   $('pinCount').textContent=L.length?L.length+'명':'';
-  $('pinList').innerHTML=L.length?L.map(c=>{const fbs=allNotes.filter(n=>n.customer_id===c.id&&n.kind!=='request').slice(0,2);const ph=(c.phone||'').replace(/[^0-9+]/g,'');
+  $('pinList').innerHTML=L.length?L.map(c=>{const fbs=allNotes.filter(n=>n.customer_id===c.id&&!isSysNote(n)).slice(0,2);const ph=(c.phone||'').replace(/[^0-9+]/g,'');
     return '<div class="pr" data-pid="'+esc(c.id)+'"><div class="a"><b>'+esc(c.name)+'</b>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+'</div>'+
       '<div class="pb"><button type="button" class="pinAdd" data-padd="'+esc(c.id)+'" aria-label="상담기록 추가">+</button><button type="button" class="pinChk" data-pin="'+esc(c.id)+'" aria-pressed="true" aria-label="할일에서 빼기">✓</button></div>'+
       (c.phone?'<span class="p">'+esc(c.phone)+'</span>':'<span></span>')+
