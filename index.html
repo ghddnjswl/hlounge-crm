@@ -91,7 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <p id="today"></p>
     <div class="stats" id="myStats"><span class="stat" id="sToday">오늘 방문 0명</span><span class="stat" id="sCall">콜 0명</span><span class="stat" id="sLate">지난 예약 0명</span><span class="stat" id="sTodo" hidden>요청 0건</span><span class="stat" id="sAll">전체 0명</span></div>
     <div class="tabs" id="tabs" hidden><button type="button" data-v="today" aria-pressed="true">오늘 스케줄</button><button type="button" data-v="mine" aria-pressed="false">고객</button><button type="button" data-v="side" aria-pressed="false">사이드</button><button type="button" data-v="team" aria-pressed="false">팀 현황</button></div>
-    <div id="sync">불러오는 중…</div><div class="ver">버전 12.11-1410<span id="pwaTag"></span></div>
+    <div id="sync">불러오는 중…</div><div class="ver">버전 12.11-1415<span id="pwaTag"></span></div>
     <div class="me"><span id="meName"></span><button type="button" id="pushBtn">알림 켜기</button><button type="button" id="logout">로그아웃</button></div>
     <div class="toast" id="toast" role="status" hidden></div>
   </div>
@@ -310,7 +310,8 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .pr .a b{font-size:17px}
 .pr .a .siteN{font-size:12px}
 .pr .p{font-size:15px;font-weight:700;color:var(--ink);text-decoration:underline}
-.pr .f{grid-column:1/-1;font-size:14px;color:var(--mut);white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}
+.pr .f small{display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:2px}
+.pr .f{grid-column:1/-1;font-size:15px;color:var(--ink);line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}
 .pr .pinChk{position:static;grid-row:1/3;grid-column:2}
 .hasDel{position:relative;padding-right:34px!important}
 .ndel{position:absolute;top:4px;right:4px;width:28px;height:28px;min-height:28px;border-radius:50%;border:0;background:none;color:var(--mut);font-size:18px;line-height:1;padding:0;opacity:.6}
@@ -800,6 +801,6 @@ html.ios-pwa dialog.sheet .sf{padding-bottom:28px}
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=91"></script>
+<script src="app.js?v=92"></script>
 </body>
 </html>

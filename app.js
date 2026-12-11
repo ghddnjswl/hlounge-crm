@@ -938,11 +938,11 @@ async function togglePin(id){const on=!pins.has(id),t=new Date().toISOString();
   if(curView==='pin')renderPins()}
 function renderPins(){const L=all.filter(c=>pins.has(c.id)).sort((a,b)=>(pinsAt[a.id]||'')<(pinsAt[b.id]||'')?1:-1);
   $('pinCount').textContent=L.length?L.length+'명':'';
-  $('pinList').innerHTML=L.length?L.map(c=>{const fb=(notesBy[c.id]||[]).find(n=>n.kind!=='request');const ph=(c.phone||'').replace(/[^0-9+]/g,'');
+  $('pinList').innerHTML=L.length?L.map(c=>{const fbs=allNotes.filter(n=>n.customer_id===c.id&&n.kind!=='request').slice(0,2);const ph=(c.phone||'').replace(/[^0-9+]/g,'');
     return '<div class="pr" data-pid="'+esc(c.id)+'"><div class="a"><b>'+esc(c.name)+'</b>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+'</div>'+
       '<button type="button" class="pinChk" data-pin="'+esc(c.id)+'" aria-pressed="true" aria-label="할일에서 빼기">✓</button>'+
       (ph?'<a class="p" href="tel:'+esc(ph)+'" data-cid="'+esc(c.id)+'">'+esc(c.phone)+'</a>':'<span></span>')+
-      '<div class="f">'+(fb?esc(fb.body):(c.memo?esc(c.memo):'피드백 없음'))+'</div></div>'}).join('')
+      (fbs.length?fbs.map(n=>'<div class="f"><small>'+esc(noteAt(n.created_at))+(staff[n.author_id]?' · '+esc(staff[n.author_id].name):'')+'</small>'+esc(n.body)+'</div>').join(''):'<div class="f">'+(c.memo?esc(c.memo):'피드백 없음')+'</div>')+'</div>'}).join('')
     :'<div class="empty">할일이 비어 있어요.<br><span style="font-size:14px">고객 카드 오른쪽 위 ☐를 누르면 여기로 와요.</span></div>'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pin]');if(!b)return;e.preventDefault();e.stopPropagation();togglePin(b.dataset.pin)},true);
 $('pinList').addEventListener('click',e=>{if(e.target.closest('a,button'))return;const r=e.target.closest('[data-pid]');if(!r)return;const c=all.find(x=>x.id===r.dataset.pid);if(c)openView(c)});
