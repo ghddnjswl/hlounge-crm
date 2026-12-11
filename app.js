@@ -264,7 +264,8 @@ setInterval(()=>{if($('dlg').open)tickNow()},10000);
 function noteAt(iso){const d=new Date(iso),ds=ymd(d);return (ds===today()?'오늘':(d.getMonth()+1)+'/'+d.getDate()+'('+DOW[d.getDay()]+')')+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 const AC={'이능화':'#1f6feb','홍지훈':'#0a8f4e'},ACX=['#7a4cc2','#c26a00','#0f8a8a'];
 function authorColor(id){const nm=(staff[id]?.name||'').trim();if(AC[nm])return AC[nm];const ids=Object.keys(staff).sort();return ACX[Math.max(0,ids.indexOf(id))%ACX.length]}
-function noteHtml(x,full,cc){const who=x.author_id&&staff[x.author_id]?staff[x.author_id].name:'';const cls=full?'log':'nt';
+function noteHtml(x,full,cc){if(full&&x.id&&(x.author_id===uid||owner)){const h=noteHtml0(x,full,cc);return h.replace(/^<div class="([^"]*)"/,'<div data-nid="'+esc(x.id)+'" class="$1 hasDel"').replace(/<\/div>$/,'<button type="button" class="ndel" data-ndel="'+esc(x.id)+'" aria-label="삭제">×</button></div>')}return noteHtml0(x,full,cc)}
+function noteHtml0(x,full,cc){const who=x.author_id&&staff[x.author_id]?staff[x.author_id].name:'';const cls=full?'log':'nt';
   if(x.kind==='request'){const body=String(x.body||'').replace(/^→\s*/,'');
     return '<div class="'+cls+' req"><b>'+esc(noteAt(x.created_at))+'</b><span class="rq">'+esc((who||'대표')+' →')+'</span> '+esc(body)+'</div>'}
   const boss=isBoss(x),oth=!boss&&cc&&x.author_id&&x.author_id!==cc.ownerId,col=oth?authorColor(x.author_id):'';
@@ -910,6 +911,15 @@ function deepAdd(){try{const q=new URLSearchParams(location.search);const add=q.
 // 아이폰: 두 번 탭·두 손가락 확대 막기
 (function(){let last=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-last<320&&!e.target.closest('input,textarea,select')){e.preventDefault()}last=n},{passive:false});
   for(const ev of ['gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false})})();
+// ================= 상담기록 삭제 =================
+let ndelId=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ndel]');if(!b)return;e.preventDefault();e.stopPropagation();ndelId=b.dataset.ndel;
+  const box=b.closest('[data-nid]');$('ndP').textContent=(box?box.textContent.replace('×','').trim():'').slice(0,80);show('nd')},true);
+$('ndNo').addEventListener('click',()=>{ndelId=null;close('nd')});
+$('ndYes').addEventListener('click',async()=>{const id=ndelId;ndelId=null;close('nd');if(!id)return;
+  const {error,count}=await sb.from('notes').delete({count:'exact'}).eq('id',id);
+  if(error||count===0){toast(error?'삭제하지 못했어요 (14 SQL 실행 필요)':'삭제 권한이 없어요 (14 SQL 실행 필요)');return}
+  for(const el of document.querySelectorAll('[data-nid="'+id+'"]'))el.remove();toast('상담기록을 삭제했어요');loadAll()});
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
