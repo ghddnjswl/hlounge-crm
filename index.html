@@ -91,7 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <p id="today"></p>
     <div class="stats" id="myStats"><span class="stat" id="sToday">오늘 방문 0명</span><span class="stat" id="sCall">콜 0명</span><span class="stat" id="sLate">지난 예약 0명</span><span class="stat" id="sTodo" hidden>요청 0건</span><span class="stat" id="sAll">전체 0명</span></div>
     <div class="tabs" id="tabs" hidden><button type="button" data-v="today" aria-pressed="true">오늘 스케줄</button><button type="button" data-v="mine" aria-pressed="false">고객</button><button type="button" data-v="side" aria-pressed="false">사이드</button><button type="button" data-v="team" aria-pressed="false">팀 현황</button></div>
-    <div id="sync">불러오는 중…</div><div class="ver">버전 12.11-1240<span id="pwaTag"></span></div>
+    <div id="sync">불러오는 중…</div><div class="ver">버전 12.11-1410<span id="pwaTag"></span></div>
     <div class="me"><span id="meName"></span><button type="button" id="pushBtn">알림 켜기</button><button type="button" id="logout">로그아웃</button></div>
     <div class="toast" id="toast" role="status" hidden></div>
   </div>
@@ -195,6 +195,13 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:var(--soft)}
     <div class="list" id="siteCards"></div>
   </section>
 </main>
+<main class="band" id="pinView" hidden>
+  <section class="sec">
+    <h2>✅ 할일 <span class="muted" id="pinCount" style="font-size:15px;font-weight:600"></span></h2>
+    <p class="muted" style="margin:0 0 12px;font-size:14px">고객 카드 오른쪽 위 ☐를 체크하면 여기로 모여요. 끝난 고객은 ☑를 눌러 빼면 돼요.</p>
+    <div class="pinList" id="pinList"></div>
+  </section>
+</main>
 <main class="band" id="sideView" hidden>
   <section class="sec">
     <h2>사이드 고객 <span class="muted" id="sdCount" style="font-size:15px;font-weight:600"></span></h2>
@@ -292,6 +299,19 @@ dialog.sheet{width:min(600px,100vw);max-width:100vw;max-height:min(92vh,920px);b
 .sf .foot{flex-wrap:nowrap}.sf .pri{flex:1;min-height:50px;font-size:17px}
 .memoBox{display:block}
 .c[data-id]{cursor:pointer}
+.bnav.five{grid-template-columns:repeat(5,1fr)}
+.c{position:relative}
+.pinChk{position:absolute;top:10px;right:10px;width:36px;height:36px;min-height:36px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-size:20px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;color:transparent}
+.pinChk[aria-pressed=true]{background:#1f7a5c;border-color:#1f7a5c;color:#fff}
+.c.hasPin > div.row:first-of-type{padding-right:44px}
+.pinList{display:grid;gap:8px}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px 12px 12px 14px;cursor:pointer}
+.pr .a{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.pr .a b{font-size:17px}
+.pr .a .siteN{font-size:12px}
+.pr .p{font-size:15px;font-weight:700;color:var(--ink);text-decoration:underline}
+.pr .f{grid-column:1/-1;font-size:14px;color:var(--mut);white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}
+.pr .pinChk{position:static;grid-row:1/3;grid-column:2}
 .hasDel{position:relative;padding-right:34px!important}
 .ndel{position:absolute;top:4px;right:4px;width:28px;height:28px;min-height:28px;border-radius:50%;border:0;background:none;color:var(--mut);font-size:18px;line-height:1;padding:0;opacity:.6}
 .ndel:hover{opacity:1;background:var(--line)}
@@ -770,6 +790,7 @@ html.ios-pwa dialog.sheet .sf{padding-bottom:28px}
 </div>
 <nav class="bnav" id="bnav" hidden aria-label="화면 이동">
   <button type="button" data-v="today" aria-pressed="true"><span>📋</span>오늘</button>
+  <button type="button" data-v="pin" aria-pressed="false" hidden><span>✅</span>할일</button>
   <button type="button" data-v="mine" aria-pressed="false"><span>👥</span>고객</button>
   <button type="button" data-v="side" aria-pressed="false"><span>🤝</span>사이드</button>
   <button type="button" data-v="team" aria-pressed="false"><span>📊</span>팀</button>
@@ -779,6 +800,6 @@ html.ios-pwa dialog.sheet .sf{padding-bottom:28px}
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=90"></script>
+<script src="app.js?v=91"></script>
 </body>
 </html>
