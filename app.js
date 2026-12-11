@@ -943,9 +943,9 @@ function renderPins(){const L=all.filter(c=>pins.has(c.id)).sort((a,b)=>(pinsAt[
   $('pinCount').textContent=L.length?L.length+'명':'';
   $('pinList').innerHTML=L.length?L.map(c=>{const fbs=allNotes.filter(n=>n.customer_id===c.id&&!isSysNote(n)).slice(0,2);const ph=(c.phone||'').replace(/[^0-9+]/g,'');
     return '<div class="pr" data-pid="'+esc(c.id)+'"><div class="a"><b>'+esc(c.name)+'</b>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+'</div>'+
-      '<div class="pb"><button type="button" class="pinAdd" data-padd="'+esc(c.id)+'" aria-label="상담기록 추가">+</button><button type="button" class="pinChk" data-pin="'+esc(c.id)+'" aria-pressed="true" aria-label="할일에서 빼기">✓</button></div>'+
+      '<div class="pb"><button type="button" class="pinChk" data-pin="'+esc(c.id)+'" aria-pressed="true" aria-label="할일에서 빼기">✓</button></div>'+
       (c.phone?'<span class="p">'+esc(c.phone)+'</span>':'<span></span>')+
-      (fbs.length?fbs.map(n=>'<div class="f"><small>'+esc(noteAt(n.created_at))+(staff[n.author_id]?' · '+esc(staff[n.author_id].name):'')+'</small>'+esc(n.body)+'</div>').join(''):'<div class="f">'+(c.memo?esc(c.memo):'피드백 없음')+'</div>')+'</div>'}).join('')
+      '<div class="fz" data-padd="'+esc(c.id)+'">'+(fbs.length?fbs.map(n=>'<div class="f"><small>'+esc(noteAt(n.created_at))+(staff[n.author_id]?' · '+esc(staff[n.author_id].name):'')+'</small>'+esc(n.body)+'</div>').join(''):'')+'<div class="fadd">✏️ 눌러서 코멘트 남기기</div></div></div>'}).join('')
     :'<div class="empty">할일이 비어 있어요.<br><span style="font-size:14px">고객 카드 오른쪽 위 ☐를 누르면 여기로 와요.</span></div>'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pin]');if(!b)return;e.preventDefault();e.stopPropagation();togglePin(b.dataset.pin)},true);
 $('pinList').addEventListener('click',e=>{const ad=e.target.closest('[data-padd]');if(ad){const c=all.find(x=>x.id===ad.dataset.padd);if(c){if(owner||c.ownerId===uid)open(c,'call');else openCmt(c)}return}if(e.target.closest('a,button'))return;const r=e.target.closest('[data-pid]');if(!r)return;const c=all.find(x=>x.id===r.dataset.pid);if(c)openView(c)});
