@@ -513,7 +513,7 @@ function tlNotes(c){const L=allNotes.filter(n=>n.customer_id===c.id&&!isSysNote(
 function renderToday(){
   const t=today(),items=[];
   for(const c of list){if(c.callDate&&c.callDate<=t)items.push({c,k:'call',d:c.callDate,tm:c.callTime})}
-  for(const c of all){if(c.stage==='방문예약'&&c.nextAt&&c.nextAt<=t)items.push({c,k:'visit',d:c.nextAt,tm:c.nextTime})}
+  for(const c of all){if(c.stage==='방문예약'&&c.nextAt===t)items.push({c,k:'visit',d:c.nextAt,tm:c.nextTime})}
   const key=x=>(x.d<t?'0':'1')+(x.d<t?x.d:'')+(x.tm||'99:99');
   items.sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0);
   $('tlCount').textContent=items.length?items.length+'건':'';
