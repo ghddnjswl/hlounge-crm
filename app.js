@@ -512,10 +512,8 @@ function tlNotes(c){const L=allNotes.filter(n=>n.customer_id===c.id&&!isSysNote(
   return L.map(n=>'<p class="tn"><small>'+esc(noteAt(n.created_at))+(staff[n.author_id]?' · '+esc(staff[n.author_id].name):'')+'</small>'+esc(n.body)+'</p>').join('')}
 function renderToday(){
   const t=today(),items=[];
-  for(const c of list){
-    if(c.callDate&&c.callDate<=t)items.push({c,k:'call',d:c.callDate,tm:c.callTime});
-    if(c.stage==='방문예약'&&c.nextAt&&c.nextAt<=t)items.push({c,k:'visit',d:c.nextAt,tm:c.nextTime});
-  }
+  for(const c of list){if(c.callDate&&c.callDate<=t)items.push({c,k:'call',d:c.callDate,tm:c.callTime})}
+  for(const c of all){if(c.stage==='방문예약'&&c.nextAt&&c.nextAt<=t)items.push({c,k:'visit',d:c.nextAt,tm:c.nextTime})}
   const key=x=>(x.d<t?'0':'1')+(x.d<t?x.d:'')+(x.tm||'99:99');
   items.sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0);
   $('tlCount').textContent=items.length?items.length+'건':'';
@@ -524,15 +522,15 @@ function renderToday(){
     const ph=c.phone.replace(/[^0-9+]/g,'');
     const lastN=(notesBy[c.id]||[])[0];
     return '<div class="ti'+(over?' over':'')+'" data-id="'+esc(c.id)+'"><div class="tm">'+tm+'</div>'+
-      '<div class="who" data-a="view"><b>'+(x.k==='call'?'📞 ':'🏠 ')+esc(c.name)+'</b>'+(c.heat?' <span class="tag h'+c.heat+'" style="font-size:11px">'+c.heat+'</span>':'')+
+      '<div class="who" data-a="view"><b>'+(x.k==='call'?'📞 ':'🏠 ')+esc(c.name)+'</b>'+(c.heat?' <span class="tag h'+c.heat+'" style="font-size:11px">'+c.heat+'</span>':'')+(c.ownerId!==uid?' <span class="tag own" style="font-size:11px">'+esc(nameOf(c.ownerId))+'</span>':'')+
       '<div>'+esc([c.site,(c.callMiss?'부재 '+c.callMiss+'회':'')].filter(Boolean).join(' · '))+'</div>'+tlNotes(c)+'</div></div>'}).join('')
     :'<div class="empty">오늘 스케줄이 없어요 👍<br><span style="font-size:14px">고객 창에서 "추후 통화 스케줄"이나 방문예약을 잡으면 여기에 떠요.</span></div>';
   // 다가오는 방문예약 (내일 ~ 모레)
-  const d2=addDays(2),up=list.filter(c=>c.stage==='방문예약'&&c.nextAt&&c.nextAt>t&&c.nextAt<=d2).sort((a,b)=>(a.nextAt+(a.nextTime||'99'))<(b.nextAt+(b.nextTime||'99'))?-1:1);
+  const d2=addDays(2),up=all.filter(c=>c.stage==='방문예약'&&c.nextAt&&c.nextAt>t&&c.nextAt<=d2).sort((a,b)=>(a.nextAt+(a.nextTime||'99'))<(b.nextAt+(b.nextTime||'99'))?-1:1);
   $('upWrap').hidden=!up.length;
   $('tlUp').innerHTML=up.map(c=>{const dn=Math.round((new Date(c.nextAt+'T00:00')-new Date(t+'T00:00'))/864e5),ph=(c.phone||'').replace(/[^0-9+]/g,'');
     return '<div class="ti" data-id="'+esc(c.id)+'"><div class="tm"><span class="dd">D-'+dn+'</span><small>'+esc(fmtDate(c.nextAt))+'</small>'+(c.nextTime?esc(c.nextTime):'시간 미정')+'</div>'+
-      '<div class="who" data-a="view"><b>🏠 '+esc(c.name)+'</b>'+(c.heat?' <span class="tag h'+c.heat+'" style="font-size:11px">'+c.heat+'</span>':'')+'<div>'+esc(c.site||'')+'</div>'+tlNotes(c)+'</div></div>'}).join('');
+      '<div class="who" data-a="view"><b>🏠 '+esc(c.name)+'</b>'+(c.heat?' <span class="tag h'+c.heat+'" style="font-size:11px">'+c.heat+'</span>':'')+(c.ownerId!==uid?' <span class="tag own" style="font-size:11px">'+esc(nameOf(c.ownerId))+'</span>':'')+'<div>'+esc(c.site||'')+'</div>'+tlNotes(c)+'</div></div>'}).join('');
   // 끝낸 일: 오늘 내가 남긴 통화·부재·방문 기록
   const done=[];
   for(const c of list){const n=(notesBy[c.id]||[]).find(x=>x.author_id===uid&&['call','miss','visit','drop','vplan'].includes(x.kind)&&ymd(new Date(x.created_at))===t);
