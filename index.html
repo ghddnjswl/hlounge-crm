@@ -91,7 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <p id="today"></p>
     <div class="stats" id="myStats"><span class="stat" id="sToday">오늘 방문 0명</span><span class="stat" id="sCall">콜 0명</span><span class="stat" id="sLate">지난 예약 0명</span><span class="stat" id="sTodo" hidden>요청 0건</span><span class="stat" id="sAll">전체 0명</span></div>
     <div class="tabs" id="tabs" hidden><button type="button" data-v="today" aria-pressed="true">오늘 스케줄</button><button type="button" data-v="mine" aria-pressed="false">고객</button><button type="button" data-v="side" aria-pressed="false">사이드</button><button type="button" data-v="team" aria-pressed="false">팀 현황</button></div>
-    <div id="sync">불러오는 중…</div><div class="ver">버전 12.11-1420<span id="pwaTag"></span></div>
+    <div id="sync">불러오는 중…</div><div class="ver">버전 12.11-1425<span id="pwaTag"></span></div>
     <div class="me"><span id="meName"></span><button type="button" id="pushBtn">알림 켜기</button><button type="button" id="logout">로그아웃</button></div>
     <div class="toast" id="toast" role="status" hidden></div>
   </div>
@@ -548,6 +548,9 @@ html.ios-pwa .fab{bottom:100px}
 .ti .who{min-width:0;cursor:pointer}
 .ti .who b{font-size:17px}
 .ti .who div{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ti{grid-template-columns:62px minmax(0,1fr)!important}
+.ti .tn{margin:6px 0 0;font-size:14px;font-weight:400;line-height:1.45;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px dashed var(--line);padding-top:6px}
+.ti .tn small{display:block;font-size:12px;font-weight:700;color:var(--mut)}
 .ti .qa{display:flex;gap:6px}
 .ti .qa a,.ti .qa button{width:44px;height:44px;min-height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;padding:0;border:1px solid var(--line);background:var(--bg);color:inherit}
 .ti .qa a.call{background:var(--call);border-color:var(--call)}
@@ -804,6 +807,6 @@ html.ios-pwa dialog.sheet .sf{padding-bottom:28px}
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=93"></script>
+<script src="app.js?v=94"></script>
 </body>
 </html>
