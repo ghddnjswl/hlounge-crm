@@ -121,8 +121,12 @@ Deno.serve(async (req) => {
     const u = new URL(req.url);
     const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
     const t = String(body.t ?? u.searchParams.get("t") ?? "").trim();
-    if (!/^[0-9a-f]{16}$/.test(t)) return json({ error: "링크가 올바르지 않아요" }, 404);
-    const { data: c } = await admin.from("customers").select("*").eq("book_token", t).maybeSingle();
+    if (!/^[0-9a-f]{8}([0-9a-f]{8})?$/.test(t)) return json({ error: "링크가 올바르지 않아요" }, 404);
+    // 짧은 링크(앞 8자리)도 받음 · 겹치는 고객이 있으면 열지 않음
+    const { data: rows } = t.length === 16
+      ? await admin.from("customers").select("*").eq("book_token", t).limit(1)
+      : await admin.from("customers").select("*").like("book_token", t + "%").limit(2);
+    const c = rows && rows.length === 1 ? rows[0] : null;
     if (!c) return json({ error: "링크가 만료되었거나 없는 예약이에요" }, 404);
     const { data: o } = await admin.from("profiles").select("name,phone").eq("id", c.owner_id).maybeSingle();
     const { data: si } = c.site ? await admin.from("site_info").select("mh_addr").eq("site", c.site).maybeSingle() : { data: null };

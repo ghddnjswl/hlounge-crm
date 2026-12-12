@@ -116,7 +116,7 @@ function done(r,changed){
   '<button class="btn ghost" id="again" style="border-color:#d9cccd;color:#6d5c5f">다른 시간으로 바꾸기</button></div>';
   I={...I,...r};scrollTo(0,0)
 }
-(async()=>{if(!/^[0-9a-f]{16}$/.test(T))return fail('예약 링크 주소가 올바르지 않아요.');
+(async()=>{if(!/^[0-9a-f]{8}([0-9a-f]{8})?$/.test(T))return fail('예약 링크 주소가 올바르지 않아요.');
   try{I=await call('GET');if(I.site){$('#tSite').textContent=I.site;document.title=I.site+' 방문 예약'}selT='';render()}catch(e){fail(e.message)}})();
 document.addEventListener('gesturestart',e=>e.preventDefault());
 </script>
