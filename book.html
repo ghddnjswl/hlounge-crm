@@ -19,7 +19,37 @@ html,body{margin:0;background:#f6f1ee;color:#2b2224;font-family:Pretendard,-appl
 .top p{margin:0;font-size:14px;opacity:.9}
 .wrap{max-width:460px;margin:-36px auto 0;padding:0 14px 40px}
 .card{background:#fff;border-radius:18px;box-shadow:0 6px 24px rgba(80,30,40,.08);padding:20px 18px;margin-bottom:12px}
-.hi{font-size:16px;line-height:1.6}
+.hi{font-size:15px;line-height:1.65;word-break:keep-all}
+.intro{padding:18px 18px 16px}
+.vip{margin-top:10px;padding-top:10px;border-top:1px dashed #eadfdc;font-size:14px;color:#6d5c5f;line-height:1.55;word-break:keep-all}
+.vip b{color:#a8384a}
+.home{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding:11px 13px;border-radius:12px;background:#faf5f3;color:#2b2224;text-decoration:none;font-size:14px;font-weight:600}
+.home span{color:#a8384a;font-weight:500;font-size:13px;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top.img{background:linear-gradient(180deg,rgba(120,30,45,.80),rgba(168,56,74,.94)),var(--hero) center/cover}
+body.lux{background:#0e0d0c;color:#ece6dc}
+body.lux .top,body.lux .top.img{background:linear-gradient(180deg,rgba(10,9,8,.35),rgba(14,13,12,.97)),var(--hero,none) center/cover,#15130f;padding-top:40px;padding-bottom:64px}
+body.lux .top .eb{color:#c8a66a;opacity:1}
+body.lux .top img{filter:brightness(0) invert(78%) sepia(30%) saturate(500%) hue-rotate(5deg)}
+body.lux .card{background:#191714;border:1px solid rgba(200,166,106,.22);box-shadow:none}
+body.lux .hi b,body.lux .vip b,body.lux .lbl span,body.lux .ok .when{color:#d9bb82}
+body.lux .vip{border-top-color:rgba(200,166,106,.25);color:#b9b0a3}
+body.lux .home{background:#221f1a;color:#ece6dc}body.lux .home span{color:#c8a66a}
+body.lux .lbl{color:#a89f92}
+body.lux .d,body.lux .t,body.lux .in{background:#14120f;border-color:#3a342b;color:#ece6dc}
+body.lux .d small,body.lux .d i{color:#8f877b}
+body.lux .d.sun b,body.lux .d.sun i{color:#e07b70}body.lux .d.sat b,body.lux .d.sat i{color:#8fb1e8}
+body.lux .d[aria-pressed=true],body.lux .t[aria-pressed=true]{background:#c8a66a;border-color:#c8a66a;color:#14120f}
+body.lux .d[aria-pressed=true] small,body.lux .d[aria-pressed=true] i,body.lux .d[aria-pressed=true] b{color:#14120f}
+body.lux .btn{background:linear-gradient(135deg,#d9bb82,#b8924f);color:#14120f}
+body.lux .btn:disabled{background:#2e2a24;color:#6d665c}
+body.lux .btn.ghost{background:transparent;color:#d9bb82;border-color:rgba(200,166,106,.6)}
+body.lux .sum{color:#a89f92}body.lux .sum b{color:#ece6dc}
+body.lux .ok .ic{background:#c8a66a;color:#14120f}
+body.lux .ok h2{color:#ece6dc}
+body.lux .row{border-top-color:#2b2722}body.lux .row em,body.lux .muted,body.lux .ap,body.lux .agree small{color:#8f877b}
+body.lux .agree input{accent-color:#c8a66a}
+body.lux .now{background:#221f1a;border-color:#4a4032;color:#d9bb82}
+body.lux .foot{color:#5f584e}
 .hi b{color:#a8384a}
 .lbl{font-size:13px;font-weight:700;color:#8a7376;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
 .lbl span{font-weight:600;color:#a8384a}
@@ -79,13 +109,14 @@ const T=QS.get('t')||(/^[0-9a-f]{8}([0-9a-f]{8})?$/.test(PSEG)?PSEG:'');
 const SITE=T?'':(QS.get('site')||(/^(book|index|reserve)?$/.test(PSEG)||PSEG.includes('/')?'':PSEG));
 const WD=['일','월','화','수','목','금','토'];
 const $=s=>document.querySelector(s);const app=$('#app');
+const nzs=s=>String(s||'').replace(/[\s\-·()]/g,'').toLowerCase();
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const dObj=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const kDate=s=>{const d=dObj(s);return (d.getMonth()+1)+'월 '+d.getDate()+'일 ('+WD[d.getDay()]+')'};
 const kTime=t=>{const[h,m]=t.split(':').map(Number);return (h<12?'오전 ':'오후 ')+(h>12?h-12:h)+'시'+(m?' 30분':'')};
 const telA=p=>p?'<a class="btn ghost" href="tel:'+esc(p.replace(/\D/g,''))+'">📞 담당자에게 전화하기</a>':'';
-let I=null,selD='',selT='';const F={nm:'',ph:'',ag:false};
+let I=null,SI=null,selD='',selT='';const F={nm:'',ph:'',ag:false};
 async function call(method,body){
   const r=await fetch(FN+(method==='GET'?(SITE?'?site='+encodeURIComponent(SITE):'?t='+encodeURIComponent(T)):''),{method,headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({error:'잠시 후 다시 시도해 주세요'}));if(!r.ok||j.error)throw new Error(j.error||'오류');return j}
@@ -99,8 +130,7 @@ function render(){
   const sl=slots();
   const grp=[['오전',sl.filter(t=>+t.slice(0,2)<12)],['오후',sl.filter(t=>+t.slice(0,2)>=12)]];
   app.innerHTML=
-  '<div class="card"><div class="hi">'+(I.mode==='site'?'안녕하세요.<br>':I.name?'<b>'+esc(I.name)+'</b>님, 안녕하세요.<br>':'안녕하세요.<br>')+
-    (I.site?'<b>'+esc(I.site)+'</b> 모델하우스는<br>':'모델하우스는<br>')+'고객님들의 원활한 관람을 위해<br>사전예약제로 운영 중입니다.<br><br>날짜와 시간을 예약해 주시면<br>예약 확정 후 <b>VIP 초대장</b>이 발송됩니다.</div>'+
+  '<div class="card intro"><div class="hi">'+(I.mode!=='site'&&I.name?'<b>'+esc(I.name)+'</b>님, ':'')+'안녕하세요. '+(I.site?'<b>'+esc(I.site)+'</b> ':'')+'모델하우스는 고객님들의 원활한 관람을 위해 사전예약제로 운영 중입니다.</div><div class="vip">날짜와 시간을 예약해 주시면 확정 후 <b>VIP 초대장</b>을 보내드려요.</div>'+(SI&&SI.home?'<a class="home" href="'+esc(SI.home)+'" target="_blank" rel="noopener">현장 홈페이지 보기 <span>'+esc(SI.home.replace(/^https?:\/\//,''))+' ›</span></a>':'')+
     (I.visit_date?'<div class="now">현재 예약: <b>'+kDate(I.visit_date)+(I.visit_time?' '+kTime(I.visit_time):'')+'</b><br>다른 시간으로 바꾸시려면 아래에서 다시 골라 주세요.</div>':'')+'</div>'+
   '<div class="card"><div class="lbl">날짜 선택 <span>'+(dObj(selD).getMonth()+1)+'월</span></div><div class="days" id="days">'+
     avail.map(x=>{const o=dObj(x);return '<button class="d'+(o.getDay()===0?' sun':o.getDay()===6?' sat':'')+'" data-d="'+x+'" aria-pressed="'+(x===selD)+'"><small>'+(x===I.today?'오늘':(o.getMonth()+1)+'월')+'</small><b>'+o.getDate()+'</b><i>'+WD[o.getDay()]+'</i></button>'}).join('')+'</div></div>'+
@@ -125,12 +155,15 @@ function done(r,changed){
   (r.name?'<div class="muted">'+esc(r.name)+'님</div>':'')+'<div class="when">'+kDate(r.visit_date)+' '+kTime(r.visit_time)+'</div>'+
   '<div style="margin-top:18px">'+(r.addr?'<div class="row"><em>주소</em><span>'+esc(r.addr)+'</span></div>':'')+(r.staff?'<div class="row"><em>담당</em><span>'+esc(r.staff)+(r.staff_phone?' · '+esc(r.staff_phone):'')+'</span></div>':'')+
   '<div class="row"><em>안내</em><span>예약이 확정되면 VIP 초대장을 보내드려요. 일정이 바뀌면 이 링크에서 다시 바꾸실 수 있어요.</span></div></div>'+
-  (r.addr?'<a class="btn ghost" target="_blank" rel="noopener" href="https://map.naver.com/p/search/'+encodeURIComponent(r.addr)+'">🗺️ 길찾기 (네이버지도)</a>':'')+telA(r.staff_phone)+
+  (r.addr?'<a class="btn ghost" target="_blank" rel="noopener" href="https://map.naver.com/p/search/'+encodeURIComponent(r.addr)+'">🗺️ 길찾기 (네이버지도)</a>':'')+(SI&&SI.home?'<a class="btn ghost" target="_blank" rel="noopener" href="'+esc(SI.home)+'">🏠 현장 홈페이지 보기</a>':'')+telA(r.staff_phone)+
   '<button class="btn ghost" id="again" style="border-color:#d9cccd;color:#6d5c5f">다른 시간으로 바꾸기</button></div>';
   I={...I,...r};scrollTo(0,0)
 }
 (async()=>{if(!T&&!SITE)return fail('예약 링크 주소가 올바르지 않아요.');
-  try{I=await call('GET');if(I.site){$('#tSite').textContent=I.site;document.title=I.site+' 방문 예약'}selT='';render()}catch(e){fail(e.message)}})();
+  const sj=fetch('https://xn--vip-2q7li58b2oc984a05a.com/reserve/sites.json').then(r=>r.json()).catch(()=>[]);
+  try{I=await call('GET');const L=await sj;const k=nzs(I.site);SI=k?(L.find(x=>x.names.some(n=>nzs(n)===k))||L.find(x=>x.names.some(n=>{const a=nzs(n);return a.length>=4&&k.length>=4&&(a.includes(k)||k.includes(a))}))):null;
+    if(SI){if(SI.hi){document.body.classList.add('lux');$('.top .eb').textContent='PRIVATE GALLERY RESERVATION'}if(SI.img){$('.top').style.setProperty('--hero','url("'+SI.img.replace(/"/g,'%22')+'")');$('.top').classList.add('img')}}
+    if(I.site){$('#tSite').textContent=I.site;document.title=I.site+' 방문 예약'}selT='';render()}catch(e){fail(e.message)}})();
 document.addEventListener('gesturestart',e=>e.preventDefault());
 </script>
 </body>
