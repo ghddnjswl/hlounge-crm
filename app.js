@@ -955,6 +955,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pin]');if(
 $('pinList').addEventListener('click',e=>{const ad=e.target.closest('[data-padd]');if(ad){const c=all.find(x=>x.id===ad.dataset.padd);if(c){if(owner||c.ownerId===uid)open(c,'call');else openCmt(c)}return}if(e.target.closest('a,button'))return;const r=e.target.closest('[data-pid]');if(!r)return;const c=all.find(x=>x.id===r.dataset.pid);if(c)openView(c)});
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-}
 // 앱으로 돌아오면 지금 시각 기준으로 오늘 스케줄 순서 다시 정렬
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof list!=='undefined'&&list)try{renderToday()}catch(_){}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&uid)try{renderToday()}catch(_){}});
+}
