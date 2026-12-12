@@ -14,6 +14,8 @@ const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const cho=t=>[...t].map(ch=>{const c=ch.charCodeAt(0)-0xAC00;return c>=0&&c<11172?CHO[Math.floor(c/588)]:ch}).join('');
 const IDX=['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ','A','기타'],DBL={'ㄲ':'ㄱ','ㄸ':'ㄷ','ㅃ':'ㅂ','ㅆ':'ㅅ','ㅉ':'ㅈ'};
 const ini=k=>{if(k==='(현장 미입력)')return'기타';const ch=String(k).trim()[0]||'';const c=cho(ch);if(/[ㄱ-ㅎ]/.test(c))return DBL[c]||c;return/[a-z0-9]/i.test(ch)?'A':'기타'};
+// 대표·직원 모두 모든 고객 정보 수정 가능 (2026-12-12)
+const canEdit=c=>!!uid;
 const isBoss=n=>!!(n&&n.author_id&&staff[n.author_id]&&staff[n.author_id].role==='owner');
 // 현장명: 띄어쓰기·단어 순서 상관없이 (예: 용산코르디아 → 코르디아 용산), 초성도
 function siteMatch(name,q){const n=String(name||'').toLowerCase().replace(/\s+/g,''),qs=String(q||'').toLowerCase().replace(/\s+/g,'');if(!qs)return true;
@@ -97,7 +99,7 @@ async function enter(session){
   owner=p.role==='owner';
   $('authView').hidden=true;$('appView').hidden=false;$('foot').hidden=false;
   $('meName').textContent=(p.name||'')+(owner?' · 대표':'');
-  $('addBtn').hidden=false;$('assignTop').hidden=!owner;$('tabs').hidden=false;$('bnav').hidden=false;$('fab').hidden=false;$('bell').hidden=false;if(pinOn()){$('bnav').querySelector('[data-v=pin]').hidden=false;$('bnav').classList.add('five');loadPins()}if(owner){scopeAll=true;$('scopeSeg').hidden=true;for(const x of $('scopeSeg').children)x.setAttribute('aria-pressed',x.dataset.sc==='all');$('mineH').textContent='팀 전체 고객'}document.body.classList.add('app');setView(curView);pushState().catch(()=>{});
+  $('addBtn').hidden=false;$('assignTop').hidden=!owner;$('tabs').hidden=false;$('bnav').hidden=false;$('fab').hidden=false;$('bell').hidden=false;if(pinOn()){$('bnav').querySelector('[data-v=pin]').hidden=false;$('bnav').classList.add('five');loadPins()}scopeAll=true;$('scopeSeg').hidden=owner;for(const x of $('scopeSeg').children)x.setAttribute('aria-pressed',x.dataset.sc==='all');$('mineH').textContent='팀 전체 고객';document.body.classList.add('app');setView(curView);pushState().catch(()=>{});
   if(!started){started=true;await loadAll();
     deepAdd();
     chan=sb.channel('crm').on('postgres_changes',{event:'*',schema:'public',table:'customers'},()=>soon())
@@ -141,7 +143,7 @@ function inqType(c){const m=/^\[([^\]]+)\]/.exec(c.todo||'');const t=(m?m[1]+' '
   return '<span class="it it1">관심 등록</span>'}
 function card(c,dueView,ro,showOwner){
   const w=whenText(c),cls='c'+(isLate(c)?' late':'')+(dueView&&!isLate(c)&&c.nextAt===today()?' now':'');
-  const canEd=owner||c.ownerId===uid;
+  const canEd=canEdit(c);
   const isNewCall=dueView&&!ro&&c.todo&&c.ownerId===uid&&!/배정해 주세요/.test(c.todo);
   const tel=c.phone?'<a class="tel" href="tel:'+esc(c.phone.replace(/[^0-9+]/g,''))+'"'+(canEd?' data-cid="'+esc(c.id)+'"':'')+'>'+esc(c.phone)+'</a>':'';
   const needAssign=owner&&!ro&&/배정해 주세요/.test(c.todo||'');
@@ -177,7 +179,7 @@ function render(){
   const q=$('q').value.trim();
   const src=scopeAll?all:list;
   const shown=src.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(dfilter==='전체'||c.deal===dfilter)&&(vfilter==='전체'||visSt(c)===vfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(pickId?c.id===pickId:(!siteIdx||ini(c.site||'(현장 미입력)')===siteIdx)&&(!q||srch(c,q)))).sort(sortO==='new'?(a,b)=>(b.createdAt||'')>(a.createdAt||'')?1:-1:sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
-  $('all').innerHTML=shown.length?shown.map(c=>scopeAll?card(c,false,!(owner||c.ownerId===uid),true):card(c,false)).join(''):'<div class="empty">'+(src.length?'조건에 맞는 고객이 없어요.':'아직 고객이 없어요. 위의 "+ 고객 추가"로 시작하세요.')+'</div>';
+  $('all').innerHTML=shown.length?shown.map(c=>scopeAll?card(c,false,!(canEdit(c)),true):card(c,false)).join(''):'<div class="empty">'+(src.length?'조건에 맞는 고객이 없어요.':'아직 고객이 없어요. 위의 "+ 고객 추가"로 시작하세요.')+'</div>';
   $('sToday').textContent='오늘 방문 '+list.filter(c=>c.nextAt===today()).length+'명';
   $('sCall').textContent='오늘 콜 '+list.filter(isCallDue).length+'명';
   $('sLate').textContent='지난 예약 '+list.filter(isLate).length+'명';
@@ -201,7 +203,7 @@ function renderSites(){
     $('siteSec').hidden=false;$('siteWho').textContent=sitePick+' 고객';
     $('siteHchips').innerHTML=['전체','A','B','C','D'].map(h=>'<button type="button" data-h="'+h+'" aria-pressed="'+(h===siteH)+'">'+(h==='전체'?'모든 감도':h+' '+HEAT[h])+'</button>').join('');
     const cs=g[sitePick].filter(c=>siteH==='전체'||c.heat===siteH).sort(byKey);
-    $('siteCards').innerHTML=cs.length?cs.map(c=>card(c,false,!(owner||c.ownerId===uid),true)).join(''):'<div class="empty">조건에 맞는 고객이 없어요.</div>';
+    $('siteCards').innerHTML=cs.length?cs.map(c=>card(c,false,!(canEdit(c)),true)).join(''):'<div class="empty">조건에 맞는 고객이 없어요.</div>';
   }else $('siteSec').hidden=true;
 }
 function renderReqs(){
@@ -220,7 +222,7 @@ function renderTeam(){renderReqs();renderFee();
   if(teamPick&&staff[teamPick]){
     $('teamList').hidden=false;$('teamWho').textContent=nameOf(teamPick)+'의 고객';$('assignBtn').hidden=!owner||teamPick===uid;
     const cs=all.filter(c=>c.ownerId===teamPick).sort(byKey);
-    $('teamCards').innerHTML=cs.length?cs.map(c=>card(c,false,true)).join(''):'<div class="empty">고객이 없어요.</div>';
+    $('teamCards').innerHTML=cs.length?cs.map(c=>card(c,false,!canEdit(c),true)).join(''):'<div class="empty">고객이 없어요.</div>';
   }else $('teamList').hidden=true;
 }
 $('pendList').addEventListener('click',async e=>{const b=e.target.closest('[data-ok]');if(!b)return;b.disabled=true;const {error}=await sb.from('profiles').update({approved:true}).eq('id',b.dataset.ok);if(error){b.disabled=false;alertMsg('승인하지 못했어요.')}else loadAll()});
@@ -304,7 +306,7 @@ function open(c,mode,preTo){
   $('fMemo').value='';tickNow();$('memoNow').hidden=ro;$('fMemo').closest('label').hidden=ro;
   $('memoLbl').textContent=assignMode&&!c?'참고 메모 (선택)':(c?(afterCall?'상담기록':'상담기록 추가 (선택)'):'상담기록');
   for(const el of $('form').querySelectorAll('input,select,textarea,.seg button,.quick2 button'))el.disabled=ro;
-  $('delBtn').hidden=!c||ro||afterCall;$('save').hidden=ro;
+  $('delBtn').hidden=!c||ro||afterCall||!(owner||c.ownerId===uid);$('save').hidden=ro;
   $('form').dataset.call=afterCall?'1':'';$('form').dataset.visited=visited?'1':'';
   if(visited){setType('관심고객');$('fDate').value='';$('dTitle').textContent=c.name+' 님 방문 완료';$('memoLbl').textContent='방문 상담 내용';$('fMemo').placeholder='예: 84A 마음에 들어함, 대출 확인 후 연락 주기로';}
   else $('fMemo').placeholder='상담 내용을 적어 주세요. 저장하면 지금 시각으로 기록돼요.';
@@ -501,7 +503,7 @@ const pickSiteRow=e=>{const r=e.target.closest('tr[data-site]');if(!r)return;if(
 $('siteRows').addEventListener('click',pickSiteRow);$('siteRows').addEventListener('keydown',pickSiteRow);
 $('siteScope').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;siteScope=b.dataset.sc;for(const x of $('siteScope').children)x.setAttribute('aria-pressed',x===b);renderSites()});
 $('siteHchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;siteH=b.dataset.h;renderSites()});
-$('siteCards').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=all.find(x=>x.id===b.closest('[data-id]').dataset.id);if(!c)return;if(b.dataset.a==='sms'){openSms(c);return}if(b.dataset.a==='copy')openCopy(c);else open(c,(owner||c.ownerId===uid)?b.dataset.a:'view')});
+$('siteCards').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=all.find(x=>x.id===b.closest('[data-id]').dataset.id);if(!c)return;if(b.dataset.a==='sms'){openSms(c);return}if(b.dataset.a==='copy')openCopy(c);else open(c,(canEdit(c))?b.dataset.a:'view')});
 $('delBtn').addEventListener('click',()=>{$('cfmTxt').textContent=(editing?.name||'')+' 님의 정보와 통화 기록이 모두 지워지고 되돌릴 수 없어요.';show('cfm')});
 $('cfmNo').addEventListener('click',()=>close('cfm'));
 $('cfmYes').addEventListener('click',async()=>{if(editing){if(editing.naverHref){try{await sb.functions.invoke('naver-cal',{body:{action:'delete',customer_id:editing.id}})}catch(_){}}await sb.from('customers').delete().eq('id',editing.id)}close('cfm');close('dlg');loadAll()});
@@ -676,7 +678,7 @@ async function reqDone(c){const t=new Date().toISOString();
   await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'✅ 신규 콜 확인 ('+(c.todo||'')+')'});toast('확인했어요');loadAll()}
 // ================= 고객 보기 (읽기 전용) =================
 let vC=null;
-async function openView(c){vC=c;const canEd=owner||c.ownerId===uid,ph=(c.phone||'').replace(/[^0-9+]/g,'');
+async function openView(c){vC=c;const canEd=canEdit(c),ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('vT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.grade?'<span class="tag">'+esc(c.grade)+'</span>':'');
   const rows=[['성명',c.name],['연락처',c.phone],['생년월일',c.birth],['거주지',c.addr],['문의유형',c.stage+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')],
 ['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRow(c.site).side_name,siteRow(c.site).side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',c.sideStatus||'미전달']]:[]),['수수료',(siteRow(c.site)||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]);
@@ -764,7 +766,7 @@ function renderSide(){
   $('sdStat').innerHTML=[['','전체',cs.length],['미전달','미전달',cnt['']],...SDST.map(s=>[s,s,cnt[s]])].map(([k,l,n])=>'<button type="button" data-f="'+k+'" aria-pressed="'+(sdF===k)+'">'+l+' '+n+'</button>').join('');
   const shown=cs.filter(c=>!sdF||(sdF==='미전달'?!c.sideStatus:c.sideStatus===sdF)).sort((a,b)=>(a.sideStatus?1:0)-(b.sideStatus?1:0)||((b.updatedAt||'')>(a.updatedAt||'')?1:-1));
   $('sdCount').textContent=cs.length?cs.length+'명':'';
-  $('sdList').innerHTML=shown.length?shown.map(c=>{const r=siteRow(c.site)||{},canEd=owner||c.ownerId===uid,pp=(r.side_phone||'').replace(/[^0-9+]/g,'');
+  $('sdList').innerHTML=shown.length?shown.map(c=>{const r=siteRow(c.site)||{},canEd=canEdit(c),pp=(r.side_phone||'').replace(/[^0-9+]/g,'');
     return '<div class="sdc" data-id="'+esc(c.id)+'"><div class="t1"><b>'+esc(c.name)+'</b><span class="siteN">'+esc(c.site)+'</span>'+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+'</span>':'')+'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span></div>'+
       '<div class="pt">🤝 '+esc(r.side_name||'사이드 담당 미입력')+(r.side_phone?' · '+esc(r.side_phone):'')+(r.side_fee?' · 수수료 '+esc(r.side_fee):'')+(c.sideAt?' · '+esc(hm(c.sideAt))+' 전달':'')+'</div>'+
       (canEd?'<div class="st">'+SDST.map(s=>'<button type="button" data-st="'+s+'" aria-pressed="'+(c.sideStatus===s)+'">'+s+'</button>').join('')+'</div>'+
@@ -954,7 +956,7 @@ function renderPins(){const L=all.filter(c=>pins.has(c.id)).sort((a,b)=>(pinsAt[
       '<div class="fz" data-padd="'+esc(c.id)+'">'+(fbs.length?fbs.map(n=>'<div class="f"><small>'+esc(noteAt(n.created_at))+(staff[n.author_id]?' · '+esc(staff[n.author_id].name):'')+'</small>'+esc(n.body)+'</div>').join(''):'')+'<div class="fadd">✏️ 눌러서 코멘트 남기기</div></div></div>'}).join('')
     :'<div class="empty">할일이 비어 있어요.<br><span style="font-size:14px">고객 카드 오른쪽 위 ☐를 누르면 여기로 와요.</span></div>'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pin]');if(!b)return;e.preventDefault();e.stopPropagation();togglePin(b.dataset.pin)},true);
-$('pinList').addEventListener('click',e=>{const ad=e.target.closest('[data-padd]');if(ad){const c=all.find(x=>x.id===ad.dataset.padd);if(c){if(owner||c.ownerId===uid)open(c,'call');else openCmt(c)}return}if(e.target.closest('a,button'))return;const r=e.target.closest('[data-pid]');if(!r)return;const c=all.find(x=>x.id===r.dataset.pid);if(c)openView(c)});
+$('pinList').addEventListener('click',e=>{const ad=e.target.closest('[data-padd]');if(ad){const c=all.find(x=>x.id===ad.dataset.padd);if(c){if(canEdit(c))open(c,'call');else openCmt(c)}return}if(e.target.closest('a,button'))return;const r=e.target.closest('[data-pid]');if(!r)return;const c=all.find(x=>x.id===r.dataset.pid);if(c)openView(c)});
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // 앱으로 돌아오면 지금 시각 기준으로 오늘 스케줄 순서 다시 정렬
