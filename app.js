@@ -27,7 +27,7 @@ const norm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
 const gradeOf=n=>(SITES.find(x=>x.n===n)||{}).g||'';
 
 let heat='',grade='',ctype='관심고객',hl=-1,matches=[];
-let hfilter='전체',gfilter='전체',filter='전체',siteF='',sortO='recent',sitePick=null,siteScope='all',siteH='전체';
+let hfilter='전체',gfilter='전체',filter='전체',siteF='',sortO='new',sitePick=null,siteScope='all',siteH='전체';
 let curView='today',pendingCall=null,resC=null,resR='',missMode='2h',doneDays=3,resHeat='',smsC=null,scopeAll=false,dfilter='전체',vfilter='전체',allNotes=[],pickId=null,siteIdx='',notesBy={},noteTxt={},uid=null,meP=null,owner=false,all=[],list=[],staff={},pending=[],teamPick=null;
 let editing=null,assignMode=false,assignTo=null,signup=false,lastSaved=null;
 
@@ -173,7 +173,7 @@ function render(){
   $('todoWrap').hidden=!todoL.length;$('todoWrap').querySelector('h2').textContent=owner?'📥 배정할 고객 · 요청':'📞 신규 (미확인 콜)';$('todoList').innerHTML=todoL.map(c=>card(c,true)).join('');
   $('sTodo').hidden=!todoL.length;$('sTodo').textContent='요청 '+todoL.length+'건';
   renderToday();renderBell();renderCal();if(curView==='pin')renderPins();
-  {const n=[gfilter!=='전체',filter!=='전체',sortO!=='recent',hfilter!=='전체',dfilter!=='전체',vfilter!=='전체'].filter(Boolean).length;$('fltN').hidden=!n;$('fltN').textContent=n+'개 적용'}
+  {const n=[gfilter!=='전체',filter!=='전체',sortO!=='new',hfilter!=='전체',dfilter!=='전체',vfilter!=='전체'].filter(Boolean).length;$('fltN').hidden=!n;$('fltN').textContent=n+'개 적용'}
   const due=list.filter(c=>isDue(c)&&!c.todo).sort(byKey);
   $('due').innerHTML=due.length?due.map(c=>card(c,true)).join(''):'<div class="empty">오늘 방문 예약이나 콜할 고객이 없어요.</div>';
   const q=$('q').value.trim();
@@ -859,7 +859,7 @@ $('ntX').addEventListener('click',()=>{close('nt');markNtSeen()});
 $('ntAll').addEventListener('click',()=>{markNtSeen();ntShownSeen=ntSeen();fillNt()});
 $('ntList').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(!li)return;const x=$('ntList')._items[+li.dataset.i];if(!x)return;close('nt');markNtSeen();openView(x.c)});
 $('nt').addEventListener('close',markNtSeen);
-$('fltReset').addEventListener('click',()=>{gfilter='전체';filter='전체';sortO='recent';hfilter='전체';dfilter='전체';vfilter='전체';
+$('fltReset').addEventListener('click',()=>{gfilter='전체';filter='전체';sortO='new';hfilter='전체';dfilter='전체';vfilter='전체';
   for(const [id,k,v] of [['gchips','g','전체'],['chips','s','전체'],['sortChips','o','recent'],['hchips','h','전체'],['dchips','d','전체'],['vchips','v','전체']])for(const x of $(id).children)x.setAttribute('aria-pressed',x.dataset[k]===v);
   render()});
 // ================= 팀 코멘트 (다른 사람 고객에게) =================
