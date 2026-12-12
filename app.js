@@ -101,7 +101,7 @@ async function enter(session){
   $('meName').textContent=(p.name||'')+(owner?' · 대표':'');
   $('addBtn').hidden=false;$('assignTop').hidden=!owner;$('tabs').hidden=false;$('bnav').hidden=false;$('fab').hidden=false;$('bell').hidden=false;if(pinOn()){$('bnav').querySelector('[data-v=pin]').hidden=false;$('bnav').classList.add('five');loadPins()}scopeAll=true;$('scopeSeg').hidden=owner;for(const x of $('scopeSeg').children)x.setAttribute('aria-pressed',x.dataset.sc==='all');$('mineH').textContent='팀 전체 고객';document.body.classList.add('app');setView(curView);pushState().catch(()=>{});
   if(!started){started=true;await loadAll();
-    deepAdd();
+    deepAdd();restorePos();
     chan=sb.channel('crm').on('postgres_changes',{event:'*',schema:'public',table:'customers'},()=>soon())
       .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>soon()).on('postgres_changes',{event:'*',schema:'public',table:'notes'},()=>soon()).subscribe(st=>{if(st==='SUBSCRIBED')$('sync').textContent='저장됨 · 실시간 동기화'})}
 }
@@ -485,14 +485,18 @@ $('qList').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i
 function pickCust(c){pickId=c.id;$('qList').hidden=true;$('q').value=c.name;$('q').blur();render();setTimeout(()=>{const el=document.querySelector('#all [data-id="'+c.id+'"]');if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},50)}
 const pick=e=>{const r=e.target.closest('tr[data-sid]');if(!r)return;if(e.type==='keydown'&&e.key!=='Enter')return;teamPick=r.dataset.sid;renderTeam();$('teamList').scrollIntoView({behavior:'smooth'})};
 $('teamRows').addEventListener('click',pick);$('teamRows').addEventListener('keydown',pick);
-function setView(v){curView=v;
+function setView(v){const sameV=started&&v===curView;curView=v;
   for(const x of $('tabs').children)x.setAttribute('aria-pressed',x.dataset.v===v);
   for(const x of $('bnav').children)x.setAttribute('aria-pressed',x.dataset.v===v);
   const me=v==='today'||v==='mine';document.body.classList.toggle('v-mine',v==='mine'||v==='side'||v==='pin');
   $('meView').hidden=!me;$('secToday').hidden=v!=='today';$('secMine').hidden=v!=='mine';
   $('teamView').hidden=v!=='team';$('siteView').hidden=v!=='site';$('sideView').hidden=v!=='side';$('pinView').hidden=v!=='pin';if(v==='pin')renderPins();if(v==='side')renderSide();$('myStats').hidden=!me;$('addBtn').hidden=!me;
   $('hTitle').textContent=v==='team'?'팀 고객관리 현황':v==='side'?'사이드 관리':v==='pin'?'할일':v==='site'?'현장별 고객관리':v==='mine'?(scopeAll?'팀 전체 고객':'내 전체 고객'):'고객관리';
-  renderTeam();renderSites();window.scrollTo(0,0)}
+  renderTeam();renderSites();if(!sameV)window.scrollTo(0,0)}
+// 다른 앱(카톡 등) 갔다 와도 보던 자리 그대로: 스크롤 위치 기억 → 앱이 새로 켜져도 복원
+let scrT=null;addEventListener('scroll',()=>{clearTimeout(scrT);scrT=setTimeout(()=>{try{sessionStorage.setItem('crmPos',JSON.stringify({v:curView,y:scrollY,t:Date.now()}))}catch(_){}},200)},{passive:true});
+let posDone=false;function restorePos(){if(posDone)return;posDone=true;try{const p=JSON.parse(sessionStorage.getItem('crmPos')||'null');if(!p||Date.now()-p.t>60*60e3)return;
+  if(p.v&&p.v!==curView)setView(p.v);let n=0;const go=()=>{scrollTo(0,p.y);if(Math.abs(scrollY-p.y)>40&&n++<10)setTimeout(go,150)};setTimeout(go,60)}catch(_){}}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 $('bnav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 $('fab').addEventListener('click',()=>open(null,owner?'add':undefined));
