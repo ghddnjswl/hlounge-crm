@@ -860,7 +860,7 @@ $('ntAll').addEventListener('click',()=>{markNtSeen();ntShownSeen=ntSeen();fillN
 $('ntList').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(!li)return;const x=$('ntList')._items[+li.dataset.i];if(!x)return;close('nt');markNtSeen();openView(x.c)});
 $('nt').addEventListener('close',markNtSeen);
 $('fltReset').addEventListener('click',()=>{gfilter='전체';filter='전체';sortO='new';hfilter='전체';dfilter='전체';vfilter='전체';
-  for(const [id,k,v] of [['gchips','g','전체'],['chips','s','전체'],['sortChips','o','recent'],['hchips','h','전체'],['dchips','d','전체'],['vchips','v','전체']])for(const x of $(id).children)x.setAttribute('aria-pressed',x.dataset[k]===v);
+  for(const [id,k,v] of [['gchips','g','전체'],['chips','s','전체'],['sortChips','o','new'],['hchips','h','전체'],['dchips','d','전체'],['vchips','v','전체']])for(const x of $(id).children)x.setAttribute('aria-pressed',x.dataset[k]===v);
   render()});
 // ================= 팀 코멘트 (다른 사람 고객에게) =================
 let cmC=null;
