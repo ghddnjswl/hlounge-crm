@@ -89,21 +89,24 @@ Deno.serve(async (req) => {
     const subject = "mailto:" + (Deno.env.get("VAPID_EMAIL") ?? "admin@example.com");
 
     const { kind, customer_id } = await req.json();
-    let target = me.id;
+    let targets: string[] = [me.id];
     let payload = { title: "🔔 알림이 켜졌어요", body: "이제 고객 배정 알림을 이 휴대폰으로 받아요.", url: "./" };
 
     if (kind === "assign") {
       const { data: c } = await admin.from("customers").select("*").eq("id", customer_id).single();
       if (!c) return json({ error: "customer" }, 404);
-      target = c.owner_id;
+      // 배정 알림은 담당자 + 모든 직원(대표 제외)에게 같이 보냄
+      const { data: team } = await admin.from("profiles").select("id,name,role").eq("approved", true);
+      const ownerName = (team ?? []).find((p: { id: string }) => p.id === c.owner_id)?.name ?? "";
+      targets = [...new Set([c.owner_id, ...(team ?? []).filter((p: { role: string }) => p.role !== "owner").map((p: { id: string }) => p.id)])];
       payload = {
-        title: "📌 " + (me.name || "대표") + "님이 고객을 배정했어요",
+        title: "📌 " + (me.name || "대표") + "님이 " + (ownerName ? ownerName + "님께 " : "") + "고객을 배정했어요",
         body: [c.name, c.phone, c.site].filter(Boolean).join(" · ") + (c.todo ? "\n요청: " + c.todo : ""),
         url: "./",
       };
     }
 
-    const { data: subs } = await admin.from("push_subs").select("id,sub").eq("user_id", target);
+    const { data: subs } = await admin.from("push_subs").select("id,sub").in("user_id", targets);
     let sent = 0;
     const errors: string[] = [];
     for (const s of subs ?? []) {
