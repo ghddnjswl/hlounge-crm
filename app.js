@@ -156,13 +156,13 @@ function card(c,dueView,ro,showOwner){
   const callB=c.callDate?(lateCall?'<span class="lateB">'+(c.callMiss?'⚠ 부재 확인 · ':'⚠ 콜 확인 · ')+esc(fmtDate(c.callDate))+'</span>':'<span class="callB">'+esc(callText(c))+'</span>'):'';
   const sub=[c.addr].filter(Boolean).map(esc).join(' · ');
   if(isNewCall)return '<article class="c newc" data-id="'+esc(c.id)+'">'+
-    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+'</div>'+
+    '<div class="row"><span class="nm" data-a="quick">'+esc(c.name)+'</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+'</div>'+
     '<div class="row">'+tel+(c.birth?'<span class="muted" style="font-size:14px">'+esc(c.birth)+'</span>':'')+inqType(c)+'</div>'+
     '<div class="todoB newCall">📞 신규 (미확인 콜) · '+esc(String(c.todo).replace(/^\[[^\]]+\]\s*/,''))+'</div>'+
     '<div class="acts">'+acts+'</div></article>';
   const pinB=pinOn()&&!isNewCall?'<button type="button" class="pinChk" data-pin="'+esc(c.id)+'" aria-pressed="'+pins.has(c.id)+'" aria-label="할일로 보내기">✓</button>':'';
   return '<article class="'+cls+(pinB?' hasPin':'')+'" data-id="'+esc(c.id)+'">'+pinB+
-    '<div class="row"><span class="nm">'+esc(c.name)+'</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.visitedAt?'<span class="tag vis">🏠 방문완료</span>':'')+(c.deal?'<span class="tag deal">📝 '+esc(c.deal)+'</span>':'')+(isSide(c.site)?'<span class="tag side">🤝 사이드'+(c.sideStatus?' · '+esc(c.sideStatus):'')+'</span>':'')+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+(showOwner?'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span>':'')+'</div>'+
+    '<div class="row"><span class="nm" data-a="quick">'+esc(c.name)+'</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.visitedAt?'<span class="tag vis">🏠 방문완료</span>':'')+(c.deal?'<span class="tag deal">📝 '+esc(c.deal)+'</span>':'')+(isSide(c.site)?'<span class="tag side">🤝 사이드'+(c.sideStatus?' · '+esc(c.sideStatus):'')+'</span>':'')+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+(showOwner?'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span>':'')+'</div>'+
     ((whenB||callB)?'<div class="row">'+whenB+callB+'</div>':'')+
     '<div class="row">'+tel+(sub?'<span class="muted" style="font-size:14px">'+sub+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 실패</span>':'')+'</div>'+
     (c.todo?'<div class="todoB'+(/배정해 주세요/.test(c.todo)?'':' newCall')+'">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 (미확인 콜) · '+esc(String(c.todo).replace(/^\[[^\]]+\]\s*/,''))+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
@@ -534,7 +534,7 @@ function renderToday(){
     const ph=c.phone.replace(/[^0-9+]/g,'');
     const lastN=(notesBy[c.id]||[])[0];
     return '<div class="ti'+(over?' over':'')+(peekOpen.has(c.id)?' pko':'')+'" data-id="'+esc(c.id)+'"><div class="tm">'+tm+'</div>'+
-      '<div class="who" data-a="peek"><b>'+(x.k==='call'?'📞 ':'🏠 ')+esc(c.name)+'</b>'+(c.heat?' <span class="tag h'+c.heat+'" style="font-size:11px">'+c.heat+'</span>':'')+(c.ownerId!==uid?' <span class="tag own" style="font-size:11px">'+esc(nameOf(c.ownerId))+'</span>':'')+(isSide(c.site)?' <span class="tag sideY">사이드</span>':'')+
+      '<div class="who" data-a="quick"><b>'+(x.k==='call'?'📞 ':'🏠 ')+esc(c.name)+'</b>'+(c.heat?' <span class="tag h'+c.heat+'" style="font-size:11px">'+c.heat+'</span>':'')+(c.ownerId!==uid?' <span class="tag own" style="font-size:11px">'+esc(nameOf(c.ownerId))+'</span>':'')+(isSide(c.site)?' <span class="tag sideY">사이드</span>':'')+
       '<div>'+esc([c.site,(c.callMiss?'부재 '+c.callMiss+'회':'')].filter(Boolean).join(' · '))+'</div>'+tlNotes(c)+'</div>'+peekHtml(c)+'</div>'}).join('')
     :'<div class="empty">오늘 스케줄이 없어요 👍<br><span style="font-size:14px">고객 창에서 "추후 통화 스케줄"이나 방문예약을 잡으면 여기에 떠요.</span></div>';
   // 다가오는 방문예약 (내일 ~ 모레)
@@ -542,7 +542,7 @@ function renderToday(){
   $('upWrap').hidden=!up.length;
   $('tlUp').innerHTML=up.map(c=>{const dn=Math.round((new Date(c.nextAt+'T00:00')-new Date(t+'T00:00'))/864e5),ph=(c.phone||'').replace(/[^0-9+]/g,'');
     return '<div class="ti'+(peekOpen.has(c.id)?' pko':'')+'" data-id="'+esc(c.id)+'"><div class="tm"><span class="dd">D-'+dn+'</span><small>'+esc(fmtDate(c.nextAt))+'</small>'+(c.nextTime?esc(c.nextTime):'시간 미정')+'</div>'+
-      '<div class="who" data-a="peek"><b>🏠 '+esc(c.name)+'</b>'+(c.heat?' <span class="tag h'+c.heat+'" style="font-size:11px">'+c.heat+'</span>':'')+(c.ownerId!==uid?' <span class="tag own" style="font-size:11px">'+esc(nameOf(c.ownerId))+'</span>':'')+(isSide(c.site)?' <span class="tag sideY">사이드</span>':'')+'<div>'+esc(c.site||'')+'</div>'+tlNotes(c)+'</div>'+peekHtml(c)+'</div>'}).join('');
+      '<div class="who" data-a="quick"><b>🏠 '+esc(c.name)+'</b>'+(c.heat?' <span class="tag h'+c.heat+'" style="font-size:11px">'+c.heat+'</span>':'')+(c.ownerId!==uid?' <span class="tag own" style="font-size:11px">'+esc(nameOf(c.ownerId))+'</span>':'')+(isSide(c.site)?' <span class="tag sideY">사이드</span>':'')+'<div>'+esc(c.site||'')+'</div>'+tlNotes(c)+'</div>'+peekHtml(c)+'</div>'}).join('');
   // 끝낸 일: 오늘 내가 남긴 통화·부재·방문 기록
   const done=[];
   for(const c of list){const n=(notesBy[c.id]||[]).find(x=>x.author_id===uid&&['call','miss','visit','drop','vplan'].includes(x.kind)&&ymd(new Date(x.created_at))===t);
@@ -686,6 +686,23 @@ async function reqDone(c){const t=new Date().toISOString();
   await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'✅ 신규 콜 확인 ('+(c.todo||'')+')'});toast('확인했어요');loadAll()}
 // ================= 고객 보기 (읽기 전용) =================
 let vC=null;
+// 간편보기: 기본정보 + 코멘트만 (고객 이름 누르면)
+let qC=null;
+async function openQuick(c){qC=c;const ph=(c.phone||'').replace(/[^0-9+]/g,'');
+  $('qT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'');
+  const rows=[['연락처',ph?'<a href="tel:'+esc(ph)+'" data-cid="'+esc(c.id)+'">'+esc(c.phone)+'</a>':''],['현장',esc(c.site||'')],['생년월일',esc(c.birth||'')],['거주지',esc(c.addr||'')],['담당',esc(nameOf(c.ownerId))],['감도',HEAT[c.heat]?esc(c.heat+' '+HEAT[c.heat]):'']].filter(r=>r[1]);
+  $('qBody').innerHTML='<dl class="qInfo">'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('')+'</dl><h3 class="qH">코멘트</h3><div id="qLogs"><div class="muted">불러오는 중…</div></div>';
+  $('qFoot').innerHTML='<button type="button" id="qClose">나가기</button><button type="button" id="qMore">자세히</button><button type="button" class="pri" id="qAdd">💬 코멘트</button>';
+  show('qv');
+  const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
+  if(qC!==c)return;const dv=(data||[]).filter(n=>!isSysNote(n));
+  $('qLogs').innerHTML=dv.length?dv.map(n=>noteHtml(n,true,c)).join(''):(c.memo&&!isSysText(c.memo)?'<div class="log">'+esc(c.memo)+'</div>':'<div class="muted">아직 코멘트가 없어요.</div>')}
+$('qX').addEventListener('click',()=>close('qv'));
+$('qv').addEventListener('click',e=>{const t=e.target;if(!qC)return;
+  if(t.closest('#qClose'))close('qv');
+  else if(t.closest('#qMore')){close('qv');openView(qC)}
+  else if(t.closest('#qAdd')){close('qv');canEdit(qC)?open(qC,'call'):openCmt(qC)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a="quick"]');if(!b)return;const r=b.closest('[data-id]');const c=r&&all.find(x=>x.id===r.dataset.id);if(!c)return;e.preventDefault();e.stopPropagation();openQuick(c)},true);
 async function openView(c){vC=c;const canEd=canEdit(c),ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('vT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.grade?'<span class="tag">'+esc(c.grade)+'</span>':'');
   const rows=[['성명',c.name],['연락처',c.phone],['생년월일',c.birth],['거주지',c.addr],['문의유형',c.stage+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')],
