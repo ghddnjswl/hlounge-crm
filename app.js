@@ -730,7 +730,7 @@ function vSiteOpen(){const el=$('vSiteE');if(!el||el.querySelector('input'))retu
   el.outerHTML='<span class="vSiteI" id="vSiteI"><input list="vSiteL" value="'+esc(vC.site||'')+'" placeholder="현장명"><datalist id="vSiteL">'+SITES.map(x=>'<option value="'+esc(x.n)+'">').join('')+'</datalist><button type="button" class="vedS" id="vSiteS">저장</button></span>';
   const i=$('vSiteI').querySelector('input');i.focus();
   i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();vSiteSave()}else if(e.key==='Escape')vSiteDone(vC)})}
-function vSiteDone(c){const w=$('vSiteI');if(w)w.outerHTML=vSiteHtml(c,true);const g=$('vT').querySelector('.tag');if(g)g.textContent=c.grade||''}
+function vSiteDone(c){const w=$('vSiteI');if(w)w.outerHTML=vSiteHtml(c,true);}
 async function vSiteSave(){const w=$('vSiteI');if(!w||w.dataset.busy)return;const c=vC;let v=w.querySelector('input').value.trim();
   const hit=SITES.find(x=>norm(x.n)===norm(v))||(v?SITES.find(x=>siteMatch(x.n,v)):null);if(hit)v=hit.n;
   if(v===(c.site||'')){vSiteDone(c);return}
@@ -740,7 +740,7 @@ async function vSiteSave(){const w=$('vSiteI');if(!w||w.dataset.busy)return;cons
   c.site=v;c.grade=grade;const o=all.find(x=>x.id===c.id);if(o){o.site=v;o.grade=grade}
   vSiteDone(c);toast('✓ 현장을 바꿨어요');render()}
 async function openView(c){vC=c;const canEd=canEdit(c),ph=(c.phone||'').replace(/[^0-9+]/g,'');
-  $('vT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+vSiteHtml(c,canEd)+(c.grade?'<span class="tag">'+esc(c.grade)+'</span>':'');
+  $('vT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+vSiteHtml(c,canEd);
   const rows=[['성명',c.name,'name'],['연락처',c.phone,'phone'],['생년월일',c.birth,'birth'],['거주지',c.addr,'addr'],['문의유형',c.stage+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')],['특이사항',hpNote(c)],
 ['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRow(c.site).side_name,siteRow(c.site).side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',c.sideStatus||'미전달']]:[]),['수수료',(siteRow(c.site)||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]||(r[2]&&canEd));
   const rq=c.todo&&!/배정해 주세요/.test(c.todo)?c.todo:(c.todoLast&&c.todoDoneAt&&Date.now()-new Date(c.todoDoneAt).getTime()<7*864e5?c.todoLast:'');
