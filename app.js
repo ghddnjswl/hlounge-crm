@@ -545,7 +545,7 @@ function renderToday(){
   $('tlDone').innerHTML=done.map(({c,n})=>'<div class="dr" data-id="'+esc(c.id)+'" data-a="edit"><span class="t">'+esc(hm(n.created_at).replace(/^오늘\s*/,''))+'</span><span class="n"><b>'+esc(c.name)+'</b>'+esc(c.site||'')+'</span><span class="r">'+esc(RESL[n.kind]||'기록')+'</span></div>').join('');
 }
 const RESL={call:'✅ 통화완료',miss:'📵 부재중',visit:'🏠 방문 완료',drop:'🙅 관심없음',vplan:'🏠 방문예약'};
-$('secToday').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||e.target.closest('#todoList'))return;const row=b.closest('[data-id]');if(!row)return;const c=list.find(x=>x.id===row.dataset.id);if(!c)return;
+$('secToday').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||e.target.closest('#todoList'))return;const row=b.closest('[data-id]');if(!row)return;const c=all.find(x=>x.id===row.dataset.id);if(!c)return;
   if(b.dataset.a==='sms')openSms(c);else open(c,b.dataset.a)});
 
 // ================= 통화 후 결과 창 =================
