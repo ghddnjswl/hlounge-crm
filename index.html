@@ -91,7 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <p id="today"></p>
     <div class="stats" id="myStats"><span class="stat" id="sToday">오늘 방문 0명</span><span class="stat" id="sCall">콜 0명</span><span class="stat" id="sLate">지난 예약 0명</span><span class="stat" id="sTodo" hidden>요청 0건</span><span class="stat" id="sAll">전체 0명</span></div>
     <div class="tabs" id="tabs" hidden><button type="button" data-v="today" aria-pressed="true">오늘 스케줄</button><button type="button" data-v="mine" aria-pressed="false">고객</button><button type="button" data-v="side" aria-pressed="false">사이드</button><button type="button" data-v="team" aria-pressed="false">팀 현황</button></div>
-    <div id="sync">불러오는 중…</div><div class="ver">버전 12.12-2240<span id="pwaTag"></span></div>
+    <div id="sync">불러오는 중…</div><div class="ver">버전 12.12-2250<span id="pwaTag"></span></div>
     <div class="me"><span id="meName"></span><button type="button" id="pushBtn">알림 켜기</button><button type="button" id="logout">로그아웃</button></div>
     <div class="toast" id="toast" role="status" hidden></div>
   </div>
@@ -553,7 +553,7 @@ html.ios-pwa .fab{bottom:100px}
 .ti .who b{font-size:17px}
 .ti .who div{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ti{grid-template-columns:62px minmax(0,1fr)!important}
-.ti .pk{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}.ti .pk dl{display:grid;grid-template-columns:62px 1fr;gap:4px 10px;margin:0;font-size:14px}.ti .pk dt{color:var(--mut);font-weight:700}.ti .pk dd{margin:0;word-break:keep-all}.ti .pkN{margin-top:8px}.ti .pkN p{margin:0 0 6px;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f7f9;border-radius:10px;padding:7px 9px}.ti .pkN small{display:block;font-size:11px;color:var(--mut);font-weight:700}.ti .pkB{display:flex;gap:6px;margin-top:8px}.ti .pkB a,.ti .pkB button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 0;font-size:14px;font-weight:700;text-align:center;text-decoration:none;color:var(--ink);cursor:pointer;font-family:inherit}.ti .pkB a{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.ti .pk{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}.ti .pk dl{display:grid;grid-template-columns:62px 1fr;gap:4px 10px;margin:0;font-size:14px}.ti .pk dt{color:var(--mut);font-weight:700}.ti .pk dd{margin:0;word-break:keep-all}.ti .pkN{margin-top:8px}.ti .pkN p{margin:0 0 6px;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f7f9;border-radius:10px;padding:7px 9px}.ti .pkN small{display:block;font-size:11px;color:var(--mut);font-weight:700}.ti .pkH{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.ti .pkTel{font-size:17px;font-weight:800;color:#1f6feb;text-decoration:none}.ti .pkN{max-height:320px;overflow:auto}.ti.pko .who .tn{display:none}.ti .pkB{display:flex;gap:6px;margin-top:8px}.ti .pkB a,.ti .pkB button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 0;font-size:14px;font-weight:700;text-align:center;text-decoration:none;color:var(--ink);cursor:pointer;font-family:inherit}.ti .pkB a{background:#1f6feb;border-color:#1f6feb;color:#fff}
 .ti .tn{margin:6px 0 0;font-size:14px;font-weight:400;line-height:1.45;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px dashed var(--line);padding-top:6px}
 .ti .tn small{display:block;font-size:12px;font-weight:700;color:var(--mut)}
 .ti .qa{display:flex;gap:6px}
@@ -812,6 +812,6 @@ html.ios-pwa dialog.sheet .sf{padding-bottom:28px}
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=110"></script>
+<script src="app.js?v=111"></script>
 </body>
 </html>

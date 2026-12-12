@@ -515,11 +515,10 @@ function tlNotes(c){const L=allNotes.filter(n=>n.customer_id===c.id&&!isSysNote(
 // 오늘 스케줄 간략보기: 이름 누르면 그 자리에서 펼쳐짐
 const peekOpen=new Set();
 function peekHtml(c){if(!peekOpen.has(c.id))return'';const ph=(c.phone||'').replace(/[^0-9+]/g,'');
-  const L=allNotes.filter(n=>n.customer_id===c.id&&!isSysNote(n)).slice(0,4);
-  const inf=[['연락처',c.phone],['현장',c.site],['담당',nameOf(c.ownerId)],['감도',HEAT[c.heat]?c.heat+' '+HEAT[c.heat]:''],['방문',c.visitedAt?'방문완료':c.nextAt?fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:'')+' 예약':''],['다음 콜',c.callDate?fmtDate(c.callDate)+(c.callTime?' '+c.callTime:''):''],['계약',c.deal||''],['거주지',c.addr],['생년월일',c.birth]].filter(r=>r[1]);
-  return '<div class="pk"><dl>'+inf.map(r=>'<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>').join('')+'</dl>'+
-    (L.length?'<div class="pkN">'+L.map(n=>'<p><small>'+esc(noteAt(n.created_at))+(staff[n.author_id]?' · '+esc(staff[n.author_id].name):'')+'</small>'+esc(n.body)+'</p>').join('')+'</div>':'<div class="pkN"><p class="muted">상담기록이 없어요</p></div>')+
-    '<div class="pkB">'+(ph?'<a href="tel:'+esc(ph)+'" data-cid="'+esc(c.id)+'">📞 전화</a><button type="button" data-a="sms">💬 문자</button>':'')+'<button type="button" data-a="call">✍️ 기록</button><button type="button" data-a="view">자세히 ›</button></div></div>'}
+  const L=allNotes.filter(n=>n.customer_id===c.id&&!isSysNote(n));
+  return '<div class="pk"><div class="pkH">'+(ph?'<a class="pkTel" href="tel:'+esc(ph)+'" data-cid="'+esc(c.id)+'">'+esc(c.phone)+'</a>':'<span class="muted">연락처 없음</span>')+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+'</div>'+
+    '<div class="pkN">'+(L.length?L.map(n=>'<p><small>'+esc(noteAt(n.created_at))+(staff[n.author_id]?' · '+esc(staff[n.author_id].name):'')+'</small>'+esc(n.body)+'</p>').join(''):(c.memo&&!isSysText(c.memo)?'<p>'+esc(c.memo)+'</p>':'<p class="muted">코멘트가 없어요</p>'))+'</div>'+
+    '<div class="pkB"><button type="button" data-a="call">✍️ 코멘트</button><button type="button" data-a="view">자세히 ›</button></div></div>'}
 function renderToday(){
   const t=today(),items=[];
   for(const c of list){if(c.callDate&&c.callDate<=t)items.push({c,k:'call',d:c.callDate,tm:c.callTime})}
@@ -534,7 +533,7 @@ function renderToday(){
     const tm=over?'<small>'+esc(fmtDate(x.d))+'</small>'+(x.k==='visit'?'왔는지 확인':c.callMiss?'부재 확인':'콜 확인'):(x.tm?esc(x.tm):'시간 미정')+'<small class="kd '+x.k+'">'+(x.k==='visit'?'방문 예약':'콜 하기')+'</small>';
     const ph=c.phone.replace(/[^0-9+]/g,'');
     const lastN=(notesBy[c.id]||[])[0];
-    return '<div class="ti'+(over?' over':'')+'" data-id="'+esc(c.id)+'"><div class="tm">'+tm+'</div>'+
+    return '<div class="ti'+(over?' over':'')+(peekOpen.has(c.id)?' pko':'')+'" data-id="'+esc(c.id)+'"><div class="tm">'+tm+'</div>'+
       '<div class="who" data-a="peek"><b>'+(x.k==='call'?'📞 ':'🏠 ')+esc(c.name)+'</b>'+(c.heat?' <span class="tag h'+c.heat+'" style="font-size:11px">'+c.heat+'</span>':'')+(c.ownerId!==uid?' <span class="tag own" style="font-size:11px">'+esc(nameOf(c.ownerId))+'</span>':'')+(isSide(c.site)?' <span class="tag sideY">사이드</span>':'')+
       '<div>'+esc([c.site,(c.callMiss?'부재 '+c.callMiss+'회':'')].filter(Boolean).join(' · '))+'</div>'+tlNotes(c)+'</div>'+peekHtml(c)+'</div>'}).join('')
     :'<div class="empty">오늘 스케줄이 없어요 👍<br><span style="font-size:14px">고객 창에서 "추후 통화 스케줄"이나 방문예약을 잡으면 여기에 떠요.</span></div>';
@@ -542,7 +541,7 @@ function renderToday(){
   const d2=addDays(2),up=all.filter(c=>c.stage==='방문예약'&&c.nextAt&&c.nextAt>t&&c.nextAt<=d2).sort((a,b)=>(a.nextAt+(a.nextTime||'99'))<(b.nextAt+(b.nextTime||'99'))?-1:1);
   $('upWrap').hidden=!up.length;
   $('tlUp').innerHTML=up.map(c=>{const dn=Math.round((new Date(c.nextAt+'T00:00')-new Date(t+'T00:00'))/864e5),ph=(c.phone||'').replace(/[^0-9+]/g,'');
-    return '<div class="ti" data-id="'+esc(c.id)+'"><div class="tm"><span class="dd">D-'+dn+'</span><small>'+esc(fmtDate(c.nextAt))+'</small>'+(c.nextTime?esc(c.nextTime):'시간 미정')+'</div>'+
+    return '<div class="ti'+(peekOpen.has(c.id)?' pko':'')+'" data-id="'+esc(c.id)+'"><div class="tm"><span class="dd">D-'+dn+'</span><small>'+esc(fmtDate(c.nextAt))+'</small>'+(c.nextTime?esc(c.nextTime):'시간 미정')+'</div>'+
       '<div class="who" data-a="peek"><b>🏠 '+esc(c.name)+'</b>'+(c.heat?' <span class="tag h'+c.heat+'" style="font-size:11px">'+c.heat+'</span>':'')+(c.ownerId!==uid?' <span class="tag own" style="font-size:11px">'+esc(nameOf(c.ownerId))+'</span>':'')+(isSide(c.site)?' <span class="tag sideY">사이드</span>':'')+'<div>'+esc(c.site||'')+'</div>'+tlNotes(c)+'</div>'+peekHtml(c)+'</div>'}).join('');
   // 끝낸 일: 오늘 내가 남긴 통화·부재·방문 기록
   const done=[];
