@@ -8,7 +8,8 @@
 <title>방문 예약</title>
 <meta property="og:title" content="모델하우스 방문 예약">
 <meta property="og:description" content="원하시는 날짜와 시간을 골라 주세요">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://vjaqsytzdlhhgqabhkhw.supabase.co">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:#f6f1ee;color:#2b2224;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;touch-action:manipulation}
@@ -160,6 +161,10 @@ function done(r,changed){
   I={...I,...r};scrollTo(0,0)
 }
 (async()=>{if(!T&&!SITE)return fail('예약 링크 주소가 올바르지 않아요.');
+  // 서버가 현장 정보를 미리 넣어 준 경우(vip갤러리예약.com/현장명): 바로 화면을 그리고 서버 확인은 뒤에서
+  if(SITE&&window.__SI){SI=window.__SI;const td=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);const u=new Date(td+'T00:00:00Z');u.setUTCDate(u.getUTCDate()+45);
+    I={mode:'site',site:SI.names[0],addr:'',today:td,until:u.toISOString().slice(0,10),from_h:10,to_h:17};selT='';render();
+    call('GET').then(r=>{I.addr=r.addr||'';I.until=r.until||I.until}).catch(e=>fail(e.message));return}
   const sj=fetch('https://xn--vip-2q7li58b2oc984a05a.com/reserve/sites.json').then(r=>r.json()).catch(()=>[]);
   try{I=await call('GET');const L=await sj;const k=nzs(I.site);SI=k?(L.find(x=>x.names.some(n=>nzs(n)===k))||L.find(x=>x.names.some(n=>{const a=nzs(n);return a.length>=4&&k.length>=4&&(a.includes(k)||k.includes(a))}))):null;
     if(SI){if(SI.hi){document.body.classList.add('lux');$('.top .eb').textContent='PRIVATE GALLERY RESERVATION'}if(SI.img){$('.top').style.setProperty('--hero','url("'+SI.img.replace(/"/g,'%22')+'")');$('.top').classList.add('img')}}
