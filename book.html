@@ -100,7 +100,7 @@ function render(){
   const grp=[['오전',sl.filter(t=>+t.slice(0,2)<12)],['오후',sl.filter(t=>+t.slice(0,2)>=12)]];
   app.innerHTML=
   '<div class="card"><div class="hi">'+(I.mode==='site'?'안녕하세요.<br>':I.name?'<b>'+esc(I.name)+'</b>님, 안녕하세요.<br>':'안녕하세요.<br>')+
-    (I.site?'<b>'+esc(I.site)+'</b> 모델하우스는<br>':'')+'원활한 관람을 위해 사전예약제로 운영 중이에요.</div>'+
+    (I.site?'<b>'+esc(I.site)+'</b> 모델하우스는<br>':'모델하우스는<br>')+'고객님들의 원활한 관람을 위해<br>사전예약제로 운영 중입니다.<br><br>날짜와 시간을 예약해 주시면<br>예약 확정 후 <b>VIP 초대장</b>이 발송됩니다.</div>'+
     (I.visit_date?'<div class="now">현재 예약: <b>'+kDate(I.visit_date)+(I.visit_time?' '+kTime(I.visit_time):'')+'</b><br>다른 시간으로 바꾸시려면 아래에서 다시 골라 주세요.</div>':'')+'</div>'+
   '<div class="card"><div class="lbl">날짜 선택 <span>'+(dObj(selD).getMonth()+1)+'월</span></div><div class="days" id="days">'+
     avail.map(x=>{const o=dObj(x);return '<button class="d'+(o.getDay()===0?' sun':o.getDay()===6?' sat':'')+'" data-d="'+x+'" aria-pressed="'+(x===selD)+'"><small>'+(x===I.today?'오늘':(o.getMonth()+1)+'월')+'</small><b>'+o.getDate()+'</b><i>'+WD[o.getDay()]+'</i></button>'}).join('')+'</div></div>'+
@@ -124,7 +124,7 @@ function done(r,changed){
   app.innerHTML='<div class="card ok"><div class="ic">✓</div><h2>'+(changed?'예약이 변경되었어요':'방문 예약이 완료되었어요')+'</h2><div class="muted">'+(r.site?esc(r.site)+' 모델하우스':'모델하우스')+'</div>'+
   (r.name?'<div class="muted">'+esc(r.name)+'님</div>':'')+'<div class="when">'+kDate(r.visit_date)+' '+kTime(r.visit_time)+'</div>'+
   '<div style="margin-top:18px">'+(r.addr?'<div class="row"><em>주소</em><span>'+esc(r.addr)+'</span></div>':'')+(r.staff?'<div class="row"><em>담당</em><span>'+esc(r.staff)+(r.staff_phone?' · '+esc(r.staff_phone):'')+'</span></div>':'')+
-  '<div class="row"><em>안내</em><span>방문 전 담당자가 한 번 더 연락드릴게요. 일정이 바뀌면 이 링크에서 다시 바꾸실 수 있어요.</span></div></div>'+
+  '<div class="row"><em>안내</em><span>예약이 확정되면 VIP 초대장을 보내드려요. 일정이 바뀌면 이 링크에서 다시 바꾸실 수 있어요.</span></div></div>'+
   (r.addr?'<a class="btn ghost" target="_blank" rel="noopener" href="https://map.naver.com/p/search/'+encodeURIComponent(r.addr)+'">🗺️ 길찾기 (네이버지도)</a>':'')+telA(r.staff_phone)+
   '<button class="btn ghost" id="again" style="border-color:#d9cccd;color:#6d5c5f">다른 시간으로 바꾸기</button></div>';
   I={...I,...r};scrollTo(0,0)
