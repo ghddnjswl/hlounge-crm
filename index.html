@@ -91,7 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <p id="today"></p>
     <div class="stats" id="myStats"><span class="stat" id="sToday">오늘 방문 0명</span><span class="stat" id="sCall">콜 0명</span><span class="stat" id="sLate">지난 예약 0명</span><span class="stat" id="sTodo" hidden>요청 0건</span><span class="stat" id="sAll">전체 0명</span></div>
     <div class="tabs" id="tabs" hidden><button type="button" data-v="today" aria-pressed="true">오늘 스케줄</button><button type="button" data-v="mine" aria-pressed="false">고객</button><button type="button" data-v="side" aria-pressed="false">사이드</button><button type="button" data-v="team" aria-pressed="false">팀 현황</button></div>
-    <div id="sync">불러오는 중…</div><div class="ver">버전 12.13-0320<span id="pwaTag"></span></div>
+    <div id="sync">불러오는 중…</div><div class="ver">버전 12.13-0325<span id="pwaTag"></span></div>
     <div class="me"><span id="meName"></span><button type="button" id="pushBtn">알림 켜기</button><button type="button" id="logout">로그아웃</button></div>
     <div class="toast" id="toast" role="status" hidden></div>
   </div>
@@ -144,7 +144,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   </section>
   <section class="sec" id="secMine">
     <h2 class="mineH" id="mineH">내 전체 고객</h2>
-    <div class="seg" id="scopeSeg" style="margin:4px 0 6px"><button type="button" data-sc="me" aria-pressed="true">👤 내 고객</button><button type="button" data-sc="all" aria-pressed="false">👥 팀 전체</button></div>
+    <div class="seg" id="scopeSeg" style="margin:4px 0 6px"><button type="button" data-who="" aria-pressed="true">전체</button></div>
     <div class="fh">고객 찾기</div>
     <div class="tools qwrap"><input id="q" type="search" placeholder="🔍 이름 · 번호 · 메모 (초성 가능)" aria-label="고객 검색" autocomplete="off" role="combobox" aria-controls="qList" aria-expanded="false"><ul id="qList" class="qList" role="listbox" hidden></ul></div>
     <div class="spRow"><button type="button" id="spBtn" class="spBtn">🏢 <span id="spTxt">현장 선택</span> <i>▾</i></button><button type="button" id="spClr" class="spClr" hidden aria-label="현장 선택 해제">✕</button></div>
@@ -820,6 +820,6 @@ html.ios-pwa dialog.sheet .sf{padding-bottom:28px}
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=127"></script>
+<script src="app.js?v=128"></script>
 </body>
 </html>
