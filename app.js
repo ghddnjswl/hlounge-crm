@@ -609,7 +609,7 @@ const krDate=s=>{const [y,m,d]=s.split('-').map(Number);return m+'월 '+d+'일('
 const krTime=t=>{const [h,m]=t.split(':').map(Number);return(h<12?'오전 ':'오후 ')+((h%12)||12)+'시'+(m?' '+m+'분':'')};
 let siteInfo={},siteRows={},sdF='',sdSite='',sdG='일반',sdEdit='';
 const isSide=s=>!!(s&&siteRows[s]&&siteRows[s].kind==='side');
-const BOOK_BASE='';// 도메인 연결 후 'https://vip갤러리예약.com/' → 현장 링크 (예: https://vip갤러리예약.com/파크로쉬서울원)
+const BOOK_BASE='https://vip갤러리예약.com/';// 도메인 연결 후 'https://vip갤러리예약.com/' → 현장 링크 (예: https://vip갤러리예약.com/파크로쉬서울원)
 const bookUrl=c=>BOOK_BASE&&c.site?BOOK_BASE+c.site.replace(/\s+/g,''):location.origin+location.pathname.replace(/[^/]*$/,'')+'book.html?t='+c.bookToken;
 const josa=(w,a,b)=>{const ch=String(w||'').trim().slice(-1),code=ch.charCodeAt(0);if(code>=0xAC00&&code<=0xD7A3)return (code-0xAC00)%28?a:b;return /[0-9]$/.test(ch)?('013678'.includes(ch)?a:b):b};
 const myName=()=>(meP?.name||'').trim()||'담당자';
