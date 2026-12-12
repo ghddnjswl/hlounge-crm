@@ -514,8 +514,11 @@ function renderToday(){
   const t=today(),items=[];
   for(const c of list){if(c.callDate&&c.callDate<=t)items.push({c,k:'call',d:c.callDate,tm:c.callTime})}
   for(const c of all){if(c.stage==='방문예약'&&c.nextAt===t)items.push({c,k:'visit',d:c.nextAt,tm:c.nextTime})}
-  const key=x=>(x.d<t?'0':'1')+(x.d<t?x.d:'')+(x.tm||'99:99');
-  items.sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0);
+  // 들어온 시각 기준 가까운 순: 앞으로 할 일(가까운 시간부터) → 이미 지난 오늘 일(최근부터) → 시간 미정 → 지난 날짜 확인
+  const nd=new Date(),now=String(nd.getHours()).padStart(2,'0')+':'+String(nd.getMinutes()).padStart(2,'0');
+  const mins=h=>{const m=/^(\d{1,2}):(\d{2})/.exec(h||'');return m?+m[1]*60+ +m[2]:null},nm=mins(now);
+  const key=x=>{if(x.d<t)return[3,x.d];const m=mins(x.tm);if(m==null)return[2,0];return m>=nm-30?[0,m]:[1,-m]};
+  items.sort((a,b)=>{const A=key(a),B=key(b);return A[0]-B[0]||(A[1]<B[1]?-1:A[1]>B[1]?1:0)});
   $('tlCount').textContent=items.length?items.length+'건':'';
   $('tl').innerHTML=items.length?items.map(x=>{const c=x.c,over=x.d<t;
     const tm=over?'<small>'+esc(fmtDate(x.d))+'</small>'+(x.k==='visit'?'왔는지 확인':c.callMiss?'부재 확인':'콜 확인'):(x.tm?esc(x.tm):'시간 미정')+'<small class="kd '+x.k+'">'+(x.k==='visit'?'방문 예약':'콜 하기')+'</small>';
@@ -953,3 +956,5 @@ $('pinList').addEventListener('click',e=>{const ad=e.target.closest('[data-padd]
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
+// 앱으로 돌아오면 지금 시각 기준으로 오늘 스케줄 순서 다시 정렬
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof list!=='undefined'&&list)try{renderToday()}catch(_){}});
