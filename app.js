@@ -166,9 +166,10 @@ function card(c,dueView,ro,showOwner){
     ((whenB||callB)?'<div class="row">'+whenB+callB+'</div>':'')+
     '<div class="row">'+tel+(sub?'<span class="muted" style="font-size:14px">'+sub+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 실패</span>':'')+'</div>'+
     (c.todo?'<div class="todoB'+(/배정해 주세요/.test(c.todo)?'':' newCall')+'">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 (미확인 콜) · '+esc(String(c.todo).replace(/^\[[^\]]+\]\s*/,''))+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
-    (isNewCall?'<div class="inqT">'+inqType(c)+'</div>':(notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>noteHtml(x,false,c)).join('')+'</div>':(c.memo&&!isSysText(c.memo)?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt&&!isNewCall?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div>'+vrPanel(c)+'</article>';
+    (isNewCall?'<div class="inqT">'+inqType(c)+'</div>':(notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>noteHtml(x,false,c)).join('')+'</div>':(c.memo&&!isSysText(c.memo)?'<div class="memo">'+esc(c.memo)+'</div>':''))+(!isNewCall?'<div class="lastc"><span>'+(c.updatedAt?'최근 기록 '+esc(hm(c.updatedAt)):'')+'</span><button type="button" class="cAdd" data-a="cadd">+ 코멘트</button></div>':'')+'<div class="acts">'+acts+'</div>'+vrPanel(c)+'</article>';
 }
-function render(){
+let renderHeld=false;
+function render(){if(document.querySelector('.cNew')){renderHeld=true;return}renderHeld=false;
   const todoL=list.filter(c=>c.todo).sort((a,b)=>(a.todoAt||'')<(b.todoAt||'')?-1:1);
   $('todoWrap').hidden=!todoL.length;$('todoWrap').querySelector('h2').textContent=owner?'📥 배정할 고객 · 요청':'📞 신규 (미확인 콜)';$('todoList').innerHTML=todoL.map(c=>card(c,true)).join('');
   $('sTodo').hidden=!todoL.length;$('sTodo').textContent='요청 '+todoL.length+'건';
@@ -722,6 +723,20 @@ $('vrBody').addEventListener('click',async e=>{const b=e.target.closest('[data-r
   else if(r==='move'){close('vr');openCS(c,'visit')}
   else if(r==='noshow'){b.disabled=true;if(await vrClear(c,'📞 방문 안 오심 (노쇼)'+(w?' · '+w+' 예약':''))){close('vr');toast('안 오심으로 남겼어요. 다시 콜 날짜를 잡아 주세요');loadAll();openCS(c,'call')}b.disabled=false}
   else if(r==='cancel'){if(!confirm(c.name+' 님 방문 예약을 취소할까요?'))return;b.disabled=true;if(await vrClear(c,'✕ 방문 취소'+(w?' ('+w+' 예약)':''))){close('vr');toast('방문 예약을 취소했어요');loadAll()}b.disabled=false}});
+// 고객 카드에서 바로 코멘트 추가 (펼침)
+async function saveComment(c,t){const own=canEdit(c);
+  const {error}=await sb.from('notes').insert({customer_id:c.id,kind:own?'call':'memo',body:t});if(error)throw error;
+  if(own){const up={last_memo:t,updated_at:new Date().toISOString()};
+    if(c.todo&&!/배정해 주세요/.test(c.todo)&&c.ownerId===uid){up.todo='';up.todo_at=null;up.todo_done_at=new Date().toISOString();if(!c.todoSeenAt)up.todo_seen_at=up.todo_done_at}
+    await sb.from('customers').update(up).eq('id',c.id);c.memo=t;c.updatedAt=up.updated_at;if('todo' in up)c.todo=''}}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="cadd"],[data-cn]');if(!b)return;const art=b.closest('article[data-id]');const c=art&&all.find(x=>x.id===art.dataset.id);if(!c)return;e.preventDefault();e.stopPropagation();
+  const box=art.querySelector('.cNew');
+  if(b.dataset.a==='cadd'){if(box){box.remove();if(renderHeld)render();return}
+    b.closest('.lastc').insertAdjacentHTML('afterend','<div class="cNew"><div class="cNewH"><b>코멘트 추가</b><span><button type="button" data-cn="x">취소</button><button type="button" class="s" data-cn="s">저장</button></span></div><textarea rows="3" placeholder="상담 내용을 적어 주세요"></textarea></div>');
+    const nb=art.querySelector('.cNew');nb.scrollIntoView({block:'nearest',behavior:'smooth'});setTimeout(()=>nb.querySelector('textarea').focus(),60);return}
+  if(b.dataset.cn==='x'){box&&box.remove();if(renderHeld)render();return}
+  if(b.dataset.cn==='s'){const ta=box.querySelector('textarea'),t=ta.value.trim();if(!t){ta.focus();return}if(b.disabled)return;b.disabled=true;
+    try{await saveComment(c,t);box.remove();toast('✓ 코멘트를 남겼어요');loadAll()}catch(_){toast('저장하지 못했어요. 다시 해 주세요.');b.disabled=false}}},true);
 const vrOpen=new Set();
 function vrPanel(c){if(!vrOpen.has(c.id))return'';return '<div class="vrP">'+
   '<button type="button" data-vr="done">✅ 방문 완료</button><button type="button" data-vr="move">🔁 일정 변경</button>'+
