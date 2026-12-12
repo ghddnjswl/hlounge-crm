@@ -91,7 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <p id="today"></p>
     <div class="stats" id="myStats"><span class="stat" id="sToday">오늘 방문 0명</span><span class="stat" id="sCall">콜 0명</span><span class="stat" id="sLate">지난 예약 0명</span><span class="stat" id="sTodo" hidden>요청 0건</span><span class="stat" id="sAll">전체 0명</span></div>
     <div class="tabs" id="tabs" hidden><button type="button" data-v="today" aria-pressed="true">오늘 스케줄</button><button type="button" data-v="mine" aria-pressed="false">고객</button><button type="button" data-v="side" aria-pressed="false">사이드</button><button type="button" data-v="team" aria-pressed="false">팀 현황</button></div>
-    <div id="sync">불러오는 중…</div><div class="ver">버전 12.13-0300<span id="pwaTag"></span></div>
+    <div id="sync">불러오는 중…</div><div class="ver">버전 12.13-0305<span id="pwaTag"></span></div>
     <div class="me"><span id="meName"></span><button type="button" id="pushBtn">알림 켜기</button><button type="button" id="logout">로그아웃</button></div>
     <div class="toast" id="toast" role="status" hidden></div>
   </div>
@@ -465,7 +465,7 @@ body.v-mine #hTitle::before{display:none}
 .vq{display:flex;gap:8px;margin:4px 0 18px}
 .vq a,.vq button{flex:1;min-height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px;font-weight:800;text-decoration:none;border:1px solid var(--line);background:var(--card);color:inherit}
 .vq a.call{background:var(--call);border-color:var(--call);color:#fff}
-.vinfo{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px 12px;margin:14px 0;font-size:15px}
+.vhRow{display:flex;align-items:center;justify-content:space-between}.vAdd{border:0;background:none;color:#1f6feb;font-weight:800;font-size:15px;padding:6px 2px;font-family:inherit;cursor:pointer}.vinfo{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px 12px;margin:14px 0;font-size:15px}
 .vinfo dt{color:var(--mut);font-weight:600}
 .vinfo dd{margin:0;font-weight:600;overflow-wrap:anywhere}.vinfo .ved{cursor:pointer;min-height:24px}.vSiteE{cursor:pointer}.vSiteI{display:inline-flex;gap:6px;align-items:center;margin-left:6px}.vSiteI input{width:170px;font-size:16px;padding:5px 8px;border:1.5px solid #1f6feb;border-radius:10px;font-family:inherit}.vSiteI .vedS{padding:6px 12px}.vedE{color:#1f6feb;font-weight:700;font-size:14px}.vedI{display:flex;gap:6px}.vedI input{flex:1;min-width:0;font-size:16px;font-weight:600;padding:7px 10px;border:1.5px solid #1f6feb;border-radius:10px;font-family:inherit}.vedS{border:0;background:#1f6feb;color:#fff;font-weight:700;border-radius:10px;padding:0 14px;font-size:14px;font-family:inherit}
 .vh{font-size:15px;font-weight:800;margin:18px 0 8px}
@@ -820,6 +820,6 @@ html.ios-pwa dialog.sheet .sf{padding-bottom:28px}
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=123"></script>
+<script src="app.js?v=124"></script>
 </body>
 </html>
