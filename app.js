@@ -132,7 +132,7 @@ $('chips').innerHTML=['전체',...STAGES].map(s=>'<button type="button" aria-pre
 const hm=iso=>{if(!iso)return'';const d=new Date(iso),ds=ymd(d);return (ds===today()?'':(d.getMonth()+1)+'/'+d.getDate()+' ')+pad(d.getHours())+':'+pad(d.getMinutes())};
 function reqStatus(c){
   if(c.todo&&!/배정해 주세요/.test(c.todo))return c.todoSeenAt?'<span class="rs seen">👀 확인 '+hm(c.todoSeenAt)+'</span>':'<span class="rs wait">⏳ 아직 안 봄</span>';
-  if(!c.todo&&c.todoDoneAt&&Date.now()-new Date(c.todoDoneAt).getTime()<3*864e5)return'<span class="rs done">✅ 처리 '+hm(c.todoDoneAt)+'</span>';
+  if(!c.todo&&c.todoDoneAt&&Date.now()-new Date(c.todoDoneAt).getTime()<3*864e5)return'<span class="rs done">✅ 처리</span>';
   return'';
 }
 function inqType(c){const m=/^\[([^\]]+)\]/.exec(c.todo||'');const t=(m?m[1]+' ':'')+[c.memo,noteTxt[c.id]||'',c.todoLast||''].join(' ');
