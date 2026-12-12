@@ -708,10 +708,27 @@ function hpNote(c){const src=[...allNotes.filter(n=>n.customer_id===c.id).map(n=
   const out=[];for(const seg of String(src).split(' · ').slice(1)){const m=/^(관심평형|목적|문의)\s+([\s\S]+)$/.exec(seg.trim());if(!m)continue;const v=m[2].trim();if(!v||v==='-')continue;
     out.push(m[1]==='목적'?'방문목적 '+v:m[1]==='관심평형'?'관심평형 '+v:'문의 "'+v+'"')}
   return out.join(' · ')}
+// 보기 화면: 이름·연락처·생년월일·거주지를 그 자리에서 입력/수정 (A안)
+const VED={name:['이름','이름'],phone:['연락처','010-0000-0000'],birth:['생년월일','6자리 (예: 750315)'],addr:['거주지','예: 중랑구 상봉동']};
+function vedHtml(f,v){return '<dd class="ved" data-f="'+f+'">'+(v?esc(v):'<span class="vedE">+ '+VED[f][0]+' 입력</span>')+'</dd>'}
+function vedOpen(dd){if(dd.querySelector('input'))return;const f=dd.dataset.f,v=vC[f]||'';
+  dd.innerHTML='<div class="vedI"><input type="'+(f==='phone'||f==='birth'?'tel':'text')+'" value="'+esc(v)+'" placeholder="'+esc(VED[f][1])+'"'+(f==='birth'?' maxlength="8"':'')+'><button type="button" class="vedS">저장</button></div>';
+  const i=dd.querySelector('input');i.focus();const L=i.value.length;try{i.setSelectionRange(L,L)}catch(_){}
+  if(f==='phone')i.addEventListener('input',()=>{const x=fmtPhone(i.value);if(x!==i.value)i.value=x});
+  i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();vedSave(dd)}else if(e.key==='Escape'){dd.outerHTML=vedHtml(f,vC[f]||'')}});
+  i.addEventListener('blur',()=>setTimeout(()=>{if(dd.isConnected&&dd.querySelector('input'))vedSave(dd)},150))}
+async function vedSave(dd){const i=dd.querySelector('input');if(!i||dd.dataset.busy)return;const f=dd.dataset.f,c=vC;let v=i.value.trim();
+  if(f==='phone')v=fmtPhone(v);if(f==='birth')v=fmtBirth(v);
+  if(f==='name'&&!v){i.focus();return}
+  if(v===(c[f]||'')){dd.outerHTML=vedHtml(f,v);return}
+  dd.dataset.busy='1';const {error}=await sb.from('customers').update({[f]:v,updated_at:new Date().toISOString()}).eq('id',c.id);delete dd.dataset.busy;
+  if(error){toast('저장하지 못했어요. 다시 해 주세요.');return}
+  c[f]=v;const o=all.find(x=>x.id===c.id);if(o)o[f]=v;if(f==='name'){const t=$('vT').querySelector('.vtn');if(t)t.textContent=v+' 님'}
+  if(dd.isConnected)dd.outerHTML=vedHtml(f,v);toast('✓ 저장했어요');render()}
 async function openView(c){vC=c;const canEd=canEdit(c),ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('vT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.grade?'<span class="tag">'+esc(c.grade)+'</span>':'');
-  const rows=[['성명',c.name],['연락처',c.phone],['생년월일',c.birth],['거주지',c.addr],['문의유형',c.stage+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')],['특이사항',hpNote(c)],
-['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRow(c.site).side_name,siteRow(c.site).side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',c.sideStatus||'미전달']]:[]),['수수료',(siteRow(c.site)||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]);
+  const rows=[['성명',c.name,'name'],['연락처',c.phone,'phone'],['생년월일',c.birth,'birth'],['거주지',c.addr,'addr'],['문의유형',c.stage+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')],['특이사항',hpNote(c)],
+['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRow(c.site).side_name,siteRow(c.site).side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',c.sideStatus||'미전달']]:[]),['수수료',(siteRow(c.site)||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]||(r[2]&&canEd));
   const rq=c.todo&&!/배정해 주세요/.test(c.todo)?c.todo:(c.todoLast&&c.todoDoneAt&&Date.now()-new Date(c.todoDoneAt).getTime()<7*864e5?c.todoLast:'');
   $('vBody').innerHTML='<div style="height:12px"></div>'+(ph?'<div class="vq"><a class="call" href="tel:'+esc(ph)+'"'+(canEd?' data-cid="'+esc(c.id)+'"':'')+'>📞 전화하기</a>'+(canEd?'<button type="button" id="vSms">💬 문자보내기</button>':'')+'</div>':'')+(false&&rq?'<div class="vReq"><div class="vReqH">📞 신규 콜 '+inqType({...c,todo:rq})+'</div><div class="vReqB">'+esc(String(rq).replace(/^\[[^\]]+\]\s*/,''))+'</div>'+(c.todoAt?'<div class="vReqT">'+esc(hm(c.todoAt))+' · '+esc(nameOf(Object.keys(staff).find(id=>staff[id].role==='owner')||''))+'</div>':'')+'</div>':'')+
     (/배정해 주세요/.test(c.todo||'')?'<div class="todoB">📥 홈페이지 신청 · 담당자를 배정해 주세요</div>':'')+
@@ -719,8 +736,7 @@ async function openView(c){vC=c;const canEd=canEdit(c),ph=(c.phone||'').replace(
     '<div class="fh">추후 통화 스케줄</div><button type="button" class="vCall'+(c.callDate?' on':'')+'" id="vCallS"'+(canEd?'':' disabled')+'>'+(c.callDate?'📞 '+esc(fmtDate(c.callDate))+(c.callTime?' '+esc(c.callTime):' (시간 미정)'):'📅 추후 통화 잡기')+'<i>'+(canEd?(c.callDate?'바꾸기 ›':'누르기 ›'):'')+'</i></button>'+
     '<div class="fh">방문 여부'+(c.visitedAt?' <small>'+esc(hm(c.visitedAt))+' 방문</small>':c.stage==='방문예약'&&c.nextAt?' <small>'+esc(fmtDate(c.nextAt))+(c.nextTime?' '+esc(c.nextTime):'')+' 예약</small>':'')+'</div><div class="seg vVis" id="vVis">'+[['0','미정',visSt(c)==='미정'],['r','예약함',visSt(c)==='예약'],['1','방문완료',visSt(c)==='방문완료']].map(([k,l,on])=>'<button type="button" data-vv="'+k+'" aria-pressed="'+on+'"'+(canEd?'':' disabled')+'>'+l+'</button>').join('')+'</div>'+
     ((c.visitedAt||c.deal)?'<div class="fh">계약 단계'+(c.dealAt?' <small>'+esc(hm(c.dealAt))+'</small>':'')+'</div><div class="seg dealSeg" id="vDeal">'+DEALS.map(d=>'<button type="button" data-deal="'+d+'" aria-pressed="'+(c.deal===d)+'"'+(canEd?'':' disabled')+'>'+d+'</button>').join('')+'</div>'+(c.deal==='계약완료'&&canEd?'<button type="button" class="feeEdit" id="vFee">💰 수수료 '+(c.fee!=null?fmtMan(c.fee):'금액 입력')+' · 고치기</button>':''):'')+
-    '<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>').join('')+'</dl>'+
-    (canEd?'<button type="button" class="vEditL" id="vEdit2">✏️ 이름·연락처 등 정보 수정</button>':'')+
+    '<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt>'+(r[2]&&canEd?vedHtml(r[2],r[1]):'<dd>'+esc(r[1])+'</dd>')).join('')+'</dl>'+
     '<h3 class="vh">상담 기록</h3><div id="vLogs"><div class="muted">불러오는 중…</div></div>';
   $('vFoot').innerHTML=canEd?'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vMemo">상담기록 추가</button>':'<button type="button" id="vClose">나가기</button><button type="button" class="pri" id="vCmt">💬 코멘트 달기</button>';
   show('vw');
@@ -737,7 +753,8 @@ $('vw').addEventListener('click',e=>{const t=e.target;if(!vC)return;
   else if(t.closest('#vClose'))close('vw');
   else if(t.closest('#vCmt')){close('vw');openCmt(vC)}
   else if(t.closest('#vFee')){askFee(vC)}
-  else if(t.closest('#vEdit2')){close('vw');open(vC,'edit')}
+  else if(t.closest('.vedS')){vedSave(t.closest('.ved'))}
+  else if(t.closest('.ved')&&!t.closest('input')){vedOpen(t.closest('.ved'))}
   else if(t.closest('#vCallS')){openCS(vC)}
   else if(t.closest('[data-vv]')){const b=t.closest('[data-vv]');if(!b.disabled){const k=b.dataset.vv;if(k==='r')openCS(vC,'visit');else setVisit(vC,k==='1'?'방문완료':'미정')}}
   else if(t.closest('[data-vh]')){const b=t.closest('[data-vh]');if(!b.disabled)setHeatQuick(vC,b.dataset.vh)}
