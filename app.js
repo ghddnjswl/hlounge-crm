@@ -49,7 +49,7 @@ const isSysNote=n=>!!n&&(n.kind==='request'||isSysText(n.body));
 const PIN_USERS=['이능화'];let pins=new Set(),pinsAt={},pinLocal=false;
 const pinOn=()=>!!(meP&&PIN_USERS.includes((meP.name||'').trim()));
 function fromRow(r){if('visited_at' in r)colVisited=true;return{visitedAt:r.visited_at||'',createdAt:r.created_at||'',id:r.id,ownerId:r.owner_id,name:r.name,phone:r.phone,grade:r.grade,site:r.site,birth:r.birth,addr:r.addr,stage:r.stage,
-  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||'',callDate:r.call_date||'',callTime:r.call_time||'',todoSeenAt:r.todo_seen_at||'',todoDoneAt:r.todo_done_at||'',todoLast:r.todo_last||'',callMiss:r.call_miss||0,deal:r.deal||'',dealAt:r.deal_at||'',fee:r.fee_amount==null?null:+r.fee_amount,sideStatus:r.side_status||'',sideAt:r.side_at||''}}
+  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||'',callDate:r.call_date||'',callTime:r.call_time||'',todoSeenAt:r.todo_seen_at||'',todoDoneAt:r.todo_done_at||'',todoLast:r.todo_last||'',callMiss:r.call_miss||0,deal:r.deal||'',dealAt:r.deal_at||'',fee:r.fee_amount==null?null:+r.fee_amount,sideStatus:r.side_status||'',sideAt:r.side_at||'',bookToken:r.book_token||''}}
 
 function whenText(c){
   if(!c.nextAt)return'';
@@ -599,7 +599,7 @@ $('resForm').addEventListener('submit',async e=>{e.preventDefault();const c=resC
 
 // ================= 문자 보내기 =================
 const SMS=[
-  ['예약 안내',c=>{const st=c.site||'저희 현장';return (/이름 미상/.test(c.name||'')?'고객':c.name)+'님 안녕하세요,\n'+st+' 담당자 '+myName()+'입니다.\n\n'+st+josa(st,'은','는')+' 원활한 관람을 위해\n사전예약제로 모델하우스를 운영 중입니다.\n원하시는 날짜와 시간을 말씀해 주시면\n예약 도와드리겠습니다. 감사합니다.'}],
+  ['예약 안내',c=>{const st=c.site||'저희 현장';return (/이름 미상/.test(c.name||'')?'고객':c.name)+'님 안녕하세요,\n'+st+' 담당자 '+myName()+'입니다.\n\n'+st+josa(st,'은','는')+' 원활한 관람을 위해\n사전예약제로 모델하우스를 운영 중입니다.\n원하시는 날짜와 시간을 말씀해 주시면\n예약 도와드리겠습니다. 감사합니다.'+(c.bookToken?'\n\n▼ 아래 링크에서 바로 예약하실 수 있어요\n'+bookUrl(c):'')}],
   ['예약 확인',c=>{const st=c.site||'(현장명)',ad=($('smsAddr').value||'').trim()||'(모델하우스 주소)',ph=($('smsMyPh').value||'').trim()||'010-0000-0000';
     return '['+st+'] 방문예약 확정 안내\n\n'+c.name+' 고객님, 안녕하세요.\n'+st+'에 방문예약해 주셔서 진심으로 감사드립니다.\n\n▶ 예약일시: '+(c.nextAt?krDate(c.nextAt)+(c.nextTime?' '+krTime(c.nextTime):''):'(날짜·시간)')+'\n▶ 장소: '+ad+'\n▶ 문의: '+myName()+' '+ph+'\n\n일정 변경이 필요하시거나 당일 방문이 어려우신 경우 편하게 연락 주시면,\n원하시는 시간으로 변경 또는 취소 도와드리겠습니다.\n\n감사합니다.'}],
   ['부재중',c=>c.name+'님 안녕하세요, '+(c.site||'분양')+' 담당 '+myName()+'입니다.\n문의 주셔서 연락드렸는데 통화가 어려우셔서 문자 남깁니다. 편하실 때 연락 부탁드립니다.'],
@@ -609,6 +609,7 @@ const krDate=s=>{const [y,m,d]=s.split('-').map(Number);return m+'월 '+d+'일('
 const krTime=t=>{const [h,m]=t.split(':').map(Number);return(h<12?'오전 ':'오후 ')+((h%12)||12)+'시'+(m?' '+m+'분':'')};
 let siteInfo={},siteRows={},sdF='',sdSite='',sdG='일반',sdEdit='';
 const isSide=s=>!!(s&&siteRows[s]&&siteRows[s].kind==='side');
+const bookUrl=c=>location.origin+location.pathname.replace(/[^/]*$/,'')+'book.html?t='+c.bookToken;
 const josa=(w,a,b)=>{const ch=String(w||'').trim().slice(-1),code=ch.charCodeAt(0);if(code>=0xAC00&&code<=0xD7A3)return (code-0xAC00)%28?a:b;return /[0-9]$/.test(ch)?('013678'.includes(ch)?a:b):b};
 const myName=()=>(meP?.name||'').trim()||'담당자';
 function smsLink(phone,body){const ios=/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent);return 'sms:'+phone.replace(/[^0-9+]/g,'')+(ios?'&':'?')+'body='+encodeURIComponent(body)}
