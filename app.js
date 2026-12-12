@@ -739,6 +739,17 @@ async function vSiteSave(){const w=$('vSiteI');if(!w||w.dataset.busy)return;cons
   if(error){toast('저장하지 못했어요. 다시 해 주세요.');return}
   c.site=v;c.grade=grade;const o=all.find(x=>x.id===c.id);if(o){o.site=v;o.grade=grade}
   vSiteDone(c);toast('✓ 현장을 바꿨어요');render()}
+async function vLoadLogs(c){const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
+  if(vC!==c||!$('vLogs'))return;const dv=(data||[]).filter(n=>!isSysNote(n));
+  $('vLogs').innerHTML=dv.length?dv.map(n=>noteHtml(n,true,c)).join(''):(c.memo&&!isSysText(c.memo)?'<div class="log">'+esc(c.memo)+'</div>':'<div class="muted">아직 기록이 없어요.</div>')}
+async function vNewSave(){const c=vC,ta=$('vNewT'),b=$('vNewS');const t=(ta.value||'').trim();if(!t){ta.focus();return}if(b.disabled)return;b.disabled=true;
+  try{const own=canEdit(c);
+    const {error}=await sb.from('notes').insert({customer_id:c.id,kind:own?'call':'memo',body:t});if(error)throw error;
+    if(own){const up={last_memo:t,updated_at:new Date().toISOString()};
+      if(c.todo&&!/배정해 주세요/.test(c.todo)&&c.ownerId===uid){up.todo='';up.todo_at=null;up.todo_done_at=new Date().toISOString();if(!c.todoSeenAt)up.todo_seen_at=up.todo_done_at}
+      await sb.from('customers').update(up).eq('id',c.id);c.memo=t;c.updatedAt=up.updated_at;if('todo' in up)c.todo=''}
+    ta.value='';$('vNew').hidden=true;toast('✓ 기록했어요');await vLoadLogs(c);loadAll()
+  }catch(e){toast('저장하지 못했어요. 다시 해 주세요.')}finally{b.disabled=false}}
 async function openView(c){vC=c;const canEd=canEdit(c),ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('vT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+vSiteHtml(c,canEd);
   const rows=[['성명',c.name,'name'],['연락처',c.phone,'phone'],['생년월일',c.birth,'birth'],['거주지',c.addr,'addr'],['문의유형',c.stage+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')],['특이사항',hpNote(c)],
@@ -747,7 +758,7 @@ async function openView(c){vC=c;const canEd=canEdit(c),ph=(c.phone||'').replace(
   $('vBody').innerHTML='<div style="height:12px"></div>'+'<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt>'+(r[2]&&canEd?vedHtml(r[2],r[1]):'<dd>'+esc(r[1])+'</dd>')).join('')+'</dl>'+
     (ph?'<div class="vq"><a class="call" href="tel:'+esc(ph)+'"'+(canEd?' data-cid="'+esc(c.id)+'"':'')+'>📞 전화하기</a>'+(canEd?'<button type="button" id="vSms">💬 문자보내기</button>':'')+'</div>':'')+(false&&rq?'<div class="vReq"><div class="vReqH">📞 신규 콜 '+inqType({...c,todo:rq})+'</div><div class="vReqB">'+esc(String(rq).replace(/^\[[^\]]+\]\s*/,''))+'</div>'+(c.todoAt?'<div class="vReqT">'+esc(hm(c.todoAt))+' · '+esc(nameOf(Object.keys(staff).find(id=>staff[id].role==='owner')||''))+'</div>':'')+'</div>':'')+
     (/배정해 주세요/.test(c.todo||'')?'<div class="todoB">📥 홈페이지 신청 · 담당자를 배정해 주세요</div>':'')+
-    '<h3 class="vh vhRow">상담 기록'+(canEd?'<button type="button" class="vAdd" id="vMemo">+ 추가</button>':'<button type="button" class="vAdd" id="vCmt">+ 코멘트</button>')+'</h3><div id="vLogs"><div class="muted">불러오는 중…</div></div>'+
+    '<h3 class="vh vhRow">상담 기록'+'<button type="button" class="vAdd" id="vAddT">+ 추가</button></h3><div class="vNew" id="vNew" hidden><textarea id="vNewT" rows="3" placeholder="상담 내용을 적어 주세요. 저장하면 지금 시각으로 기록돼요."></textarea><div class="vNewB"><button type="button" id="vNewX">취소</button><button type="button" class="pri" id="vNewS">저장</button></div></div><div id="vLogs"><div class="muted">불러오는 중…</div></div>'+
     '<div class="fh">고객 감도</div><div class="seg vHeat" id="vHeat">'+['A','B','C','D'].map(h=>'<button type="button" data-vh="'+h+'" data-h="'+h+'" aria-pressed="'+(c.heat===h)+'"'+(canEd?'':' disabled')+'>'+h+' '+HEAT[h]+'</button>').join('')+'</div>'+
     '<div class="fh">방문 여부'+(c.visitedAt?' <small>'+esc(hm(c.visitedAt))+' 방문</small>':c.stage==='방문예약'&&c.nextAt?' <small>'+esc(fmtDate(c.nextAt))+(c.nextTime?' '+esc(c.nextTime):'')+' 예약</small>':'')+'</div><div class="seg vVis" id="vVis">'+[['0','미정',visSt(c)==='미정'],['r','예약함',visSt(c)==='예약'],['1','방문완료',visSt(c)==='방문완료']].map(([k,l,on])=>'<button type="button" data-vv="'+k+'" aria-pressed="'+on+'"'+(canEd?'':' disabled')+'>'+l+'</button>').join('')+'</div>'+
     ((c.visitedAt||c.deal)?'<div class="fh">계약 단계'+(c.dealAt?' <small>'+esc(hm(c.dealAt))+'</small>':'')+'</div><div class="seg dealSeg" id="vDeal">'+DEALS.map(d=>'<button type="button" data-deal="'+d+'" aria-pressed="'+(c.deal===d)+'"'+(canEd?'':' disabled')+'>'+d+'</button>').join('')+'</div>'+(c.deal==='계약완료'&&canEd?'<button type="button" class="feeEdit" id="vFee">💰 수수료 '+(c.fee!=null?fmtMan(c.fee):'금액 입력')+' · 고치기</button>':''):'')+
@@ -767,6 +778,9 @@ $('vw').addEventListener('click',e=>{const t=e.target;if(!vC)return;
   else if(t.closest('#vClose'))close('vw');
   else if(t.closest('#vCmt')){close('vw');openCmt(vC)}
   else if(t.closest('#vFee')){askFee(vC)}
+  else if(t.closest('#vAddT')){const w=$('vNew');w.hidden=!w.hidden;if(!w.hidden)setTimeout(()=>$('vNewT').focus(),50)}
+  else if(t.closest('#vNewX')){$('vNewT').value='';$('vNew').hidden=true}
+  else if(t.closest('#vNewS')){vNewSave()}
   else if(t.closest('#vSiteS')){vSiteSave()}
   else if(t.closest('#vSiteE')){vSiteOpen()}
   else if(t.closest('.vedS')){vedSave(t.closest('.ved'))}
