@@ -91,7 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <p id="today"></p>
     <div class="stats" id="myStats"><span class="stat" id="sToday">오늘 방문 0명</span><span class="stat" id="sCall">콜 0명</span><span class="stat" id="sLate">지난 예약 0명</span><span class="stat" id="sTodo" hidden>요청 0건</span><span class="stat" id="sAll">전체 0명</span></div>
     <div class="tabs" id="tabs" hidden><button type="button" data-v="today" aria-pressed="true">오늘 스케줄</button><button type="button" data-v="mine" aria-pressed="false">고객</button><button type="button" data-v="side" aria-pressed="false">사이드</button><button type="button" data-v="team" aria-pressed="false">팀 현황</button></div>
-    <div id="sync">불러오는 중…</div><div class="ver">버전 12.13-0225<span id="pwaTag"></span></div>
+    <div id="sync">불러오는 중…</div><div class="ver">버전 12.13-0230<span id="pwaTag"></span></div>
     <div class="me"><span id="meName"></span><button type="button" id="pushBtn">알림 켜기</button><button type="button" id="logout">로그아웃</button></div>
     <div class="toast" id="toast" role="status" hidden></div>
   </div>
@@ -462,7 +462,7 @@ body.v-mine #hTitle::before{display:none}
 .spList li.none{border:0;color:var(--mut);cursor:default}
 .vtop{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:14px 0 4px}
 .vtop .siteN{font-size:14px}
-.vq{display:flex;gap:8px;margin:12px 0 4px}
+.vq{display:flex;gap:8px;margin:4px 0 18px}
 .vq a,.vq button{flex:1;min-height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px;font-weight:800;text-decoration:none;border:1px solid var(--line);background:var(--card);color:inherit}
 .vq a.call{background:var(--call);border-color:var(--call);color:#fff}
 .vinfo{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px 12px;margin:14px 0;font-size:15px}
@@ -820,6 +820,6 @@ html.ios-pwa dialog.sheet .sf{padding-bottom:28px}
 
 
 <script src="supabase.js"></script>
-<script src="app.js?v=116"></script>
+<script src="app.js?v=117"></script>
 </body>
 </html>
