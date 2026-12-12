@@ -749,7 +749,7 @@ $('qv').addEventListener('click',e=>{const t=e.target;if(!qC)return;
   if(t.closest('#qClose'))close('qv');
   else if(t.closest('#qMore')){close('qv');openView(qC)}
   else if(t.closest('#qAdd')){close('qv');canEdit(qC)?open(qC,'call'):openCmt(qC)}});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a="quick"]');if(!b)return;const r=b.closest('[data-id]');const c=r&&all.find(x=>x.id===r.dataset.id);if(!c)return;e.preventDefault();e.stopPropagation();openQuick(c)},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a="quick"]');if(!b)return;const r=b.closest('[data-id]');const c=r&&all.find(x=>x.id===r.dataset.id);if(!c)return;e.preventDefault();e.stopPropagation();openView(c)},true);
 // 홈페이지 신청 때 남긴 관심평형·방문목적·문의사항 → 특이사항 한 줄
 function hpNote(c){const src=[...allNotes.filter(n=>n.customer_id===c.id).map(n=>n.body),c.memo||''].find(t=>/^\s*\[홈페이지/.test(String(t||'')));if(!src)return'';
   const out=[];for(const seg of String(src).split(' · ').slice(1)){const m=/^(관심평형|목적|문의)\s+([\s\S]+)$/.exec(seg.trim());if(!m)continue;const v=m[2].trim();if(!v||v==='-')continue;
