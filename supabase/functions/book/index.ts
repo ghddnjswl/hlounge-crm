@@ -1,4 +1,6 @@
-// 고객 전용 방문예약 링크 (book.html)가 부르는 기능
+// 방문예약 링크가 부르는 기능
+//  ① 현장 링크: vip갤러리예약.com/파크로쉬서울원 → 고객이 이름·번호 입력, 번호로 기존 고객 찾아 예약 (없으면 새 고객)
+//  ② 고객 전용 링크: …/book.html?t=예약코드
 // Supabase → Edge Functions → 함수 이름: book  (Verify JWT 끄기)
 // 고객이 링크에서 날짜·시간을 고르면 → 그 고객 카드에 방문예약 저장,
 // 상담기록 남김, 담당자(+대표) 휴대폰 알림, 네이버 "우리끼리" 캘린더 등록
@@ -15,6 +17,10 @@ const WD = ["일", "월", "화", "수", "목", "금", "토"];
 const kDate = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return m + "/" + dd + "(" + WD[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()] + ")"; };
 const todayKST = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const addDays = (d: string, n: number) => { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const HI: string[] = ['코르디아 용산','더파크사이드 서울','상지카일룸 밤섬 석경','더파크사이드 스위트','에테르노 용산','르엘 어퍼하우스','에테르노 압구정','포제스 한강','보스크 남산','라브르27','세레노 삼성','아페르 파크','더 갤러리832','브라이튼 N40','앙사나 레지던스 여의도','아르시엘 방배','르블랑 한남','소요한남','어퍼하우스 청담'];
+const LO: string[] = ['목동 윤슬 자이','의정부역 펠리스타워 양우내안애','옥정중앙역 디에트르','더샵 퍼스트월드 서울','향남역 그로브 스위첸','힐스테이트 송파더그리드','제일풍경채 포에듀','상동역 롯데캐슬 시그니처','아크메르 동탄','더샵 분당하이스트','회천 대광로제비앙 모아엘가','덕계역 지웰 엘리움','구리 센트레빌 인더포레 단지내상가','왕십리역 어반홈스','파크로쉬 서울원','중화역 라온프라이빗 센트로','평택 고덕 우미린 더 프리미어','부천역 에피트 어바닉','이천 휴먼빌 클래스원','산곡역 자이힐스테이트&하늘채','한강 푸르지오 리버프론트','더샵 여주역더퍼스트','경기광주역 롯데캐슬 시그니처 2단지','고촌센트럴자이','호반써밋 에디션 위례','화성 향남 롯데캐슬 시그니처','해링턴 플레이스 노원 센트럴'];
+const nz = (s: string) => String(s || "").replace(/[\s\-·()]/g, "").toLowerCase();
+const fmtPhone = (v: string) => String(v || "").replace(/\D/g, "").replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3");
 const SLOT_FROM = 10, SLOT_TO = 17; // 10:00 ~ 17:30, 30분 단위
 const okTime = (t: string) => { const m = /^(\d{2}):(00|30)$/.exec(t); return !!m && +m[1] >= SLOT_FROM && +m[1] <= SLOT_TO; };
 
@@ -114,15 +120,106 @@ function ics(c: Record<string, string>) {
 }
 
 // ---------- 요청 처리 ----------
+type Admin = ReturnType<typeof createClient>;
+async function findSite(admin: Admin, slug: string) {
+  const k = nz(decodeURIComponent(slug));
+  if (!k) return null;
+  const { data: si } = await admin.from("site_info").select("site,mh_addr");
+  const names = [...HI.map((n) => [n, "하이엔드"]), ...LO.map((n) => [n, "일반"]), ...(si ?? []).map((x: { site: string }) => [x.site, ""])];
+  let hit = names.find(([n]) => nz(n) === k) ?? names.find(([n]) => nz(n).includes(k) || (k.length >= 4 && k.includes(nz(n))));
+  if (!hit) return null;
+  const grade = hit[1] || (HI.includes(hit[0]) ? "하이엔드" : LO.includes(hit[0]) ? "일반" : "");
+  const addr = (si ?? []).find((x: { site: string }) => x.site === hit![0])?.mh_addr ?? "";
+  return { site: hit[0], grade, addr };
+}
+async function notifyAndCal(admin: Admin, c: Record<string, any>, payload: unknown) {
+  const { data: own } = await admin.from("profiles").select("id").eq("role", "owner").eq("approved", true);
+  const ids = new Set([c.owner_id, ...(own ?? []).map((x: { id: string }) => x.id)]);
+  for (const id of ids) { try { await pushTo(admin, id, payload); } catch (_) { /* 다음 */ } }
+  if (NID && NPW) {
+    try {
+      let href = c.naver_href;
+      if (!href) { const cal = await calendarHref(); if (cal) href = (cal.endsWith("/") ? cal : cal + "/") + c.id + ".ics"; }
+      if (href) {
+        const put = await dav("PUT", abs(href), ics(c), "0", "text/calendar; charset=utf-8");
+        await admin.from("customers").update(put.status < 300 ? { naver_href: href, naver_status: "ok" } : { naver_status: "fail" }).eq("id", c.id);
+      }
+    } catch (_) { await admin.from("customers").update({ naver_status: "fail" }).eq("id", c.id); }
+  }
+}
+function checkWhen(date: string, time: string, today: string, until: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today || date > until) return "날짜를 다시 골라 주세요";
+  if (!okTime(time)) return "시간을 다시 골라 주세요";
+  if (date === today) { const now = new Date(Date.now() + 9 * 3600e3); const [h, m] = time.split(":").map(Number); if (h * 60 + m < now.getUTCHours() * 60 + now.getUTCMinutes() + 30) return "지금부터 30분 이후 시간으로 골라 주세요"; }
+  return "";
+}
+const recent = (c: Record<string, any>) => c.booked_by_link_at && Date.now() - new Date(c.booked_by_link_at).getTime() < 20e3;
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SB_SECRET_KEY")!);
     const u = new URL(req.url);
     const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
+    const today = todayKST(), until = addDays(today, 45);
+    const base = { today, until, from_h: SLOT_FROM, to_h: SLOT_TO };
+    const slug = String(body.site ?? u.searchParams.get("site") ?? "").trim().slice(0, 80);
+
+    // ① 현장 링크
+    if (slug) {
+      const S = await findSite(admin, slug);
+      if (!S) return json({ error: "현장을 찾지 못했어요" }, 404);
+      if (req.method === "GET") return json({ mode: "site", site: S.site, addr: S.addr, ...base });
+      if (req.method !== "POST") return json({ error: "method" }, 405);
+      if (body.botcheck) return json({ ok: true });
+      const name = String(body.name ?? "").trim().slice(0, 30);
+      const phone = fmtPhone(String(body.phone ?? ""));
+      if (!name) return json({ error: "성함을 입력해 주세요" }, 400);
+      if (!/^01\d-\d{3,4}-\d{4}$/.test(phone)) return json({ error: "휴대폰 번호를 다시 확인해 주세요" }, 400);
+      const date = String(body.date ?? ""), time = String(body.time ?? "");
+      const bad = checkWhen(date, time, today, until);
+      if (bad) return json({ error: bad }, 400);
+
+      const { data: same } = await admin.from("customers").select("*").eq("phone", phone).order("updated_at", { ascending: false }).limit(20);
+      let c = (same ?? []).find((x: { site: string }) => x.site === S.site) ?? (same ?? [])[0] ?? null;
+      const nowIso = new Date().toISOString();
+      let isNew = false, changed = false;
+      if (c) {
+        if (recent(c)) return json({ error: "잠시 후 다시 시도해 주세요" }, 429);
+        changed = c.stage === "방문예약" && !!c.visit_date && c.visit_date >= today;
+        const memo = "🔗 고객이 예약 링크로 " + (changed ? "일정 변경 " + kDate(c.visit_date) + (c.visit_time ? " " + c.visit_time : "") + " → " : "방문예약 ") + kDate(date) + " " + time + (c.site !== S.site ? " (" + S.site + ")" : "");
+        const patch: Record<string, unknown> = { stage: "방문예약", visit_date: date, visit_time: time, visited_at: null, updated_at: nowIso, booked_by_link_at: nowIso, last_memo: memo };
+        if (/이름\s*미상/.test(c.name || "") || !c.name) patch.name = name;
+        if (!c.site) { patch.site = S.site; patch.grade = S.grade; }
+        const { data: up, error } = await admin.from("customers").update(patch).eq("id", c.id).select("*").single();
+        if (error) return json({ error: "저장하지 못했어요. 잠시 후 다시 시도해 주세요" }, 500);
+        await admin.from("notes").insert({ customer_id: c.id, kind: "vplan", body: memo, author_id: c.owner_id });
+        c = up;
+      } else {
+        const { data: owner } = await admin.from("profiles").select("id").eq("role", "owner").eq("approved", true).limit(1).single();
+        if (!owner) return json({ error: "잠시 후 다시 시도해 주세요" }, 500);
+        const memo = "🔗 예약 링크로 신규 방문예약 " + kDate(date) + " " + time;
+        const { data: ins, error } = await admin.from("customers").insert({
+          owner_id: owner.id, created_by: owner.id, name, phone, grade: S.grade, site: S.site, birth: "", addr: "",
+          stage: "방문예약", visit_date: date, visit_time: time, heat: "", last_memo: memo, booked_by_link_at: nowIso,
+          todo: "예약 링크 신규 · 배정해 주세요", todo_at: nowIso,
+        }).select("*").single();
+        if (error) return json({ error: "저장하지 못했어요. 잠시 후 다시 시도해 주세요" }, 500);
+        await admin.from("notes").insert({ customer_id: ins.id, kind: "vplan", body: memo, author_id: owner.id });
+        c = ins; isNew = true;
+      }
+      const { data: o } = await admin.from("profiles").select("name,phone").eq("id", c!.owner_id).maybeSingle();
+      await notifyAndCal(admin, c!, {
+        title: "📅 " + (isNew ? "신규 방문예약" : changed ? "예약 변경" : "방문예약") + " · " + name + " · " + S.site,
+        body: kDate(date) + " " + time + " · " + phone + (isNew ? " · 배정해 주세요" : " · 고객이 링크로 " + (changed ? "변경" : "예약")),
+        url: "./",
+      });
+      return json({ ok: true, mode: "site", site: S.site, addr: S.addr, name, staff: isNew ? "" : o?.name || "", staff_phone: isNew ? "" : o?.phone || "", visit_date: date, visit_time: time, changed, ...base });
+    }
+
+    // ② 고객 전용 링크
     const t = String(body.t ?? u.searchParams.get("t") ?? "").trim();
     if (!/^[0-9a-f]{8}([0-9a-f]{8})?$/.test(t)) return json({ error: "링크가 올바르지 않아요" }, 404);
-    // 짧은 링크(앞 8자리)도 받음 · 겹치는 고객이 있으면 열지 않음
     const { data: rows } = t.length === 16
       ? await admin.from("customers").select("*").eq("book_token", t).limit(1)
       : await admin.from("customers").select("*").like("book_token", t + "%").limit(2);
@@ -130,24 +227,19 @@ Deno.serve(async (req) => {
     if (!c) return json({ error: "링크가 만료되었거나 없는 예약이에요" }, 404);
     const { data: o } = await admin.from("profiles").select("name,phone").eq("id", c.owner_id).maybeSingle();
     const { data: si } = c.site ? await admin.from("site_info").select("mh_addr").eq("site", c.site).maybeSingle() : { data: null };
-    const nm = !c.name || /이름\s*미상/.test(c.name) ? "" : c.name;
-    const today = todayKST();
     const info = {
-      name: nm, site: c.site || "", staff: o?.name || "", staff_phone: o?.phone || "", addr: si?.mh_addr || "",
+      mode: "token", name: !c.name || /이름\s*미상/.test(c.name) ? "" : c.name, site: c.site || "", staff: o?.name || "", staff_phone: o?.phone || "", addr: si?.mh_addr || "",
       visit_date: c.stage === "방문예약" && c.visit_date && c.visit_date >= today ? c.visit_date : "",
-      visit_time: c.stage === "방문예약" ? c.visit_time || "" : "", today, until: addDays(today, 45), from_h: SLOT_FROM, to_h: SLOT_TO,
+      visit_time: c.stage === "방문예약" ? c.visit_time || "" : "", ...base,
     };
     if (req.method === "GET") return json(info);
     if (req.method !== "POST") return json({ error: "method" }, 405);
-
     const date = String(body.date ?? ""), time = String(body.time ?? "");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today || date > info.until) return json({ error: "날짜를 다시 골라 주세요" }, 400);
-    if (!okTime(time)) return json({ error: "시간을 다시 골라 주세요" }, 400);
-    if (date === today) { const now = new Date(Date.now() + 9 * 3600e3); const [h, m] = time.split(":").map(Number); if (h * 60 + m < now.getUTCHours() * 60 + now.getUTCMinutes() + 30) return json({ error: "지금부터 30분 이후 시간으로 골라 주세요" }, 400); }
-    if (c.booked_by_link_at && Date.now() - new Date(c.booked_by_link_at).getTime() < 20e3) return json({ error: "잠시 후 다시 시도해 주세요" }, 429);
+    const bad = checkWhen(date, time, today, until);
+    if (bad) return json({ error: bad }, 400);
+    if (recent(c)) return json({ error: "잠시 후 다시 시도해 주세요" }, 429);
     const changed = !!info.visit_date;
     if (info.visit_date === date && info.visit_time === time) return json({ ok: true, ...info });
-
     const nowIso = new Date().toISOString();
     const memo = (changed ? "🔗 고객이 예약 링크로 일정 변경 " + kDate(info.visit_date) + (info.visit_time ? " " + info.visit_time : "") + " → " : "🔗 고객이 예약 링크로 방문예약 ") + kDate(date) + " " + time;
     const { data: up, error } = await admin.from("customers").update({
@@ -155,25 +247,8 @@ Deno.serve(async (req) => {
     }).eq("id", c.id).select("*").single();
     if (error) return json({ error: "저장하지 못했어요. 담당자에게 연락 부탁드려요" }, 500);
     await admin.from("notes").insert({ customer_id: c.id, kind: "vplan", body: memo, author_id: c.owner_id });
-
-    // 담당자 + 대표 알림
-    const payload = { title: "📅 " + (changed ? "예약 변경" : "방문예약") + " · " + (c.name || "고객") + (c.site ? " · " + c.site : ""), body: kDate(date) + " " + time + " · 고객이 링크로 " + (changed ? "변경" : "예약") + "했어요", url: "./" };
-    const { data: own } = await admin.from("profiles").select("id").eq("role", "owner").eq("approved", true);
-    const ids = new Set([c.owner_id, ...(own ?? []).map((x: { id: string }) => x.id)]);
-    for (const id of ids) { try { await pushTo(admin, id, payload); } catch (_) { /* 다음 */ } }
-
-    // 네이버 우리끼리 캘린더
-    if (NID && NPW) {
-      try {
-        let href = up.naver_href;
-        if (!href) { const cal = await calendarHref(); if (cal) href = (cal.endsWith("/") ? cal : cal + "/") + c.id + ".ics"; }
-        if (href) {
-          const put = await dav("PUT", abs(href), ics(up), "0", "text/calendar; charset=utf-8");
-          await admin.from("customers").update(put.status < 300 ? { naver_href: href, naver_status: "ok" } : { naver_status: "fail" }).eq("id", c.id);
-        }
-      } catch (_) { await admin.from("customers").update({ naver_status: "fail" }).eq("id", c.id); }
-    }
-    return json({ ok: true, ...info, visit_date: date, visit_time: time });
+    await notifyAndCal(admin, up, { title: "📅 " + (changed ? "예약 변경" : "방문예약") + " · " + (c.name || "고객") + (c.site ? " · " + c.site : ""), body: kDate(date) + " " + time + " · 고객이 링크로 " + (changed ? "변경" : "예약") + "했어요", url: "./" });
+    return json({ ok: true, ...info, visit_date: date, visit_time: time, changed });
   } catch (e) {
     return json({ error: String((e as Error)?.message ?? e) }, 500);
   }

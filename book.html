@@ -53,6 +53,11 @@ html,body{margin:0;background:#f6f1ee;color:#2b2224;font-family:Pretendard,-appl
 .err{color:#c0392b;font-size:14px;text-align:center;margin-top:10px;min-height:18px}
 .foot{text-align:center;font-size:11px;color:#b3a5a7;margin-top:18px;letter-spacing:.08em}
 .muted{color:#9a8a8c;font-size:14px;line-height:1.6}
+.in{display:block;width:100%;border:1.5px solid #eadfdc;border-radius:12px;padding:14px;font:inherit;font-size:16px;margin-bottom:8px;outline:none}
+.in:focus{border-color:#a8384a}
+.agree{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:6px;line-height:1.5}
+.agree input{width:18px;height:18px;margin-top:2px;accent-color:#a8384a}
+.agree small{display:block;color:#9a8a8c;font-size:12px}
 .load{text-align:center;padding:60px 0;color:#9a8a8c}
 </style>
 </head>
@@ -68,7 +73,10 @@ html,body{margin:0;background:#f6f1ee;color:#2b2224;font-family:Pretendard,-appl
 <script>
 const FN='https://vjaqsytzdlhhgqabhkhw.supabase.co/functions/v1/book';
 const KEY='sb_publishable_AjNsE9FgkrAS6bpgC9wrfw__WFOwIp-';
-const T=new URLSearchParams(location.search).get('t')||'';
+const QS=new URLSearchParams(location.search);
+const PSEG=decodeURIComponent(location.pathname.replace(/^\/(reserve\/)?/,'').replace(/\/$/,'')).replace(/\.html$/,'');
+const T=QS.get('t')||(/^[0-9a-f]{8}([0-9a-f]{8})?$/.test(PSEG)?PSEG:'');
+const SITE=T?'':(QS.get('site')||(/^(book|index|reserve)?$/.test(PSEG)||PSEG.includes('/')?'':PSEG));
 const WD=['일','월','화','수','목','금','토'];
 const $=s=>document.querySelector(s);const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -77,9 +85,9 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const kDate=s=>{const d=dObj(s);return (d.getMonth()+1)+'월 '+d.getDate()+'일 ('+WD[d.getDay()]+')'};
 const kTime=t=>{const[h,m]=t.split(':').map(Number);return (h<12?'오전 ':'오후 ')+(h>12?h-12:h)+'시'+(m?' 30분':'')};
 const telA=p=>p?'<a class="btn ghost" href="tel:'+esc(p.replace(/\D/g,''))+'">📞 담당자에게 전화하기</a>':'';
-let I=null,selD='',selT='';
+let I=null,selD='',selT='';const F={nm:'',ph:'',ag:false};
 async function call(method,body){
-  const r=await fetch(FN+(method==='GET'?'?t='+encodeURIComponent(T):''),{method,headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:body?JSON.stringify(body):undefined});
+  const r=await fetch(FN+(method==='GET'?(SITE?'?site='+encodeURIComponent(SITE):'?t='+encodeURIComponent(T)):''),{method,headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({error:'잠시 후 다시 시도해 주세요'}));if(!r.ok||j.error)throw new Error(j.error||'오류');return j}
 function fail(msg){app.innerHTML='<div class="card ok"><div class="ic" style="background:#cfc4c5">!</div><h2>링크를 열 수 없어요</h2><p class="muted">'+esc(msg)+'<br>문자 주신 담당자에게 연락 부탁드려요.</p></div>'}
 function slots(){const a=[];for(let h=I.from_h;h<=I.to_h;h++){a.push(String(h).padStart(2,'0')+':00');a.push(String(h).padStart(2,'0')+':30')}return a}
@@ -91,32 +99,37 @@ function render(){
   const sl=slots();
   const grp=[['오전',sl.filter(t=>+t.slice(0,2)<12)],['오후',sl.filter(t=>+t.slice(0,2)>=12)]];
   app.innerHTML=
-  '<div class="card"><div class="hi">'+(I.name?'<b>'+esc(I.name)+'</b>님, 안녕하세요.<br>':'안녕하세요.<br>')+
+  '<div class="card"><div class="hi">'+(I.mode==='site'?'안녕하세요.<br>':I.name?'<b>'+esc(I.name)+'</b>님, 안녕하세요.<br>':'안녕하세요.<br>')+
     (I.site?'<b>'+esc(I.site)+'</b> 모델하우스는<br>':'')+'원활한 관람을 위해 사전예약제로 운영 중이에요.</div>'+
     (I.visit_date?'<div class="now">현재 예약: <b>'+kDate(I.visit_date)+(I.visit_time?' '+kTime(I.visit_time):'')+'</b><br>다른 시간으로 바꾸시려면 아래에서 다시 골라 주세요.</div>':'')+'</div>'+
   '<div class="card"><div class="lbl">날짜 선택 <span>'+(dObj(selD).getMonth()+1)+'월</span></div><div class="days" id="days">'+
     avail.map(x=>{const o=dObj(x);return '<button class="d'+(o.getDay()===0?' sun':o.getDay()===6?' sat':'')+'" data-d="'+x+'" aria-pressed="'+(x===selD)+'"><small>'+(x===I.today?'오늘':(o.getMonth()+1)+'월')+'</small><b>'+o.getDate()+'</b><i>'+WD[o.getDay()]+'</i></button>'}).join('')+'</div></div>'+
   '<div class="card"><div class="lbl">시간 선택</div>'+grp.filter(g=>g[1].length).map(g=>'<div class="ap">'+g[0]+'</div><div class="times">'+g[1].map(t=>'<button class="t" data-t="'+t+'" aria-pressed="'+(t===selT)+'"'+(pastSlot(selD,t)?' disabled':'')+'>'+(+t.slice(0,2)>12?(+t.slice(0,2)-12)+t.slice(2):String(+t.slice(0,2))+t.slice(2))+'</button>').join('')+'</div>').join('')+'</div>'+
+  (I.mode==='site'?'<div class="card"><div class="lbl">예약자 정보</div><input class="in" id="nm" placeholder="성함" autocomplete="name" value="'+esc(F.nm)+'"><input class="in" id="ph" placeholder="휴대폰 번호 (숫자만)" inputmode="numeric" autocomplete="tel" value="'+esc(F.ph)+'"><label class="agree"><input type="checkbox" id="ag"'+(F.ag?' checked':'')+'><span>개인정보 수집·이용에 동의합니다<small>방문 예약 안내 목적 · 성함, 연락처 · 상담 종료 후 파기</small></span></label><input type="text" id="bot" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px"></div>':'')+
   '<div class="card"><p class="sum" id="sum">'+(selT?'<b>'+kDate(selD)+' '+kTime(selT)+'</b> 방문':'시간을 골라 주세요')+'</p><button class="btn" id="go"'+(selT?'':' disabled')+'>'+(I.visit_date?'이 시간으로 변경하기':'방문 예약하기')+'</button><div class="err" id="err"></div>'+telA(I.staff_phone)+'</div>';
   const sel=document.querySelector('.d[aria-pressed=true]');if(sel)sel.scrollIntoView({inline:'center',block:'nearest'});
 }
+app.addEventListener('input',e=>{if(e.target.id==='nm')F.nm=e.target.value;if(e.target.id==='ph'){const v=e.target.value.replace(/\D/g,'').slice(0,11);F.ph=v.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3');}if(e.target.id==='ag')F.ag=e.target.checked});
+app.addEventListener('change',e=>{if(e.target.id==='ag')F.ag=e.target.checked;if(e.target.id==='ph')e.target.value=F.ph});
 app.addEventListener('click',async e=>{
   const dB=e.target.closest('.d');if(dB){selD=dB.dataset.d;if(selT&&pastSlot(selD,selT))selT='';const x=$('#days').scrollLeft;render();$('#days').scrollLeft=x;return}
   const tB=e.target.closest('.t');if(tB&&!tB.disabled){selT=tB.dataset.t;const x=$('#days').scrollLeft;render();$('#days').scrollLeft=x;$('#go').scrollIntoView({behavior:'smooth',block:'center'});return}
-  if(e.target.id==='go'){const b=e.target;b.disabled=true;b.textContent='예약하는 중…';
-    try{const r=await call('POST',{t:T,date:selD,time:selT});done(r,!!I.visit_date)}catch(err){$('#err').textContent=err.message;b.disabled=false;b.textContent='다시 시도하기'}}
-  if(e.target.id==='again'){I.visit_date=selD;I.visit_time=selT;selT='';render();scrollTo(0,0)}
+  if(e.target.id==='go'){const b=e.target;
+    if(I.mode==='site'){if(!F.nm.trim()){$('#err').textContent='성함을 입력해 주세요';$('#nm').focus();return}if(!/^01\d-?\d{3,4}-?\d{4}$/.test(F.ph)){$('#err').textContent='휴대폰 번호를 확인해 주세요';$('#ph').focus();return}if(!F.ag){$('#err').textContent='개인정보 수집·이용에 동의해 주세요';return}}
+    b.disabled=true;b.textContent='예약하는 중…';
+    try{const r=await call('POST',I.mode==='site'?{site:SITE,name:F.nm.trim(),phone:F.ph,date:selD,time:selT,botcheck:($('#bot')||{}).value||''}:{t:T,date:selD,time:selT});done(r,r.changed??!!I.visit_date)}catch(err){$('#err').textContent=err.message;b.disabled=false;b.textContent='다시 시도하기'}}
+  if(e.target.id==='again'){if(I.mode!=='site'){I.visit_date=selD;I.visit_time=selT}selT='';render();scrollTo(0,0)}
 });
 function done(r,changed){
   app.innerHTML='<div class="card ok"><div class="ic">✓</div><h2>'+(changed?'예약이 변경되었어요':'방문 예약이 완료되었어요')+'</h2><div class="muted">'+(r.site?esc(r.site)+' 모델하우스':'모델하우스')+'</div>'+
-  '<div class="when">'+kDate(r.visit_date)+' '+kTime(r.visit_time)+'</div>'+
+  (r.name?'<div class="muted">'+esc(r.name)+'님</div>':'')+'<div class="when">'+kDate(r.visit_date)+' '+kTime(r.visit_time)+'</div>'+
   '<div style="margin-top:18px">'+(r.addr?'<div class="row"><em>주소</em><span>'+esc(r.addr)+'</span></div>':'')+(r.staff?'<div class="row"><em>담당</em><span>'+esc(r.staff)+(r.staff_phone?' · '+esc(r.staff_phone):'')+'</span></div>':'')+
   '<div class="row"><em>안내</em><span>방문 전 담당자가 한 번 더 연락드릴게요. 일정이 바뀌면 이 링크에서 다시 바꾸실 수 있어요.</span></div></div>'+
   (r.addr?'<a class="btn ghost" target="_blank" rel="noopener" href="https://map.naver.com/p/search/'+encodeURIComponent(r.addr)+'">🗺️ 길찾기 (네이버지도)</a>':'')+telA(r.staff_phone)+
   '<button class="btn ghost" id="again" style="border-color:#d9cccd;color:#6d5c5f">다른 시간으로 바꾸기</button></div>';
   I={...I,...r};scrollTo(0,0)
 }
-(async()=>{if(!/^[0-9a-f]{8}([0-9a-f]{8})?$/.test(T))return fail('예약 링크 주소가 올바르지 않아요.');
+(async()=>{if(!T&&!SITE)return fail('예약 링크 주소가 올바르지 않아요.');
   try{I=await call('GET');if(I.site){$('#tSite').textContent=I.site;document.title=I.site+' 방문 예약'}selT='';render()}catch(e){fail(e.message)}})();
 document.addEventListener('gesturestart',e=>e.preventDefault());
 </script>
