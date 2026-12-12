@@ -734,7 +734,7 @@ async function vrDo(c,r,b){const w=c.nextAt?fmtDate(c.nextAt)+(c.nextTime?' '+c.
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a="vres"],[data-vr]');if(!b)return;const r=b.closest('[data-id]');const c=r&&all.find(x=>x.id===r.dataset.id);if(!c)return;e.preventDefault();e.stopPropagation();
   if(b.dataset.vr){vrDo(c,b.dataset.vr,b);return}
   const art=b.closest('article');const ex=art&&art.querySelector('.vrP');
-  if(ex){ex.remove();vrOpen.delete(c.id);b.classList.remove('open')}else{vrOpen.add(c.id);b.classList.add('open');art.insertAdjacentHTML('beforeend',vrPanel(c))}},true);
+  if(ex){ex.remove();vrOpen.delete(c.id);b.classList.remove('open')}else{vrOpen.add(c.id);b.classList.add('open');art.insertAdjacentHTML('beforeend',vrPanel(c));const p=art.querySelector('.vrP');if(p)setTimeout(()=>p.scrollIntoView({block:'nearest',behavior:'smooth'}),30)}},true);
 async function openQuick(c){qC=c;const ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('qT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'');
   const rows=[['연락처',ph?'<a href="tel:'+esc(ph)+'" data-cid="'+esc(c.id)+'">'+esc(c.phone)+'</a>':''],['현장',esc(c.site||'')],['생년월일',esc(c.birth||'')],['거주지',esc(c.addr||'')],['담당',esc(nameOf(c.ownerId))],['감도',HEAT[c.heat]?esc(c.heat+' '+HEAT[c.heat]):''],['특이사항',esc(hpNote(c))]].filter(r=>r[1]);
