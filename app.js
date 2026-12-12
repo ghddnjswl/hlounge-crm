@@ -611,7 +611,9 @@ const SMS=[
 const krDate=s=>{const [y,m,d]=s.split('-').map(Number);return m+'월 '+d+'일('+'일월화수목금토'[new Date(y,m-1,d).getDay()]+')'};
 const krTime=t=>{const [h,m]=t.split(':').map(Number);return(h<12?'오전 ':'오후 ')+((h%12)||12)+'시'+(m?' '+m+'분':'')};
 let siteInfo={},siteRows={},sdF='',sdSite='',sdG='일반',sdEdit='';
-const isSide=s=>!!(s&&siteRows[s]&&siteRows[s].kind==='side');
+// 현장명 띄어쓰기·순서가 조금 달라도(소요한남 / 소요 한남) 같은 현장으로 봄
+const siteRow=s=>{if(!s)return null;if(siteRows[s])return siteRows[s];const k=norm(s);for(const n in siteRows)if(norm(n)===k)return siteRows[n];for(const n in siteRows)if(norm(n).length>=4&&k.length>=4&&(siteMatch(n,s)||siteMatch(s,n)))return siteRows[n];return null};
+const isSide=s=>{const r=siteRow(s);return !!(r&&r.kind==='side')};
 const BOOK_BASE='https://vip갤러리예약.com/';// 도메인 연결 후 'https://vip갤러리예약.com/' → 현장 링크 (예: https://vip갤러리예약.com/파크로쉬서울원)
 const bookUrl=c=>BOOK_BASE&&c.site?BOOK_BASE+c.site.replace(/\s+/g,''):location.origin+location.pathname.replace(/[^/]*$/,'')+'book.html?t='+c.bookToken;
 const josa=(w,a,b)=>{const ch=String(w||'').trim().slice(-1),code=ch.charCodeAt(0);if(code>=0xAC00&&code<=0xD7A3)return (code-0xAC00)%28?a:b;return /[0-9]$/.test(ch)?('013678'.includes(ch)?a:b):b};
@@ -677,7 +679,7 @@ let vC=null;
 async function openView(c){vC=c;const canEd=owner||c.ownerId===uid,ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('vT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.grade?'<span class="tag">'+esc(c.grade)+'</span>':'');
   const rows=[['성명',c.name],['연락처',c.phone],['생년월일',c.birth],['거주지',c.addr],['문의유형',c.stage+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')],
-['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRows[c.site].side_name,siteRows[c.site].side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',c.sideStatus||'미전달']]:[]),['수수료',(siteRows[c.site]||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]);
+['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRow(c.site).side_name,siteRow(c.site).side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',c.sideStatus||'미전달']]:[]),['수수료',(siteRow(c.site)||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]);
   const rq=c.todo&&!/배정해 주세요/.test(c.todo)?c.todo:(c.todoLast&&c.todoDoneAt&&Date.now()-new Date(c.todoDoneAt).getTime()<7*864e5?c.todoLast:'');
   $('vBody').innerHTML='<div style="height:12px"></div>'+(rq?'<div class="vReq"><div class="vReqH">📞 신규 콜 '+inqType({...c,todo:rq})+'</div><div class="vReqB">'+esc(String(rq).replace(/^\[[^\]]+\]\s*/,''))+'</div>'+(c.todoAt?'<div class="vReqT">'+esc(hm(c.todoAt))+' · '+esc(nameOf(Object.keys(staff).find(id=>staff[id].role==='owner')||''))+'</div>':'')+'</div>':'')+
     (/배정해 주세요/.test(c.todo||'')?'<div class="todoB">📥 홈페이지 신청 · 담당자를 배정해 주세요</div>':'')+
@@ -713,7 +715,7 @@ function askDeal(c,d){const off=c.deal===d;dcf={c,d};
   $('dcfH').textContent=off?'계약 단계를 해제할까요?':'계약 단계를 바꿀까요?';
   $('dcfP').innerHTML='<b>'+esc(c.name)+'</b> 님'+(c.site?' ('+esc(c.site)+')':'')+'<br>'+(off?'<b>'+esc(d)+'</b> 체크를 해제합니다.':(c.deal?esc(c.deal)+' → ':'')+'<b style="color:#5b34c4">'+esc(d)+'</b>(으)로 저장합니다.');
   const fe=!off&&d==='계약완료';$('dcfFeeL').hidden=!fe;
-  if(fe){const sf=(siteRows[c.site]||{}).side_fee||'';const m=/(\d+(?:\.\d+)?)\s*만/.exec(sf);$('dcfFee').value=c.fee!=null?c.fee:(m?m[1]:'');$('dcfFeeHint').textContent=sf?' 현장 수수료: '+sf:' 나중에 고쳐도 돼요'}
+  if(fe){const sf=(siteRow(c.site)||{}).side_fee||'';const m=/(\d+(?:\.\d+)?)\s*만/.exec(sf);$('dcfFee').value=c.fee!=null?c.fee:(m?m[1]:'');$('dcfFeeHint').textContent=sf?' 현장 수수료: '+sf:' 나중에 고쳐도 돼요'}
   show('dcf')}
 $('dcfNo').addEventListener('click',()=>{dcf=null;close('dcf')});
 $('dcfYes').addEventListener('click',()=>{const x=dcf;dcf=null;const fv=$('dcfFeeL').hidden?undefined:$('dcfFee').value.replace(/[^0-9.]/g,'');close('dcf');if(!x)return;if(x.feeOnly){saveFee(x.c,fv);return}setDeal(x.c,x.d,fv)});
@@ -762,7 +764,7 @@ function renderSide(){
   $('sdStat').innerHTML=[['','전체',cs.length],['미전달','미전달',cnt['']],...SDST.map(s=>[s,s,cnt[s]])].map(([k,l,n])=>'<button type="button" data-f="'+k+'" aria-pressed="'+(sdF===k)+'">'+l+' '+n+'</button>').join('');
   const shown=cs.filter(c=>!sdF||(sdF==='미전달'?!c.sideStatus:c.sideStatus===sdF)).sort((a,b)=>(a.sideStatus?1:0)-(b.sideStatus?1:0)||((b.updatedAt||'')>(a.updatedAt||'')?1:-1));
   $('sdCount').textContent=cs.length?cs.length+'명':'';
-  $('sdList').innerHTML=shown.length?shown.map(c=>{const r=siteRows[c.site]||{},canEd=owner||c.ownerId===uid,pp=(r.side_phone||'').replace(/[^0-9+]/g,'');
+  $('sdList').innerHTML=shown.length?shown.map(c=>{const r=siteRow(c.site)||{},canEd=owner||c.ownerId===uid,pp=(r.side_phone||'').replace(/[^0-9+]/g,'');
     return '<div class="sdc" data-id="'+esc(c.id)+'"><div class="t1"><b>'+esc(c.name)+'</b><span class="siteN">'+esc(c.site)+'</span>'+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+'</span>':'')+'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span></div>'+
       '<div class="pt">🤝 '+esc(r.side_name||'사이드 담당 미입력')+(r.side_phone?' · '+esc(r.side_phone):'')+(r.side_fee?' · 수수료 '+esc(r.side_fee):'')+(c.sideAt?' · '+esc(hm(c.sideAt))+' 전달':'')+'</div>'+
       (canEd?'<div class="st">'+SDST.map(s=>'<button type="button" data-st="'+s+'" aria-pressed="'+(c.sideStatus===s)+'">'+s+'</button>').join('')+'</div>'+
@@ -778,7 +780,7 @@ function renderSide(){
 async function setSideStatus(c,st){const t=new Date().toISOString();const ns=c.sideStatus===st?'':st;
   const row={side_status:ns,updated_at:t};if(ns==='전달'&&!c.sideAt)row.side_at=t;
   const {error}=await sb.from('customers').update(row).eq('id',c.id);if(error){toast('저장하지 못했어요 (09 SQL 실행 필요)');return}
-  if(ns)await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'🤝 사이드 '+ns+(siteRows[c.site]?.side_name?' ('+siteRows[c.site].side_name+')':'')});
+  if(ns)await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'🤝 사이드 '+ns+((siteRow(c.site)||{}).side_name?' ('+siteRow(c.site).side_name+')':'')});
   toast(ns?'사이드 '+ns+'(으)로 바꿨어요':'사이드 상태를 지웠어요');loadAll()}
 $('sdSiteF').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdSite=b.dataset.s;renderSide()});
 $('sdStat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdF=b.dataset.f;renderSide()});
@@ -845,7 +847,7 @@ $('cmForm').addEventListener('submit',async e=>{e.preventDefault();const t=$('cm
 // ================= 💰 수수료 =================
 const fmtMan=v=>{v=+v||0;if(v>=10000){const e=Math.floor(v/10000),r=Math.round(v%10000);return e+'억'+(r?' '+r.toLocaleString()+'만':'')+'원'}return Math.round(v*10)/10+'만원'};
 function askFee(c){dcf={c,d:'계약완료',feeOnly:true};$('dcfH').textContent='수수료 금액';$('dcfP').innerHTML='<b>'+esc(c.name)+'</b> 님'+(c.site?' ('+esc(c.site)+')':'')+' 계약완료 수수료';
-  $('dcfFeeL').hidden=false;$('dcfFee').value=c.fee!=null?c.fee:'';const sf=(siteRows[c.site]||{}).side_fee||'';$('dcfFeeHint').textContent=sf?' 현장 수수료: '+sf:'';show('dcf')}
+  $('dcfFeeL').hidden=false;$('dcfFee').value=c.fee!=null?c.fee:'';const sf=(siteRow(c.site)||{}).side_fee||'';$('dcfFeeHint').textContent=sf?' 현장 수수료: '+sf:'';show('dcf')}
 async function saveFee(c,fv){const v=fv===''||fv==null?null:+fv;const {error}=await sb.from('customers').update({fee_amount:v}).eq('id',c.id);
   if(error){toast(/fee_amount/.test(error.message||'')?'12 SQL을 먼저 실행해 주세요':'저장하지 못했어요');return}
   await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'💰 수수료 '+(v==null?'금액 지움':fmtMan(v))});c.fee=v;toast('수수료를 저장했어요');close('vw');loadAll()}
