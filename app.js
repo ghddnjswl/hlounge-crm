@@ -149,7 +149,7 @@ function card(c,dueView,ro,showOwner){
   const needAssign=owner&&!ro&&/배정해 주세요/.test(c.todo||'');
   const canVisit=!ro&&c.stage==='방문예약'&&!!c.nextAt;
   const reqBtn=!ro&&c.todo&&c.ownerId===uid&&!/배정해 주세요/.test(c.todo)?'<button type="button" class="vbtn" data-a="reqdone">✅ 확인</button>':'';
-  const visitBtn=reqBtn+(canVisit?'<button type="button" class="vbtn" data-a="vres">방문 여부 ›</button>':'');
+  const visitBtn=reqBtn+(canVisit?'<button type="button" class="vbtn'+(vrOpen.has(c.id)?' open':'')+'" data-a="vres">방문 여부 <span class="vrA">'+(vrOpen.has(c.id)?'▴':'▾')+'</span></button>':'');
   const acts=isNewCall?'<button type="button" class="reqGo" data-a="reqopen">확인하기</button>':visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" class="ab" data-a="view">보기</button>':ro?'<button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="cmt">💬 코멘트 달기</button>':(dueView?'<button type="button" class="done" data-a="call">상담기록 추가</button>':'')+'<button type="button" class="ab" data-a="view">보기</button>')+(canEd&&!ro&&c.phone?'<button type="button" class="smsBtn ab" data-a="sms">문자발송</button>':'');
   const lateVisit=c.nextAt&&c.nextAt<today(),lateCall=c.callDate&&c.callDate<today();
   const whenB=w?(lateVisit?'<span class="lateB">⚠ 왔는지 확인 · '+esc(fmtDate(c.nextAt))+'</span>':'<span class="when">🏠 예약 '+esc(w)+'</span>'):'';
@@ -734,7 +734,7 @@ async function vrDo(c,r,b){const w=c.nextAt?fmtDate(c.nextAt)+(c.nextTime?' '+c.
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a="vres"],[data-vr]');if(!b)return;const r=b.closest('[data-id]');const c=r&&all.find(x=>x.id===r.dataset.id);if(!c)return;e.preventDefault();e.stopPropagation();
   if(b.dataset.vr){vrDo(c,b.dataset.vr,b);return}
   const art=b.closest('article');const ex=art&&art.querySelector('.vrP');
-  if(ex){ex.remove();vrOpen.delete(c.id);b.classList.remove('open')}else{vrOpen.add(c.id);b.classList.add('open');art.insertAdjacentHTML('beforeend',vrPanel(c));const p=art.querySelector('.vrP');if(p)setTimeout(()=>p.scrollIntoView({block:'nearest',behavior:'smooth'}),30)}},true);
+  const ar=b.querySelector('.vrA');if(ex){ex.remove();vrOpen.delete(c.id);b.classList.remove('open');if(ar)ar.textContent='▾'}else{vrOpen.add(c.id);b.classList.add('open');if(ar)ar.textContent='▴';art.insertAdjacentHTML('beforeend',vrPanel(c));const p=art.querySelector('.vrP');if(p)setTimeout(()=>p.scrollIntoView({block:'nearest',behavior:'smooth'}),30)}},true);
 async function openQuick(c){qC=c;const ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('qT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'');
   const rows=[['연락처',ph?'<a href="tel:'+esc(ph)+'" data-cid="'+esc(c.id)+'">'+esc(c.phone)+'</a>':''],['현장',esc(c.site||'')],['생년월일',esc(c.birth||'')],['거주지',esc(c.addr||'')],['담당',esc(nameOf(c.ownerId))],['감도',HEAT[c.heat]?esc(c.heat+' '+HEAT[c.heat]):''],['특이사항',esc(hpNote(c))]].filter(r=>r[1]);
