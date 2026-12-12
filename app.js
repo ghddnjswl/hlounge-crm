@@ -147,9 +147,9 @@ function card(c,dueView,ro,showOwner){
   const isNewCall=dueView&&!ro&&c.todo&&c.ownerId===uid&&!/배정해 주세요/.test(c.todo);
   const tel=c.phone?'<a class="tel" href="tel:'+esc(c.phone.replace(/[^0-9+]/g,''))+'"'+(canEd?' data-cid="'+esc(c.id)+'"':'')+'>'+esc(c.phone)+'</a>':'';
   const needAssign=owner&&!ro&&/배정해 주세요/.test(c.todo||'');
-  const canVisit=!ro&&c.stage==='방문예약'&&c.nextAt&&c.nextAt<=today();
+  const canVisit=!ro&&c.stage==='방문예약'&&!!c.nextAt;
   const reqBtn=!ro&&c.todo&&c.ownerId===uid&&!/배정해 주세요/.test(c.todo)?'<button type="button" class="vbtn" data-a="reqdone">✅ 확인</button>':'';
-  const visitBtn=reqBtn+(canVisit?'<button type="button" class="vbtn" data-a="visited">✅ 방문 완료</button>':'');
+  const visitBtn=reqBtn+(canVisit?'<button type="button" class="vbtn" data-a="vres">방문 여부 ›</button>':'');
   const acts=isNewCall?'<button type="button" class="reqGo" data-a="reqopen">확인하기</button>':visitBtn+(needAssign?'<button type="button" class="done" data-a="assign" style="background:#e5243b;border-color:#e5243b;color:#fff">👉 담당자 배정</button><button type="button" class="ab" data-a="view">보기</button>':ro?'<button type="button" class="ab" data-a="view">보기</button><button type="button" class="ab" data-a="cmt">💬 코멘트 달기</button>':(dueView?'<button type="button" class="done" data-a="call">상담기록 추가</button>':'')+'<button type="button" class="ab" data-a="view">보기</button>')+(canEd&&!ro&&c.phone?'<button type="button" class="smsBtn ab" data-a="sms">문자발송</button>':'');
   const lateVisit=c.nextAt&&c.nextAt<today(),lateCall=c.callDate&&c.callDate<today();
   const whenB=w?(lateVisit?'<span class="lateB">⚠ 왔는지 확인 · '+esc(fmtDate(c.nextAt))+'</span>':'<span class="when">🏠 예약 '+esc(w)+'</span>'):'';
@@ -699,6 +699,30 @@ async function reqDone(c){const t=new Date().toISOString();
 let vC=null;
 // 간편보기: 기본정보 + 코멘트만 (고객 이름 누르면)
 let qC=null;
+// 방문 여부 선택창 (B안): 방문 완료 / 일정 변경 / 안 오심 / 방문 취소
+let vrC=null;
+function openVR(c){vrC=c;$('vrT').textContent=c.name+' 님 방문 여부';
+  const w=c.nextAt?fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'';
+  $('vrBody').innerHTML=(w?'<p class="vrW">🏠 예약 '+esc(w)+(c.site?' · '+esc(c.site):'')+'</p>':'')+
+    '<button type="button" class="vrO" data-r="done">✅ 방문 완료<small>상담 내용 적기 ›</small></button>'+
+    '<button type="button" class="vrO" data-r="move">🔁 일정 변경<small>새 날짜·시간 ›</small></button>'+
+    '<button type="button" class="vrO" data-r="noshow">📞 안 오심 (노쇼)<small>다시 콜 잡기 ›</small></button>'+
+    '<button type="button" class="vrO cx" data-r="cancel">✕ 방문 취소<small>미정으로</small></button>';
+  show('vr')}
+async function vrClear(c,body){const t=new Date().toISOString();
+  const {error}=await sb.from('customers').update({stage:'관심고객',visit_date:null,visit_time:'',updated_at:t}).eq('id',c.id);
+  if(error){toast('저장하지 못했어요');return false}
+  await sb.from('notes').insert({customer_id:c.id,kind:'memo',body});
+  if(c.naverHref)sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}}).catch(()=>{});
+  c.stage='관심고객';c.nextAt='';c.nextTime='';return true}
+$('vrX').addEventListener('click',()=>close('vr'));
+$('vrBody').addEventListener('click',async e=>{const b=e.target.closest('[data-r]');if(!b||!vrC)return;const c=vrC,r=b.dataset.r;
+  const w=c.nextAt?fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'';
+  if(r==='done'){close('vr');open(c,'visited')}
+  else if(r==='move'){close('vr');openCS(c,'visit')}
+  else if(r==='noshow'){b.disabled=true;if(await vrClear(c,'📞 방문 안 오심 (노쇼)'+(w?' · '+w+' 예약':''))){close('vr');toast('안 오심으로 남겼어요. 다시 콜 날짜를 잡아 주세요');loadAll();openCS(c,'call')}b.disabled=false}
+  else if(r==='cancel'){if(!confirm(c.name+' 님 방문 예약을 취소할까요?'))return;b.disabled=true;if(await vrClear(c,'✕ 방문 취소'+(w?' ('+w+' 예약)':''))){close('vr');toast('방문 예약을 취소했어요');loadAll()}b.disabled=false}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a="vres"]');if(!b)return;const r=b.closest('[data-id]');const c=r&&all.find(x=>x.id===r.dataset.id);if(!c)return;e.preventDefault();e.stopPropagation();openVR(c)},true);
 async function openQuick(c){qC=c;const ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('qT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'');
   const rows=[['연락처',ph?'<a href="tel:'+esc(ph)+'" data-cid="'+esc(c.id)+'">'+esc(c.phone)+'</a>':''],['현장',esc(c.site||'')],['생년월일',esc(c.birth||'')],['거주지',esc(c.addr||'')],['담당',esc(nameOf(c.ownerId))],['감도',HEAT[c.heat]?esc(c.heat+' '+HEAT[c.heat]):''],['특이사항',esc(hpNote(c))]].filter(r=>r[1]);
