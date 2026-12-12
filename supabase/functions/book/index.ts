@@ -125,7 +125,10 @@ async function findSite(admin: Admin, slug: string) {
   const k = nz(decodeURIComponent(slug));
   if (!k) return null;
   const { data: si } = await admin.from("site_info").select("site,mh_addr");
-  const names = [...HI.map((n) => [n, "하이엔드"]), ...LO.map((n) => [n, "일반"]), ...(si ?? []).map((x: { site: string }) => [x.site, ""])];
+  // 새 현장도 자동: 고객관리에 고객이 한 명이라도 있는 현장이면 링크가 열림
+  const { data: cs } = await admin.from("customers").select("site,grade").neq("site", "").order("created_at", { ascending: false }).limit(5000);
+  const names: string[][] = [...HI.map((n) => [n, "하이엔드"]), ...LO.map((n) => [n, "일반"]), ...(si ?? []).map((x: { site: string }) => [x.site, ""])];
+  for (const x of cs ?? []) if (x.site && !names.some(([n]) => n === x.site)) names.push([x.site, x.grade || ""]);
   let hit = names.find(([n]) => nz(n) === k) ?? names.find(([n]) => nz(n).includes(k) || (k.length >= 4 && k.includes(nz(n))));
   if (!hit) return null;
   const grade = hit[1] || (HI.includes(hit[0]) ? "하이엔드" : LO.includes(hit[0]) ? "일반" : "");
