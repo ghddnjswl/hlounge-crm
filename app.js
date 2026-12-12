@@ -166,7 +166,7 @@ function card(c,dueView,ro,showOwner){
     ((whenB||callB)?'<div class="row">'+whenB+callB+'</div>':'')+
     '<div class="row">'+tel+(sub?'<span class="muted" style="font-size:14px">'+sub+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 실패</span>':'')+'</div>'+
     (c.todo?'<div class="todoB'+(/배정해 주세요/.test(c.todo)?'':' newCall')+'">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 (미확인 콜) · '+esc(String(c.todo).replace(/^\[[^\]]+\]\s*/,''))+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
-    (isNewCall?'<div class="inqT">'+inqType(c)+'</div>':(notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>noteHtml(x,false,c)).join('')+'</div>':(c.memo&&!isSysText(c.memo)?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt&&!isNewCall?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
+    (isNewCall?'<div class="inqT">'+inqType(c)+'</div>':(notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>noteHtml(x,false,c)).join('')+'</div>':(c.memo&&!isSysText(c.memo)?'<div class="memo">'+esc(c.memo)+'</div>':''))+(c.updatedAt&&!isNewCall?'<div class="lastc">최근 기록 '+esc(hm(c.updatedAt))+'</div>':'')+'<div class="acts">'+acts+'</div>'+vrPanel(c)+'</article>';
 }
 function render(){
   const todoL=list.filter(c=>c.todo).sort((a,b)=>(a.todoAt||'')<(b.todoAt||'')?-1:1);
@@ -722,7 +722,19 @@ $('vrBody').addEventListener('click',async e=>{const b=e.target.closest('[data-r
   else if(r==='move'){close('vr');openCS(c,'visit')}
   else if(r==='noshow'){b.disabled=true;if(await vrClear(c,'📞 방문 안 오심 (노쇼)'+(w?' · '+w+' 예약':''))){close('vr');toast('안 오심으로 남겼어요. 다시 콜 날짜를 잡아 주세요');loadAll();openCS(c,'call')}b.disabled=false}
   else if(r==='cancel'){if(!confirm(c.name+' 님 방문 예약을 취소할까요?'))return;b.disabled=true;if(await vrClear(c,'✕ 방문 취소'+(w?' ('+w+' 예약)':''))){close('vr');toast('방문 예약을 취소했어요');loadAll()}b.disabled=false}});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a="vres"]');if(!b)return;const r=b.closest('[data-id]');const c=r&&all.find(x=>x.id===r.dataset.id);if(!c)return;e.preventDefault();e.stopPropagation();openVR(c)},true);
+const vrOpen=new Set();
+function vrPanel(c){if(!vrOpen.has(c.id))return'';return '<div class="vrP">'+
+  '<button type="button" data-vr="done">✅ 방문 완료</button><button type="button" data-vr="move">🔁 일정 변경</button>'+
+  '<button type="button" data-vr="noshow">📞 안 오심</button><button type="button" class="cx" data-vr="cancel">✕ 방문 취소</button></div>'}
+async function vrDo(c,r,b){const w=c.nextAt?fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'';
+  if(r==='done'){vrOpen.delete(c.id);open(c,'visited')}
+  else if(r==='move'){vrOpen.delete(c.id);openCS(c,'visit')}
+  else if(r==='noshow'){b.disabled=true;if(await vrClear(c,'📞 방문 안 오심 (노쇼)'+(w?' · '+w+' 예약':''))){vrOpen.delete(c.id);toast('안 오심으로 남겼어요. 다시 콜 날짜를 잡아 주세요');loadAll();openCS(c,'call')}b.disabled=false}
+  else if(r==='cancel'){if(!confirm(c.name+' 님 방문 예약을 취소할까요?'))return;b.disabled=true;if(await vrClear(c,'✕ 방문 취소'+(w?' ('+w+' 예약)':''))){vrOpen.delete(c.id);toast('방문 예약을 취소했어요');loadAll()}b.disabled=false}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a="vres"],[data-vr]');if(!b)return;const r=b.closest('[data-id]');const c=r&&all.find(x=>x.id===r.dataset.id);if(!c)return;e.preventDefault();e.stopPropagation();
+  if(b.dataset.vr){vrDo(c,b.dataset.vr,b);return}
+  const art=b.closest('article');const ex=art&&art.querySelector('.vrP');
+  if(ex){ex.remove();vrOpen.delete(c.id);b.classList.remove('open')}else{vrOpen.add(c.id);b.classList.add('open');art.insertAdjacentHTML('beforeend',vrPanel(c))}},true);
 async function openQuick(c){qC=c;const ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('qT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'');
   const rows=[['연락처',ph?'<a href="tel:'+esc(ph)+'" data-cid="'+esc(c.id)+'">'+esc(c.phone)+'</a>':''],['현장',esc(c.site||'')],['생년월일',esc(c.birth||'')],['거주지',esc(c.addr||'')],['담당',esc(nameOf(c.ownerId))],['감도',HEAT[c.heat]?esc(c.heat+' '+HEAT[c.heat]):''],['특이사항',esc(hpNote(c))]].filter(r=>r[1]);
