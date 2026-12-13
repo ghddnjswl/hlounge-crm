@@ -39,6 +39,12 @@ async function encryptPayload(sub: { keys: { p256dh: string; auth: string } }, t
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, k, cat(te.encode(text), new Uint8Array([2]))));
   return cat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([asPub.length]), asPub, ct);
 }
+// 알림 받는 사람: 승인된 직원 전부(대표 제외) + 지정한 사람
+async function teamIds(admin: ReturnType<typeof createClient>, extra: string[]) {
+  const { data } = await admin.from("profiles").select("id,role").eq("approved", true);
+  return [...new Set([...extra.filter(Boolean), ...(data ?? []).filter((p: { role: string }) => p.role !== "owner").map((p: { id: string }) => p.id)])];
+}
+
 async function pushTo(admin: ReturnType<typeof createClient>, userId: string, payload: unknown) {
   const pub = Deno.env.get("VAPID_PUBLIC_KEY") ?? "", priv = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
   if (!pub || !priv) return 0;
@@ -88,11 +94,8 @@ Deno.serve(async () => {
       const title = n === 0
         ? (late ? "⏰ 놓친 콜 · " : "📞 콜 할 시간 · ") + c.name + (c.call_time && !late ? " (" + c.call_time + ")" : "")
         : "⏰ 아직 콜 안 함 · " + c.name + " (" + (n + 1) + "/" + MAX + ")";
-      sent += await pushTo(admin, c.owner_id, {
-        title,
-        body: [c.phone, c.site, c.last_memo].filter(Boolean).join(" · ").slice(0, 120),
-        url: "./",
-      });
+      const callPay = { title, body: [c.phone, c.site, c.last_memo].filter(Boolean).join(" · ").slice(0, 120), url: "./" };
+      for (const id of await teamIds(admin, [c.owner_id])) { try { sent += await pushTo(admin, id, callPay); } catch (_) { /* 다음 */ } }
       await admin.from("customers").update({ call_notified_at: new Date().toISOString(), call_alerts: n + 1 }).eq("id", c.id);
     }
 

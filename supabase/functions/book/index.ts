@@ -56,6 +56,12 @@ async function encryptPayload(sub: { keys: { p256dh: string; auth: string } }, t
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, k, cat(te.encode(text), new Uint8Array([2]))));
   return cat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([asPub.length]), asPub, ct);
 }
+// 알림 받는 사람: 승인된 직원 전부(대표 제외) + 지정한 사람
+async function teamIds(admin: ReturnType<typeof createClient>, extra: string[]) {
+  const { data } = await admin.from("profiles").select("id,role").eq("approved", true);
+  return [...new Set([...extra.filter(Boolean), ...(data ?? []).filter((p: { role: string }) => p.role !== "owner").map((p: { id: string }) => p.id)])];
+}
+
 async function pushTo(admin: ReturnType<typeof createClient>, userId: string, payload: unknown) {
   const pub = Deno.env.get("VAPID_PUBLIC_KEY") ?? "", priv = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
   if (!pub || !priv) return 0;
@@ -137,7 +143,7 @@ async function findSite(admin: Admin, slug: string) {
 }
 async function notifyAndCal(admin: Admin, c: Record<string, any>, payload: unknown) {
   const { data: own } = await admin.from("profiles").select("id").eq("role", "owner").eq("approved", true);
-  const ids = new Set([c.owner_id, ...(own ?? []).map((x: { id: string }) => x.id)]);
+  const ids = new Set(await teamIds(admin, [c.owner_id, ...(own ?? []).map((x: { id: string }) => x.id)]));
   for (const id of ids) { try { await pushTo(admin, id, payload); } catch (_) { /* 다음 */ } }
   if (NID && NPW) {
     try {

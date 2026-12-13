@@ -68,6 +68,12 @@ async function encryptPayload(sub: { keys: { p256dh: string; auth: string } }, t
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, k, cat(te.encode(text), new Uint8Array([2]))));
   return cat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([asPub.length]), asPub, ct);
 }
+// 알림 받는 사람: 승인된 직원 전부(대표 제외) + 지정한 사람
+async function teamIds(admin: ReturnType<typeof createClient>, extra: string[]) {
+  const { data } = await admin.from("profiles").select("id,role").eq("approved", true);
+  return [...new Set([...extra.filter(Boolean), ...(data ?? []).filter((p: { role: string }) => p.role !== "owner").map((p: { id: string }) => p.id)])];
+}
+
 async function pushTo(admin: ReturnType<typeof createClient>, userId: string, payload: unknown) {
   const pub = Deno.env.get("VAPID_PUBLIC_KEY") ?? "", priv = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
   if (!pub || !priv) return 0;
@@ -171,13 +177,14 @@ Deno.serve(async (req) => {
     if (error) return json({ error: error.message }, 500);
     await admin.from("notes").insert({ customer_id: c.id, kind: "memo", body: memo + (f["페이지"] ? " · " + f["페이지"] : ""), author_id: owner.id });
 
-    // 대표 휴대폰 알림
+    // 대표 + 직원 전부 휴대폰 알림
     const whenTxt = c.visit_date ? (+c.visit_date.slice(5, 7)) + "/" + (+c.visit_date.slice(8, 10)) + (c.visit_time ? " " + c.visit_time : "") : "";
-    await pushTo(admin, owner.id, {
+    const newPay = {
       title: "📥 새 " + (visit ? "방문예약" : "상담신청") + (site ? " · " + site : ""),
       body: [name, phone, whenTxt].filter(Boolean).join(" · "),
       url: "./",
-    });
+    };
+    for (const id of await teamIds(admin, [owner.id])) { try { await pushTo(admin, id, newPay); } catch (_) { /* 다음 */ } }
 
     // 네이버 우리끼리 스케줄
     if (c.stage === "방문예약" && c.visit_date && NID && NPW) {
