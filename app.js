@@ -99,7 +99,7 @@ async function enter(session){
   owner=p.role==='owner';
   $('authView').hidden=true;$('appView').hidden=false;$('foot').hidden=false;
   $('meName').textContent=(p.name||'')+(owner?' · 대표':'');
-  $('addBtn').hidden=false;$('assignTop').hidden=!owner;$('tabs').hidden=false;$('bnav').hidden=false;$('fab').hidden=false;$('bell').hidden=false;if(pinOn()){$('bnav').querySelector('[data-v=pin]').hidden=false;$('bnav').classList.add('five');loadPins()}scopeAll=true;$('scopeSeg').hidden=false;renderScope();$('mineH').textContent=scopeTitle();document.body.classList.add('app');setView(curView);pushState().catch(()=>{});
+  $('addBtn').hidden=false;$('assignTop').hidden=!owner;$('tabs').hidden=false;$('bnav').hidden=false;$('fab').hidden=false;$('bell').hidden=false;if(pinOn()){$('bnav').querySelector('[data-v=pin]').hidden=false;$('bnav').classList.add('five');loadPins()}scopeAll=true;$('scopeSeg').hidden=false;renderScope();$('mineH').textContent=scopeTitle();document.body.classList.add('app');setView(curView);pushState().catch(()=>{});ensurePush();
   if(!started){started=true;await loadAll();
     deepAdd();restorePos();
     subscribeRT()}
@@ -233,6 +233,19 @@ let toastT=null;function toast(t){const el=$('toast');el.textContent=t;el.hidden
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)))}
+// 알림 상시 유지: 한 번 허용한 폰은 앱 열 때마다 알아서 등록 확인·다시 등록 (끊겨도 자동 복구)
+async function ensurePush(){try{
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return;
+  if(Notification.permission!=='granted'){if(Notification.permission==='default')showPushNag();return}
+  const reg=await navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready);
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+  const j=sub.toJSON();await sb.from('push_subs').upsert({user_id:uid,endpoint:j.endpoint,sub:j},{onConflict:'endpoint'});
+  const n=$('pushNag');if(n)n.remove();pushState()}catch(_){}}
+function showPushNag(){if($('pushNag')||(isIOS()&&!standalone()))return;
+  const d=document.createElement('div');d.id='pushNag';d.className='pushNag';d.innerHTML='🔔 새 고객 알림을 받으려면 <b>알림 켜기</b>를 눌러 주세요 <button type="button">알림 켜기</button>';
+  d.querySelector('button').addEventListener('click',()=>{d.remove();$('pushBtn').click()});
+  const a=$('appView');if(a)a.prepend(d)}
 async function pushState(){
   if(!('serviceWorker' in navigator)||!('PushManager' in window)){$('pushBtn').hidden=!isIOS();return}
   const reg=await navigator.serviceWorker.ready;const s=await reg.pushManager.getSubscription();
@@ -1104,7 +1117,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 // 실시간 연결이 끊겨도 새 고객이 보이게: 앱으로 돌아올 때·알림 왔을 때·1분마다 다시 불러오기
 let lastLoad=0;function refreshNow(force){if(!started||!uid)return;if(!force&&Date.now()-lastLoad<5000)return;lastLoad=Date.now();loadAll().catch(()=>{});
   try{if(chan&&chan.state!=='joined'){sb.removeChannel(chan);chan=null;subscribeRT()}}catch(_){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&uid){try{renderToday()}catch(_){}refreshNow()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&uid){try{renderToday()}catch(_){}refreshNow();ensurePush()}});
 addEventListener('focus',()=>refreshNow());addEventListener('online',()=>refreshNow(true));
 setInterval(()=>{if(!document.hidden)refreshNow()},60000);
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='refresh')refreshNow(true)})}catch(_){}
