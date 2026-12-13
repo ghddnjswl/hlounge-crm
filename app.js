@@ -102,9 +102,10 @@ async function enter(session){
   $('addBtn').hidden=false;$('assignTop').hidden=!owner;$('tabs').hidden=false;$('bnav').hidden=false;$('fab').hidden=false;$('bell').hidden=false;if(pinOn()){$('bnav').querySelector('[data-v=pin]').hidden=false;$('bnav').classList.add('five');loadPins()}scopeAll=true;$('scopeSeg').hidden=false;renderScope();$('mineH').textContent=scopeTitle();document.body.classList.add('app');setView(curView);pushState().catch(()=>{});
   if(!started){started=true;await loadAll();
     deepAdd();restorePos();
-    chan=sb.channel('crm').on('postgres_changes',{event:'*',schema:'public',table:'customers'},()=>soon())
-      .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>soon()).on('postgres_changes',{event:'*',schema:'public',table:'notes'},()=>soon()).subscribe(st=>{if(st==='SUBSCRIBED')$('sync').textContent='저장됨 · 실시간 동기화'})}
+    subscribeRT()}
 }
+function subscribeRT(){chan=sb.channel('crm-'+Date.now()).on('postgres_changes',{event:'*',schema:'public',table:'customers'},()=>soon())
+  .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>soon()).on('postgres_changes',{event:'*',schema:'public',table:'notes'},()=>soon()).subscribe(st=>{if(st==='SUBSCRIBED')$('sync').textContent='저장됨 · 실시간 동기화';else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')$('sync').textContent='다시 연결 중…'})}
 let soonT=null;const soon=()=>{clearTimeout(soonT);soonT=setTimeout(loadAll,300)};
 async function loadAll(){
   const [c,p,n]=await Promise.all([sb.from('customers').select('*').order('created_at'),sb.from('profiles').select('*'),sb.from('notes').select('customer_id,kind,body,created_at,author_id').order('created_at',{ascending:false}).limit(2000)]);
@@ -1100,5 +1101,11 @@ $('pinList').addEventListener('click',e=>{const ad=e.target.closest('[data-padd]
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // 앱으로 돌아오면 지금 시각 기준으로 오늘 스케줄 순서 다시 정렬
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&uid)try{renderToday()}catch(_){}});
+// 실시간 연결이 끊겨도 새 고객이 보이게: 앱으로 돌아올 때·알림 왔을 때·1분마다 다시 불러오기
+let lastLoad=0;function refreshNow(force){if(!started||!uid)return;if(!force&&Date.now()-lastLoad<5000)return;lastLoad=Date.now();loadAll().catch(()=>{});
+  try{if(chan&&chan.state!=='joined'){sb.removeChannel(chan);chan=null;subscribeRT()}}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&uid){try{renderToday()}catch(_){}refreshNow()}});
+addEventListener('focus',()=>refreshNow());addEventListener('online',()=>refreshNow(true));
+setInterval(()=>{if(!document.hidden)refreshNow()},60000);
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='refresh')refreshNow(true)})}catch(_){}
 }
