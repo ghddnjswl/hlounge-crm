@@ -357,7 +357,7 @@ async function save(e){
     last_memo:memo||prev.memo||'',updated_at:new Date().toISOString(),
     call_date:$('fCallDate').value||null,call_time:$('fCallDate').value?($('fCallTime').value||''):''};
   if((afterCall&&$('form').dataset.visited)||(row.call_date||'')!==(prev.callDate||'')||row.call_time!==(prev.callTime||'')){row.call_notified_at=null;row.call_alerts=0}
-  if($('form').dataset.visited&&colVisited&&!prev.visitedAt)row.visited_at=new Date().toISOString();
+  if($('form').dataset.visited&&colVisited&&!prev.visitedAt)row.visited_at=resvISO(prev);
   if(assignMode){row.todo=todoTxt;row.todo_at=new Date().toISOString();row.todo_last=todoTxt;row.todo_seen_at=null;row.todo_done_at=null}
   if(clearTodo){row.todo='';row.todo_at=null;row.todo_done_at=new Date().toISOString();if(!prev.todoSeenAt)row.todo_seen_at=new Date().toISOString()}
   $('save').disabled=true;
@@ -368,7 +368,7 @@ async function save(e){
     const notes=[];
     if(assignMode)notes.push({customer_id:id,kind:'request',body:'→ '+nameOf(assignTo)+' · '+todoTxt});
     const wasVisit=!!$('form').dataset.visited;
-    if(wasVisit)notes.push({customer_id:id,kind:'visit',body:'방문 완료'+(prev.nextAt?' ('+fmtDate(prev.nextAt)+(prev.nextTime?' '+prev.nextTime:'')+')':'')+(memo?' · '+memo:'')});
+    if(wasVisit)notes.push({customer_id:id,kind:'visit',created_at:resvISO(prev),body:'방문 완료'+(prev.nextAt?' ('+fmtDate(prev.nextAt)+(prev.nextTime?' '+prev.nextTime:'')+')':'')+(memo?' · '+memo:'')});
     else if(memo)notes.push({customer_id:id,kind:afterCall?'call':'memo',body:memo});
     if(notes.length){const {error}=await sb.from('notes').insert(notes);if(error)throw error}
     close('dlg');loadAll();
@@ -1023,12 +1023,14 @@ function renderFee(){if(!$('feeKpi'))return;const now=new Date(),ym=d=>d.slice(0
   $('feeNote').textContent=noFee?'⚠ 수수료 금액을 안 적은 계약완료 '+noFee+'건이 있어요. 고객 보기 화면에서 "💰 수수료 금액 입력"을 눌러 주세요.':'계약완료로 체크할 때 적은 수수료 금액(만원)으로 계산해요.'}
 $('feeRange').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;feeR=b.dataset.r;for(const x of $('feeRange').children)x.setAttribute('aria-pressed',x===b);renderFee()});
 // ================= 보기 화면: 감도 · 추후 통화 바로 바꾸기 =================
+// 방문 완료 시각 = 예약 날짜·시간 (지났으면). 예약이 없거나 아직 미래면 지금
+function resvISO(c){if(!c||!c.nextAt)return new Date().toISOString();const d=new Date(c.nextAt+'T'+(/^\d{1,2}:\d{2}/.test(c.nextTime||'')?c.nextTime.slice(0,5).padStart(5,'0'):'12:00')+':00+09:00');return isNaN(d)||d>new Date()?new Date().toISOString():d.toISOString()}
 const visSt=c=>c.visitedAt?'방문완료':c.stage==='방문예약'?'예약':'미정';
-async function setVisit(c,st){if(visSt(c)===st)return;const on=st==='방문완료',t=new Date().toISOString();const wasRes=c.stage==='방문예약';
-  const {error}=await sb.from('customers').update({visited_at:on?t:null,stage:'관심고객',updated_at:t}).eq('id',c.id);
+async function setVisit(c,st){if(visSt(c)===st)return;const on=st==='방문완료',t=new Date().toISOString();const wasRes=c.stage==='방문예약';const vt=on&&wasRes?resvISO(c):t;
+  const {error}=await sb.from('customers').update({visited_at:on?vt:null,stage:'관심고객',updated_at:t}).eq('id',c.id);
   if(error){toast(/visited_at/.test(error.message||'')?'13 SQL을 먼저 실행해 주세요':'저장하지 못했어요');return}
-  await sb.from('notes').insert({customer_id:c.id,kind:on?'visit':'memo',body:on?'🏠 방문완료':'방문 여부 미정으로 바꿈'+(wasRes?' (예약 취소)':'')});
-  c.visitedAt=on?t:'';c.stage='관심고객';c.nextAt='';toast(on?'방문완료로 체크했어요':'미정으로 바꿨어요');
+  await sb.from('notes').insert({customer_id:c.id,kind:on?'visit':'memo',...(on?{created_at:vt}:{}),body:on?'🏠 방문완료':'방문 여부 미정으로 바꿈'+(wasRes?' (예약 취소)':'')});
+  c.visitedAt=on?vt:'';c.stage='관심고객';c.nextAt='';toast(on?'방문완료로 체크했어요':'미정으로 바꿨어요');
   if(wasRes&&c.naverHref)sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}}).catch(()=>{});openView(c);loadAll()}
 async function setHeatQuick(c,h){const nh=c.heat===h?'':h;const {error}=await sb.from('customers').update({heat:nh,updated_at:new Date().toISOString()}).eq('id',c.id);
   if(error){toast('저장하지 못했어요');return}c.heat=nh;for(const b of $('vHeat').children)b.setAttribute('aria-pressed',b.dataset.vh===nh);toast(nh?'감도 '+nh+' '+HEAT[nh]+'(으)로 바꿨어요':'감도를 지웠어요');loadAll()}
