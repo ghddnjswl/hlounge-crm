@@ -177,12 +177,12 @@ function render(){if(document.querySelector('.cNew')){renderHeld=true;return}ren
   $('todoWrap').hidden=!todoL.length;$('todoWrap').querySelector('h2').textContent=owner?'📥 배정할 고객 · 요청':'📞 신규 (미확인 콜)';$('todoList').innerHTML=todoL.map(c=>card(c,true)).join('');
   $('sTodo').hidden=!todoL.length;$('sTodo').textContent='요청 '+todoL.length+'건';
   renderToday();renderBell();renderCal();if(curView==='pin')renderPins();
-  {const n=[gfilter!=='전체',filter!=='전체',sortO!=='new',hfilter!=='전체',dfilter!=='전체',vfilter!=='전체'].filter(Boolean).length;$('fltN').hidden=!n;$('fltN').textContent=n+'개 적용'}
+  {const n=[gfilter!=='전체',filter!=='전체',sortO!=='new',hfilter!=='전체',dfilter!=='전체',vfilter!=='전체',!!inSel].filter(Boolean).length;$('fltN').hidden=!n;$('fltN').textContent=n+'개 적용'}renderInCal();
   const due=list.filter(c=>isDue(c)&&!c.todo).sort(byKey);
   $('due').innerHTML=due.length?due.map(c=>card(c,true)).join(''):'<div class="empty">오늘 방문 예약이나 콜할 고객이 없어요.</div>';
   const q=$('q').value.trim();
   const src=scopeList();
-  const shown=src.filter(c=>(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(dfilter==='전체'||c.deal===dfilter)&&(vfilter==='전체'||visSt(c)===vfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(pickId?c.id===pickId:(!siteIdx||ini(c.site||'(현장 미입력)')===siteIdx)&&(!q||srch(c,q)))).sort(sortO==='new'?(a,b)=>(b.createdAt||'')>(a.createdAt||'')?1:-1:sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
+  const shown=src.filter(c=>inOk(c)&&(filter==='전체'||c.stage===filter)&&(gfilter==='전체'||c.grade===gfilter)&&(hfilter==='전체'||c.heat===hfilter)&&(dfilter==='전체'||c.deal===dfilter)&&(vfilter==='전체'||visSt(c)===vfilter)&&(!siteF||(c.site||'(현장 미입력)')===siteF)&&(pickId?c.id===pickId:(!siteIdx||ini(c.site||'(현장 미입력)')===siteIdx)&&(!q||srch(c,q)))).sort(sortO==='new'?(a,b)=>(b.createdAt||'')>(a.createdAt||'')?1:-1:sortO==='recent'?(a,b)=>(b.updatedAt||'')>(a.updatedAt||'')?1:-1:sortO==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):byKey);
   $('all').innerHTML=shown.length?shown.map(c=>scopeAll?card(c,false,!(canEdit(c)),true):card(c,false)).join(''):'<div class="empty">'+(src.length?'조건에 맞는 고객이 없어요.':'아직 고객이 없어요. 위의 "+ 고객 추가"로 시작하세요.')+'</div>';
   $('sToday').textContent='오늘 방문 '+list.filter(c=>c.nextAt===today()).length+'명';
   $('sCall').textContent='오늘 콜 '+list.filter(isCallDue).length+'명';
@@ -990,9 +990,36 @@ $('ntX').addEventListener('click',()=>{close('nt');markNtSeen()});
 $('ntAll').addEventListener('click',()=>{markNtSeen();ntShownSeen=ntSeen();fillNt()});
 $('ntList').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(!li)return;const x=$('ntList')._items[+li.dataset.i];if(!x)return;close('nt');markNtSeen();openView(x.c)});
 $('nt').addEventListener('close',markNtSeen);
-$('fltReset').addEventListener('click',()=>{gfilter='전체';filter='전체';sortO='new';hfilter='전체';dfilter='전체';vfilter='전체';
+$('fltReset').addEventListener('click',()=>{inSel=null;gfilter='전체';filter='전체';sortO='new';hfilter='전체';dfilter='전체';vfilter='전체';
   for(const [id,k,v] of [['gchips','g','전체'],['chips','s','전체'],['sortChips','o','new'],['hchips','h','전체'],['dchips','d','전체'],['vchips','v','전체']])for(const x of $(id).children)x.setAttribute('aria-pressed',x.dataset[k]===v);
   render()});
+
+// ===== 상세 필터: 인입 날짜 달력 (일간 / 주간) =====
+let calModeV='d',calYM=today().slice(0,7),inSel=null;
+const inDay=c=>c.createdAt?ymd(new Date(c.createdAt)):'';
+const inOk=c=>!inSel||(()=>{const d=inDay(c);return d>=inSel.from&&d<=inSel.to})();
+function renderInCal(){const el=$('inCal');if(!el)return;
+  const cnt={};for(const c of scopeList()){const d=inDay(c);if(d)cnt[d]=(cnt[d]||0)+1}
+  const [Y,M]=calYM.split('-').map(Number),first=new Date(Y,M-1,1),start=new Date(Y,M-1,1-first.getDay());
+  const last=new Date(Y,M,0),weeks=Math.ceil((first.getDay()+last.getDate())/7),T=today(),W=calModeV==='w';
+  let g='<div class="cG'+(W?' w':'')+'">'+'일월화수목금토'.split('').map((x,i)=>'<div class="dw'+(i===0?' su':i===6?' sa':'')+'">'+x+'</div>').join('')+(W?'<div class="dw">주</div>':'');
+  for(let w=0;w<weeks;w++){let wsum=0;const ws=new Date(start);ws.setDate(start.getDate()+w*7);const wFrom=ymd(ws),we=new Date(ws);we.setDate(ws.getDate()+6);const wTo=ymd(we);
+    const wOn=inSel&&inSel.from===wFrom&&inSel.to===wTo;
+    for(let k=0;k<7;k++){const d=new Date(ws);d.setDate(ws.getDate()+k);const ds=ymd(d),n=cnt[ds]||0;wsum+=n;
+      const on=W?wOn:(inSel&&inSel.from===ds&&inSel.to===ds);
+      g+='<button type="button" class="d'+(d.getMonth()!==M-1?' o':'')+(ds===T?' t':'')+(n?'':' z')+(on?' on':'')+'" data-d="'+ds+'"><i>'+d.getDate()+'</i><b>'+(n||'·')+'</b></button>'}
+    if(W)g+='<button type="button" class="wk'+(wOn?' on':'')+'" data-wf="'+wFrom+'" data-wt="'+wTo+'">'+wsum+'</button>'}
+  g+='</div>';
+  const sel=inSel?(inSel.from===inSel.to?fmtDate(inSel.from):fmtDate(inSel.from)+' ~ '+fmtDate(inSel.to)):'';
+  const selN=inSel?scopeList().filter(inOk).length:0;
+  el.innerHTML='<div class="cH"><button type="button" data-mv="-1" aria-label="이전 달">‹</button><span>'+Y+'년 '+M+'월</span><button type="button" data-mv="1" aria-label="다음 달">›</button></div>'+g+
+    '<div class="cS">'+(inSel?'<span><b>'+esc(sel)+'</b> 인입 '+selN+'명</span><button type="button" data-clr="1">선택 해제</button>':'<span>'+(W?'주를 누르면 그 주 인입 고객만 보여요':'날짜를 누르면 그날 인입 고객만 보여요')+'</span>')+'</div>'}
+$('inCal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.mv){const [Y,M]=calYM.split('-').map(Number);const d=new Date(Y,M-1+ +b.dataset.mv,1);calYM=d.getFullYear()+'-'+pad(d.getMonth()+1);renderInCal();return}
+  if(b.dataset.clr){inSel=null;render();return}
+  let f,t;if(b.dataset.wf){f=b.dataset.wf;t=b.dataset.wt}else if(b.dataset.d){if(calModeV==='w'){const d=new Date(b.dataset.d+'T00:00');const s=new Date(d);s.setDate(d.getDate()-d.getDay());const e2=new Date(s);e2.setDate(s.getDate()+6);f=ymd(s);t=ymd(e2)}else{f=t=b.dataset.d}}else return;
+  inSel=inSel&&inSel.from===f&&inSel.to===t?null:{from:f,to:t};pickId=null;render()});
+$('calMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;calModeV=b.dataset.m;for(const x of $('calMode').children)x.setAttribute('aria-pressed',x===b);inSel=null;render()});
 // ================= 팀 코멘트 (다른 사람 고객에게) =================
 let cmC=null;
 function openCmt(c){cmC=c;$('cmT').textContent='💬 '+c.name+' 님 코멘트';$('cmHint').textContent='담당 '+nameOf(c.ownerId)+' 님 고객이에요. 남긴 코멘트는 담당자 알림에 떠요.';$('cmTxt').value='';$('cmErr').textContent='';show('cm');setTimeout(()=>$('cmTxt').focus(),250)}
