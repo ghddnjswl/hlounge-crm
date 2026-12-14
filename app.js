@@ -550,7 +550,8 @@ function peekHtml(c){if(!peekOpen.has(c.id))return'';const ph=(c.phone||'').repl
 function renderToday(){
   const t=today(),items=[];
   for(const c of list){if(c.callDate&&c.callDate<=t)items.push({c,k:'call',d:c.callDate,tm:c.callTime})}
-  for(const c of all){if(c.stage==='방문예약'&&c.nextAt===t)items.push({c,k:'visit',d:c.nextAt,tm:c.nextTime})}
+  // 오늘 방문 + 날짜 지났는데 아직 결과(방문완료·노쇼·취소)를 안 누른 방문예약
+  for(const c of all){if(c.stage==='방문예약'&&c.nextAt&&c.nextAt<=t&&!c.visitedAt)items.push({c,k:'visit',d:c.nextAt,tm:c.nextTime})}
   // 들어온 시각 기준 가까운 순: 앞으로 할 일(가까운 시간부터) → 이미 지난 오늘 일(최근부터) → 시간 미정 → 지난 날짜 확인
   const nd=new Date(),now=String(nd.getHours()).padStart(2,'0')+':'+String(nd.getMinutes()).padStart(2,'0');
   const mins=h=>{const m=/^(\d{1,2}):(\d{2})/.exec(h||'');return m?+m[1]*60+ +m[2]:null},nm=mins(now);
