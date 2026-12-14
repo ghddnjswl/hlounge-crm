@@ -47,6 +47,8 @@ const nameOf=id=>(staff[id]?.name)||'팀원';
 let colVisited=false;
 // 자동으로 남는 기록(배정 요청·신규 콜 확인·홈페이지 신청 내용)은 코멘트로 안 보이게
 const isSysText=t=>/^\s*(✅\s*(신규 콜|대표님 요청)|\[홈페이지|→\s)/.test(String(t||''));
+// 상담 내용 없이 '방문완료'만 적힌 기록은 카드 미리보기에서 뺌 (카드에 🏠 방문완료 표시가 이미 있음)
+const isBareVisit=n=>n.kind==='visit'&&/^\s*(🏠\s*)?방문\s*완료(\s*\([^·]*\))?\s*$/.test(n.body||'');
 const isSysNote=n=>!!n&&(n.kind==='request'||isSysText(n.body));
 const PIN_USERS=['이능화'];let pins=new Set(),pinsAt={},pinLocal=false;
 const pinOn=()=>!!(meP&&PIN_USERS.includes((meP.name||'').trim()));
@@ -111,7 +113,7 @@ async function loadAll(){
   const [c,p,n]=await Promise.all([sb.from('customers').select('*').order('created_at'),sb.from('profiles').select('*'),sb.from('notes').select('customer_id,kind,body,created_at,author_id').order('created_at',{ascending:false}).limit(2000)]);
   try{Promise.resolve(sb.from('site_info').select('*')).then(r=>{if(r&&r.data){siteInfo={};siteRows={};for(const x of r.data){siteInfo[x.site]=x.mh_addr;siteRows[x.site]=x}if(curView==='side')renderSide();render()}}).catch(()=>{})}catch(e){}
   allNotes=n.data||[];
-  notesBy={};noteTxt={};for(const x of (n.data||[])){const a=(notesBy[x.customer_id]=notesBy[x.customer_id]||[]);if(a.length<2&&!isSysNote(x))a.push(x);noteTxt[x.customer_id]=(noteTxt[x.customer_id]||'')+' '+x.body}
+  notesBy={};noteTxt={};for(const x of (n.data||[])){const a=(notesBy[x.customer_id]=notesBy[x.customer_id]||[]);if(a.length<2&&!isSysNote(x)&&!isBareVisit(x))a.push(x);noteTxt[x.customer_id]=(noteTxt[x.customer_id]||'')+' '+x.body}
   if(c.error||p.error){$('sync').textContent='불러오지 못했어요. 새로고침해 주세요.';return}
   staff={};pending=[];for(const r of p.data){if(r.approved)staff[r.id]=r;else pending.push(r)}
   all=c.data.map(fromRow);list=all.filter(x=>x.ownerId===uid);
