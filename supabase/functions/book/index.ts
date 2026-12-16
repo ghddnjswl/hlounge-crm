@@ -173,6 +173,9 @@ Deno.serve(async (req) => {
     const today = todayKST(), until = addDays(today, 45);
     const base = { today, until, from_h: SLOT_FROM, to_h: SLOT_TO };
     const slug = String(body.site ?? u.searchParams.get("site") ?? "").trim().slice(0, 80);
+    // 발렛 현장(더파크사이드)용 차량번호
+    const car = String(body.car ?? "").replace(/\s+/g, " ").trim().slice(0, 20);
+    const carTxt = car ? " · 🚗 차량 " + car : "";
 
     // ① 현장 링크
     if (slug) {
@@ -196,7 +199,7 @@ Deno.serve(async (req) => {
       if (c) {
         if (recent(c)) return json({ error: "잠시 후 다시 시도해 주세요" }, 429);
         changed = c.stage === "방문예약" && !!c.visit_date && c.visit_date >= today;
-        const memo = "🔗 고객이 예약 링크로 " + (changed ? "일정 변경 " + kDate(c.visit_date) + (c.visit_time ? " " + c.visit_time : "") + " → " : "방문예약 ") + kDate(date) + " " + time + (c.site !== S.site ? " (" + S.site + ")" : "");
+        const memo = "🔗 고객이 예약 링크로 " + (changed ? "일정 변경 " + kDate(c.visit_date) + (c.visit_time ? " " + c.visit_time : "") + " → " : "방문예약 ") + kDate(date) + " " + time + (c.site !== S.site ? " (" + S.site + ")" : "") + carTxt;
         const patch: Record<string, unknown> = { stage: "방문예약", visit_date: date, visit_time: time, visited_at: null, updated_at: nowIso, booked_by_link_at: nowIso, last_memo: memo };
         if (/이름\s*미상/.test(c.name || "") || !c.name) patch.name = name;
         if (!c.site) { patch.site = S.site; patch.grade = S.grade; }
@@ -207,7 +210,7 @@ Deno.serve(async (req) => {
       } else {
         const { data: owner } = await admin.from("profiles").select("id").eq("role", "owner").eq("approved", true).limit(1).single();
         if (!owner) return json({ error: "잠시 후 다시 시도해 주세요" }, 500);
-        const memo = "🔗 예약 링크로 신규 방문예약 " + kDate(date) + " " + time;
+        const memo = "🔗 예약 링크로 신규 방문예약 " + kDate(date) + " " + time + carTxt;
         const { data: ins, error } = await admin.from("customers").insert({
           owner_id: owner.id, created_by: owner.id, name, phone, grade: S.grade, site: S.site, birth: "", addr: "",
           stage: "방문예약", visit_date: date, visit_time: time, heat: "", last_memo: memo, booked_by_link_at: nowIso,
@@ -220,7 +223,7 @@ Deno.serve(async (req) => {
       const { data: o } = await admin.from("profiles").select("name,phone").eq("id", c!.owner_id).maybeSingle();
       await notifyAndCal(admin, c!, {
         title: "📅 " + (isNew ? "신규 방문예약" : changed ? "예약 변경" : "방문예약") + " · " + name + " · " + S.site,
-        body: kDate(date) + " " + time + " · " + phone + (isNew ? " · 배정해 주세요" : " · 고객이 링크로 " + (changed ? "변경" : "예약")),
+        body: kDate(date) + " " + time + " · " + phone + carTxt + (isNew ? " · 배정해 주세요" : " · 고객이 링크로 " + (changed ? "변경" : "예약")),
         url: "./",
       });
       return json({ ok: true, mode: "site", site: S.site, addr: S.addr, name, staff: isNew ? "" : o?.name || "", staff_phone: isNew ? "" : o?.phone || "", visit_date: date, visit_time: time, changed, ...base });
@@ -248,15 +251,15 @@ Deno.serve(async (req) => {
     if (bad) return json({ error: bad }, 400);
     if (recent(c)) return json({ error: "잠시 후 다시 시도해 주세요" }, 429);
     const changed = !!info.visit_date;
-    if (info.visit_date === date && info.visit_time === time) return json({ ok: true, ...info });
+    if (info.visit_date === date && info.visit_time === time && !car) return json({ ok: true, ...info });
     const nowIso = new Date().toISOString();
-    const memo = (changed ? "🔗 고객이 예약 링크로 일정 변경 " + kDate(info.visit_date) + (info.visit_time ? " " + info.visit_time : "") + " → " : "🔗 고객이 예약 링크로 방문예약 ") + kDate(date) + " " + time;
+    const memo = (changed ? "🔗 고객이 예약 링크로 일정 변경 " + kDate(info.visit_date) + (info.visit_time ? " " + info.visit_time : "") + " → " : "🔗 고객이 예약 링크로 방문예약 ") + kDate(date) + " " + time + carTxt;
     const { data: up, error } = await admin.from("customers").update({
       stage: "방문예약", visit_date: date, visit_time: time, visited_at: null, updated_at: nowIso, booked_by_link_at: nowIso, last_memo: memo,
     }).eq("id", c.id).select("*").single();
     if (error) return json({ error: "저장하지 못했어요. 담당자에게 연락 부탁드려요" }, 500);
     await admin.from("notes").insert({ customer_id: c.id, kind: "vplan", body: memo, author_id: c.owner_id });
-    await notifyAndCal(admin, up, { title: "📅 " + (changed ? "예약 변경" : "방문예약") + " · " + (c.name || "고객") + (c.site ? " · " + c.site : ""), body: kDate(date) + " " + time + " · 고객이 링크로 " + (changed ? "변경" : "예약") + "했어요", url: "./" });
+    await notifyAndCal(admin, up, { title: "📅 " + (changed ? "예약 변경" : "방문예약") + " · " + (c.name || "고객") + (c.site ? " · " + c.site : ""), body: kDate(date) + " " + time + carTxt + " · 고객이 링크로 " + (changed ? "변경" : "예약") + "했어요", url: "./" });
     return json({ ok: true, ...info, visit_date: date, visit_time: time, changed });
   } catch (e) {
     return json({ error: String((e as Error)?.message ?? e) }, 500);
