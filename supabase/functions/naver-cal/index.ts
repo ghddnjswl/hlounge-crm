@@ -37,20 +37,33 @@ async function dav(method: string, url: string, body?: string, depth = "0", ctyp
   return { status: r.status, text: await r.text(), r };
 }
 
-// 같은 고객(UID)으로 캘린더에 남아 있는 일정을 모두 지움 (날짜를 바꿔도 예전 일정이 남지 않게)
-async function clearUid(href: string, uid: string) {
+// 이 고객의 일정을 캘린더에서 모두 찾아 지움 (날짜 변경·취소 때 예전 일정이 남지 않게)
+// UID로 찾고, 안 되면 최근~앞으로의 일정 중 "이름 님 방문" + 연락처가 같은 것도 찾아 지움
+async function clearUid(href: string, uid: string, name = "", phone = "") {
   const coll = href.replace(/[^/]+$/, "");
-  const q = `<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:prop-filter name="UID"><c:text-match collation="i;octet">${uid}</c:text-match></c:prop-filter></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
   const hrefs = new Set<string>();
-  try {
-    const r = await dav("REPORT", abs(coll), q, "1");
-    for (const m of r.text.matchAll(/<(?:[\w-]+:)?response[\s>][\s\S]*?<\/(?:[\w-]+:)?response>/gi)) {
-      // 안전장치: 실제 내용에 이 고객 UID가 있는 일정만 지움
-      if (dec(m[0]).includes("UID:" + uid)) { const h = hrefIn(m[0]); if (h) hrefs.add(h); }
+  const unfold = (s: string) => dec(s).replace(/\r?\n[ \t]/g, "");
+  const mine = (d: string) => d.includes("UID:" + uid) || (!!name && !!phone && d.includes(name + " 님 방문") && d.includes(phone));
+  const scan = (xml: string) => {
+    for (const m of xml.matchAll(/<(?:[\w-]+:)?response[\s>][\s\S]*?<\/(?:[\w-]+:)?response>/gi)) {
+      if (mine(unfold(m[0]))) { const h = hrefIn(m[0]); if (h && !h.endsWith("/")) hrefs.add(h); }
     }
-  } catch (_) { /* 검색이 안 되면 아래 기본 주소만 지움 */ }
+  };
+  const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "") + "T000000Z";
+  const now = Date.now();
+  const filters = [
+    `<c:comp-filter name="VEVENT"><c:prop-filter name="UID"><c:text-match collation="i;octet">${uid}</c:text-match></c:prop-filter></c:comp-filter>`,
+    `<c:comp-filter name="VEVENT"><c:time-range start="${ymd(new Date(now - 90 * 864e5))}" end="${ymd(new Date(now + 240 * 864e5))}"/></c:comp-filter>`,
+  ];
+  for (const f of filters) {
+    try {
+      const r = await dav("REPORT", abs(coll), `<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR">${f}</c:comp-filter></c:filter></c:calendar-query>`, "1");
+      scan(r.text);
+    } catch (_) { /* 다음 방법 */ }
+  }
   hrefs.add(href);
   for (const h of hrefs) { try { await dav("DELETE", abs(h)); } catch (_) { /* 다음 */ } }
+  return hrefs.size;
 }
 
 async function calendars() {
@@ -124,12 +137,6 @@ Deno.serve(async (req) => {
     const { data: c } = await admin.from("customers").select("*").eq("id", customer_id).single();
     if (!c) return json({ error: "customer" }, 404);
 
-    if (action === "delete" || c.stage !== "방문예약" || !c.visit_date) {
-      if (c.naver_href) await clearUid(c.naver_href, c.id + "@hlounge-crm");
-      await admin.from("customers").update({ naver_href: "", naver_status: "" }).eq("id", c.id);
-      return json({ ok: true, removed: !!c.naver_href });
-    }
-
     let href = c.naver_href;
     if (!href) {
       const cals = await calendars();
@@ -137,8 +144,15 @@ Deno.serve(async (req) => {
       if (!cal) return json({ error: "'" + CAL_NAME + "' 캘린더를 찾지 못했어요", calendars: cals.map((x) => x.name) }, 404);
       href = (cal.href.endsWith("/") ? cal.href : cal.href + "/") + c.id + ".ics";
     }
+
+    // 취소·삭제·방문예약 아님 → 이 고객 일정을 모두 지움 (주소가 저장 안 된 일정도 찾아서)
+    if (action === "delete" || c.stage !== "방문예약" || !c.visit_date) {
+      const n = await clearUid(href, c.id + "@hlounge-crm", c.name, c.phone);
+      await admin.from("customers").update({ naver_href: "", naver_status: "" }).eq("id", c.id);
+      return json({ ok: true, removed: n });
+    }
     const { data: o } = await admin.from("profiles").select("name").eq("id", c.owner_id).single();
-    await clearUid(href, c.id + "@hlounge-crm");
+    await clearUid(href, c.id + "@hlounge-crm", c.name, c.phone);
     const put = await dav("PUT", abs(href), ics(c, o?.name ?? ""), "0", "text/calendar; charset=utf-8");
     if (put.status >= 300) {
       await admin.from("customers").update({ naver_status: "fail" }).eq("id", c.id);

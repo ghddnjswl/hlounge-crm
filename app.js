@@ -534,7 +534,7 @@ $('siteHchips').addEventListener('click',e=>{const b=e.target.closest('button');
 $('siteCards').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=all.find(x=>x.id===b.closest('[data-id]').dataset.id);if(!c)return;if(b.dataset.a==='sms'){openSms(c);return}if(b.dataset.a==='copy')openCopy(c);else open(c,(canEdit(c))?b.dataset.a:'view')});
 $('delBtn').addEventListener('click',()=>{$('cfmTxt').textContent=(editing?.name||'')+' 님의 정보와 통화 기록이 모두 지워지고 되돌릴 수 없어요.';show('cfm')});
 $('cfmNo').addEventListener('click',()=>close('cfm'));
-$('cfmYes').addEventListener('click',async()=>{if(editing){if(editing.naverHref){try{await sb.functions.invoke('naver-cal',{body:{action:'delete',customer_id:editing.id}})}catch(_){}}await sb.from('customers').delete().eq('id',editing.id)}close('cfm');close('dlg');loadAll()});
+$('cfmYes').addEventListener('click',async()=>{if(editing){try{await sb.functions.invoke('naver-cal',{body:{action:'delete',customer_id:editing.id}})}catch(_){}await sb.from('customers').delete().eq('id',editing.id)}close('cfm');close('dlg');loadAll()});
 
 
 // ================= 오늘 할 일 (시간순) =================
@@ -633,7 +633,7 @@ $('resForm').addEventListener('submit',async e=>{e.preventDefault();const c=resC
   try{const {error}=await sb.from('customers').update(row).eq('id',c.id);if(error)throw error;
     await sb.from('notes').insert({customer_id:c.id,kind,body});
     close('res');toast(RESL[kind]+' 저장했어요'+(row.call_date?' · 다음 콜 '+fmtDate(row.call_date)+(row.call_time?' '+row.call_time:''):''));
-    if(resR==='visit'||(resR==='drop'&&c.naverHref))sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}}).then(()=>loadAll());
+    if(resR==='visit'||resR==='drop')sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}}).then(()=>loadAll());
     loadAll();
   }catch(err){$('rErr').textContent=/call_miss/.test(err?.message||'')?'설정 SQL(07)을 먼저 실행해 주세요.':'저장하지 못했어요. ('+(err?.message||'')+')'}
   finally{$('resSave').disabled=false}
@@ -731,7 +731,7 @@ async function vrClear(c,body){const t=new Date().toISOString();
   const {error}=await sb.from('customers').update({stage:'관심고객',visit_date:null,visit_time:'',updated_at:t}).eq('id',c.id);
   if(error){toast('저장하지 못했어요');return false}
   await sb.from('notes').insert({customer_id:c.id,kind:'memo',body});
-  if(c.naverHref)sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}}).catch(()=>{});
+  sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}}).catch(()=>{});
   c.stage='관심고객';c.nextAt='';c.nextTime='';return true}
 $('vrX').addEventListener('click',()=>close('vr'));
 $('vrBody').addEventListener('click',async e=>{const b=e.target.closest('[data-r]');if(!b||!vrC)return;const c=vrC,r=b.dataset.r;
@@ -1063,7 +1063,7 @@ async function setVisit(c,st){if(visSt(c)===st)return;const on=st==='방문완�
   if(error){toast(/visited_at/.test(error.message||'')?'13 SQL을 먼저 실행해 주세요':'저장하지 못했어요');return}
   await sb.from('notes').insert({customer_id:c.id,kind:on?'visit':'memo',...(on?{created_at:vt}:{}),body:on?'🏠 방문완료':'방문 여부 미정으로 바꿈'+(wasRes?' (예약 취소)':'')});
   c.visitedAt=on?vt:'';c.stage='관심고객';c.nextAt='';toast(on?'방문완료로 체크했어요':'미정으로 바꿨어요');
-  if(wasRes&&c.naverHref)sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}}).catch(()=>{});openView(c);loadAll()}
+  if(wasRes)sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}}).catch(()=>{});openView(c);loadAll()}
 async function setHeatQuick(c,h){const nh=c.heat===h?'':h;const {error}=await sb.from('customers').update({heat:nh,updated_at:new Date().toISOString()}).eq('id',c.id);
   if(error){toast('저장하지 못했어요');return}c.heat=nh;for(const b of $('vHeat').children)b.setAttribute('aria-pressed',b.dataset.vh===nh);toast(nh?'감도 '+nh+' '+HEAT[nh]+'(으)로 바꿨어요':'감도를 지웠어요');loadAll()}
 let csC=null;

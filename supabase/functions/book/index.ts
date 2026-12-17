@@ -89,20 +89,33 @@ async function dav(method: string, url: string, body?: string, depth = "0", ctyp
   const r = await fetch(url, { method, headers: { Authorization: AUTH, "Content-Type": ctype, Depth: depth }, body });
   return { status: r.status, text: await r.text() };
 }
-// 같은 고객(UID)으로 캘린더에 남아 있는 일정을 모두 지움 (날짜를 바꿔도 예전 일정이 남지 않게)
-async function clearUid(href: string, uid: string) {
+// 이 고객의 일정을 캘린더에서 모두 찾아 지움 (날짜 변경·취소 때 예전 일정이 남지 않게)
+// UID로 찾고, 안 되면 최근~앞으로의 일정 중 "이름 님 방문" + 연락처가 같은 것도 찾아 지움
+async function clearUid(href: string, uid: string, name = "", phone = "") {
   const coll = href.replace(/[^/]+$/, "");
-  const q = `<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:prop-filter name="UID"><c:text-match collation="i;octet">${uid}</c:text-match></c:prop-filter></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
   const hrefs = new Set<string>();
-  try {
-    const r = await dav("REPORT", abs(coll), q, "1");
-    for (const m of r.text.matchAll(/<(?:[\w-]+:)?response[\s>][\s\S]*?<\/(?:[\w-]+:)?response>/gi)) {
-      // 안전장치: 실제 내용에 이 고객 UID가 있는 일정만 지움
-      if (dec(m[0]).includes("UID:" + uid)) { const h = hrefIn(m[0]); if (h) hrefs.add(h); }
+  const unfold = (s: string) => dec(s).replace(/\r?\n[ \t]/g, "");
+  const mine = (d: string) => d.includes("UID:" + uid) || (!!name && !!phone && d.includes(name + " 님 방문") && d.includes(phone));
+  const scan = (xml: string) => {
+    for (const m of xml.matchAll(/<(?:[\w-]+:)?response[\s>][\s\S]*?<\/(?:[\w-]+:)?response>/gi)) {
+      if (mine(unfold(m[0]))) { const h = hrefIn(m[0]); if (h && !h.endsWith("/")) hrefs.add(h); }
     }
-  } catch (_) { /* 검색이 안 되면 아래 기본 주소만 지움 */ }
+  };
+  const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "") + "T000000Z";
+  const now = Date.now();
+  const filters = [
+    `<c:comp-filter name="VEVENT"><c:prop-filter name="UID"><c:text-match collation="i;octet">${uid}</c:text-match></c:prop-filter></c:comp-filter>`,
+    `<c:comp-filter name="VEVENT"><c:time-range start="${ymd(new Date(now - 90 * 864e5))}" end="${ymd(new Date(now + 240 * 864e5))}"/></c:comp-filter>`,
+  ];
+  for (const f of filters) {
+    try {
+      const r = await dav("REPORT", abs(coll), `<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR">${f}</c:comp-filter></c:filter></c:calendar-query>`, "1");
+      scan(r.text);
+    } catch (_) { /* 다음 방법 */ }
+  }
   hrefs.add(href);
   for (const h of hrefs) { try { await dav("DELETE", abs(h)); } catch (_) { /* 다음 */ } }
+  return hrefs.size;
 }
 
 async function calendarHref() {
@@ -166,7 +179,7 @@ async function notifyAndCal(admin: Admin, c: Record<string, any>, payload: unkno
       let href = c.naver_href;
       if (!href) { const cal = await calendarHref(); if (cal) href = (cal.endsWith("/") ? cal : cal + "/") + c.id + ".ics"; }
       if (href) {
-        await clearUid(href, c.id + "@hlounge-crm");
+        await clearUid(href, c.id + "@hlounge-crm", c.name, c.phone);
         const put = await dav("PUT", abs(href), ics(c), "0", "text/calendar; charset=utf-8");
         await admin.from("customers").update(put.status < 300 ? { naver_href: href, naver_status: "ok" } : { naver_status: "fail" }).eq("id", c.id);
       }
