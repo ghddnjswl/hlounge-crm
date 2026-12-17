@@ -88,7 +88,36 @@ $('authForm').addEventListener('submit',async e=>{
   }catch(err){const m=String(err?.message||'');$('aErr').textContent=/Invalid login/i.test(m)?'이메일이나 비밀번호가 맞지 않아요.':/already registered/i.test(m)?'이미 가입된 이메일이에요. 로그인해 주세요.':/Email not confirmed/i.test(m)?'가입 확인 메일의 링크를 먼저 눌러 주세요.':'잠시 후 다시 해 주세요. ('+m+')'}
   finally{$('aGo').disabled=false}
 });
-async function logout(){await sb.auth.signOut();location.reload()}
+async function logout(){
+  // 이 폰의 알림 등록을 지우고 로그아웃 (다른 사람이 로그인해도 내 알림이 이 폰으로 안 오게)
+  try{const reg=await navigator.serviceWorker?.ready;const s=reg&&await reg.pushManager.getSubscription();if(s){const ep=s.endpoint;await sb.from('push_subs').delete().eq('endpoint',ep);try{await s.unsubscribe()}catch(_){}}}catch(_){}
+  try{localStorage.removeItem('crmLockId');localStorage.removeItem('crmHidAt')}catch(_){}
+  await sb.auth.signOut();location.reload()}
+// ================= 생체인식 잠금 (Face ID·지문) =================
+const LK={get id(){try{return localStorage.getItem('crmLockId')||''}catch(_){return''}},set id(v){try{v?localStorage.setItem('crmLockId',v):localStorage.removeItem('crmLockId')}catch(_){}}};
+const b64e=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),ch=>ch.charCodeAt(0))};
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function lockSupported(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(_){return false}}
+function lockBtnUI(){const b=$('lockBtn');if(!b)return;b.setAttribute('aria-pressed',!!LK.id);b.textContent=LK.id?'🔒 잠금 켜짐':'🔒 잠금'}
+(async()=>{if(await lockSupported()){$('lockBtn').hidden=false;lockBtnUI()}})();
+$('lockBtn').addEventListener('click',async()=>{
+  if(LK.id){if(confirm('Face ID·지문 잠금을 끌까요?')){LK.id='';lockBtnUI();toast('잠금을 껐어요')}return}
+  try{const cr=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'H LOUNGE 고객관리'},
+      user:{id:rnd(16),name:(meP&&meP.name)||'고객관리',displayName:(meP&&meP.name)||'고객관리'},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
+    if(!cr)throw new Error('취소');LK.id=b64e(cr.rawId);lockBtnUI();toast('잠금을 켰어요. 다음부터 Face ID·지문으로 열어요')}
+  catch(e){toast('잠금을 켜지 못했어요'+(e&&e.name==='NotAllowedError'?' (취소됨)':''))}});
+function showLock(){if(!LK.id)return;$('lockScr').hidden=false;$('lkErr').textContent=''}
+async function unlock(){$('lkErr').textContent='';
+  try{const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:b64d(LK.id)}],userVerification:'required',timeout:60000}});
+    if(a){$('lockScr').hidden=true;try{localStorage.removeItem('crmHidAt')}catch(_){}}}
+  catch(e){$('lkErr').textContent='열지 못했어요. 다시 눌러 주세요'}}
+$('lkGo').addEventListener('click',unlock);
+$('lkOut').addEventListener('click',logout);
+// 앱을 1분 넘게 벗어났다 돌아오면 다시 잠금
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden)localStorage.setItem('crmHidAt',String(Date.now()));else{const t=+localStorage.getItem('crmHidAt')||0;if(LK.id&&t&&Date.now()-t>60e3)showLock()}}catch(_){}});
 $('logout').addEventListener('click',logout);$('waitOut').addEventListener('click',logout);
 
 let started=false,chan=null,waitTimer=null;
