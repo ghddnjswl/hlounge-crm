@@ -116,6 +116,9 @@ async function unlock(){$('lkErr').textContent='';
   catch(e){$('lkErr').textContent='열지 못했어요. 다시 눌러 주세요'}}
 $('lkGo').addEventListener('click',unlock);
 $('lkOut').addEventListener('click',logout);
+// 화면을 켜 둔 채 15분 동안 아무것도 안 누르면 잠금 (분실 대비 · 로그인은 유지돼서 알림은 계속 와요)
+let lastAct=Date.now();for(const ev of ['pointerdown','keydown','touchstart','scroll'])document.addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true});
+setInterval(()=>{if(LK.id&&$('lockScr').hidden&&!document.hidden&&Date.now()-lastAct>15*60e3)showLock()},30e3);
 // 앱을 1분 넘게 벗어났다 돌아오면 다시 잠금
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden)localStorage.setItem('crmHidAt',String(Date.now()));else{const t=+localStorage.getItem('crmHidAt')||0;if(LK.id&&t&&Date.now()-t>60e3)showLock()}}catch(_){}});
 $('logout').addEventListener('click',logout);$('waitOut').addEventListener('click',logout);
