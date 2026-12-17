@@ -937,9 +937,11 @@ function renderSide(){
     return '<div class="sdRow" data-site="'+esc(x.n)+'"><div class="nm2">'+esc(x.n)+((sd||r.side_fee)?'<small>'+esc([sd?r.side_name:'',sd?r.side_phone:'',r.side_fee?'수수료 '+r.side_fee:''].filter(Boolean).join(' · ')||'담당자 정보 없음')+'</small>':'')+'</div><span class="k '+(sd?'side':'direct')+'">'+(sd?'🤝 사이드':'직접')+'</span></div>'}).join('');
 }
 async function setSideStatus(c,st){const t=new Date().toISOString();const ns=c.sideStatus===st?'':st;
-  const row={side_status:ns,updated_at:t};if(ns==='전달'&&!c.sideAt)row.side_at=t;
+  // 사이드 전달은 고객이 들어온(인입) 시각으로 기록 (방문완료처럼, 코멘트 위로 튀지 않게)
+  const inAt=(()=>{const d=new Date(c.createdAt||'');return isNaN(d)||d>new Date()?t:d.toISOString()})();
+  const row={side_status:ns,updated_at:t};if(ns==='전달'&&!c.sideAt)row.side_at=inAt;
   const {error}=await sb.from('customers').update(row).eq('id',c.id);if(error){toast('저장하지 못했어요 (09 SQL 실행 필요)');return}
-  if(ns)await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'🤝 사이드 '+ns+((siteRow(c.site)||{}).side_name?' ('+siteRow(c.site).side_name+')':'')});
+  if(ns)await sb.from('notes').insert({customer_id:c.id,kind:'memo',...(ns==='전달'?{created_at:c.sideAt||inAt}:{}),body:'🤝 사이드 '+ns+((siteRow(c.site)||{}).side_name?' ('+siteRow(c.site).side_name+')':'')});
   toast(ns?'사이드 '+ns+'(으)로 바꿨어요':'사이드 상태를 지웠어요');loadAll()}
 $('sdSiteF').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdSite=b.dataset.s;renderSide()});
 $('sdStat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdF=b.dataset.f;renderSide()});
