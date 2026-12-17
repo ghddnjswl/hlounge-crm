@@ -99,6 +99,9 @@ Deno.serve(async (req) => {
       const { data: team } = await admin.from("profiles").select("id,name,role").eq("approved", true);
       const ownerName = (team ?? []).find((p: { id: string }) => p.id === c.owner_id)?.name ?? "";
       targets = [...new Set([c.owner_id, ...(team ?? []).filter((p: { role: string }) => p.role !== "owner").map((p: { id: string }) => p.id)])];
+      // 직원이 배정했으면 대표에게도 알림
+      if (me.role !== "owner") for (const p of team ?? []) if ((p as { role: string }).role === "owner") targets.push((p as { id: string }).id);
+      targets = [...new Set(targets)];
       payload = {
         title: "📌 " + (me.name || "대표") + "님이 " + (ownerName ? ownerName + "님께 " : "") + "고객을 배정했어요",
         body: [c.name, c.phone, c.site].filter(Boolean).join(" · ") + (c.todo ? "\n요청: " + c.todo : ""),
