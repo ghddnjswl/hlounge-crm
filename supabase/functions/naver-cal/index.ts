@@ -46,7 +46,9 @@ async function clearUid(href: string, uid: string, name = "", phone = "", deep =
   const unfold = (s: string) => dec(s).replace(/\r?\n[ \t]/g, "");
   const pd = (phone || "").replace(/\D/g, "");
   // 연락처 숫자가 일정 내용에 들어 있으면 이 고객 일정으로 봄 (네이버가 글자를 바꿔 저장해도 숫자는 남아서)
-  const mine = (d: string) => d.includes("UID:" + uid) || (!!name && !!phone && d.includes(name + " 님 방문") && d.includes(phone)) || (pd.length >= 9 && d.replace(/\D/g, "").includes(pd));
+  // 이 고객 일정: UID가 같거나, 제목에 "이름 님 방문"이 있고 (연락처가 있으면) 연락처 숫자도 같음
+  const titled = (d: string) => !!name && d.includes(name + " 님 방문");
+  const mine = (d: string) => d.includes("UID:" + uid) || (titled(d) && (pd.length < 9 || d.replace(/\D/g, "").includes(pd)));
   let sample = "";
   const peek = (d: string) => { const u = (d.match(/UID:[^\r\n<]{0,60}/) || [""])[0]; const s = (d.match(/SUMMARY:[^\r\n<]{0,40}/) || [""])[0]; return (u + " " + s).trim() || d.replace(/\s+/g, " ").slice(0, 120); };
   const resps = (xml: string) => [...xml.matchAll(/<(?:[\w-]+:)?response[\s>][\s\S]*?<\/(?:[\w-]+:)?response>/gi)].map((m) => m[0]);
@@ -72,19 +74,26 @@ async function clearUid(href: string, uid: string, name = "", phone = "", deep =
   }
   // 그래도 못 찾으면: 이 캘린더 목록을 받아 최근 바뀐 일정만 하나씩 열어 봄
   if (!hrefs.size && deep) {
-    try {
-      const r = await dav("PROPFIND", abs(coll0), `<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getlastmodified/><d:getetag/></d:prop></d:propfind>`, "1");
-      const items = resps(r.text).map((x) => ({ h: hrefIn(x), t: Date.parse(dec(tag(x, "getlastmodified")) || "") || 0 }))
-        .filter((x) => x.h && !x.h.endsWith("/"))
-        .sort((a, b) => b.t - a.t).slice(0, 300);
-      let hit = 0;
-      for (let i = 0; i < items.length; i += 10) {
-        await Promise.all(items.slice(i, i + 10).map(async (x) => {
-          try { const g = await dav("GET", abs(x.h)); const d = unfold(g.text); if (!sample.startsWith("찾은것") && x === items[0]) sample = "최근일정 " + peek(d); if (g.status < 300 && mine(d)) { hrefs.add(x.h); hit++; sample = "찾은것 " + peek(d); } } catch (_) { /* 다음 */ }
-        }));
-      }
-      diag.push("P" + r.status + "/" + items.length + "/" + hit);
-    } catch (_) { diag.push("PERR"); }
+    let total = 0, hit = 0, named = 0;
+    for (const coll of colls) {
+      try {
+        const r = await dav("PROPFIND", abs(coll), `<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>`, "1");
+        const items = resps(r.text).map((x) => hrefIn(x)).filter((x) => x && !x.endsWith("/")).slice(0, 1500);
+        total += items.length;
+        for (let i = 0; i < items.length; i += 15) {
+          await Promise.all(items.slice(i, i + 15).map(async (x) => {
+            try {
+              const g = await dav("GET", abs(x));
+              const d = unfold(g.text);
+              if (titled(d)) { named++; if (!sample.startsWith("찾은것")) sample = "이름일치 " + peek(d); }
+              if (g.status < 300 && mine(d)) { hrefs.add(x); hit++; sample = "찾은것 " + peek(d); }
+            } catch (_) { /* 다음 */ }
+          }));
+        }
+      } catch (_) { diag.push("PERR"); }
+      if (hrefs.size) break;
+    }
+    diag.push("P" + colls.length + "캘린더/" + total + "개/이름" + named + "/찾음" + hit);
   }
   const found = hrefs.size;
   hrefs.add(href);
@@ -94,7 +103,7 @@ async function clearUid(href: string, uid: string, name = "", phone = "", deep =
     try { const r = await dav("DELETE", abs(h)); res.push(String(r.status)); if (r.status >= 200 && r.status < 300) gone++; }
     catch (e) { res.push("ERR"); }
   }
-  return { found, gone, res: [...res, ...diag, "내번호끝 " + pd.slice(-4), sample.slice(0, 160)] };
+  return { found, gone, res: [...res, ...diag, "번호" + (pd ? "있음" : "없음"), sample.slice(0, 160)] };
 }
 
 async function calendars() {
