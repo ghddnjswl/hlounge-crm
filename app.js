@@ -369,7 +369,7 @@ function open(c,mode,preTo){
   if(ownerAdd){for(const x of $('fInq').children)x.setAttribute('aria-pressed',x.dataset.q==='인콜');$('dTitle').textContent='고객 추가 · 담당자 지정';$('fTodo').value='바로 콜 부탁해요'}$('pasteBox').open=false;$('pasteTxt').value='';$('pasteMsg').textContent='';
   loadNotes(c);
   // 담당자가 대표 요청 고객을 처음 열면 '확인'으로 표시
-  if(c&&c.todo&&c.ownerId===uid&&!c.todoSeenAt&&!/배정해 주세요/.test(c.todo)){const t=new Date().toISOString();c.todoSeenAt=t;sb.from('customers').update({todo_seen_at:t}).eq('id',c.id).then(()=>{})}
+  autoReq(c);
   show('dlg');const sbx=$('form').querySelector('.sb');if(sbx)sbx.scrollTop=0;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
 async function save(e){
@@ -496,7 +496,7 @@ $('assignTop').addEventListener('click',()=>open(null,'assign'));
 $('fWho').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||!b.dataset.sid)return;assignTo=b.dataset.sid;for(const x of $('fWho').children)x.setAttribute('aria-checked',x===b)});
 $('fInq').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';for(const x of $('fInq').children)x.setAttribute('aria-pressed',on&&x===b)});
 $('todoQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('fTodo').value=b.textContent});
-const cardClick=src=>e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=src().find(x=>x.id===b.closest('[data-id]').dataset.id);if(!c)return;if(b.dataset.a==='copy')openCopy(c);else if(b.dataset.a==='sms')openSms(c);else if(b.dataset.a==='reqdone')reqDone(c);else if(b.dataset.a==='reqopen'){reqDone(c);openView(c)}else if(b.dataset.a==='cmt')openCmt(c);else open(c,b.dataset.a)};
+const cardClick=src=>e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=src().find(x=>x.id===b.closest('[data-id]').dataset.id);if(!c)return;if(b.dataset.a==='copy')openCopy(c);else if(b.dataset.a==='sms')openSms(c);else if(b.dataset.a==='reqdone')reqDone(c);else if(b.dataset.a==='reqopen'){openView(c)}else if(b.dataset.a==='cmt')openCmt(c);else open(c,b.dataset.a)};
 $('todoList').addEventListener('click',e=>{e.stopPropagation();cardClick(()=>list)(e)});
 $('meView').addEventListener('click',e=>{if(e.target.closest('#todoList,#tl,#tlDone'))return;cardClick(()=>all)(e)});
 // 고객 탭 범위: 담당자별(이능화 / 홍지훈 …) 또는 전체
@@ -743,7 +743,11 @@ $('pasteGo').addEventListener('click',()=>{const r=parsePaste($('pasteTxt').valu
   $('pasteMsg').textContent=got.length?'✓ '+got.join(' · ')+' 채웠어요. 확인하고 저장하세요.':'알아볼 수 있는 내용이 없어요. 이름·번호를 같이 붙여넣어 주세요.';
   if(got.length)$('pasteBox').open=false});
 
-async function reqDone(c){const t=new Date().toISOString();
+// 배정받은 콜: 담당자가 고객 정보를 열기만 해도 자동 확인 처리
+const reqBusy=new Set();
+const isMyReq=c=>!!(c&&c.todo&&c.ownerId===uid&&!/배정해 주세요/.test(c.todo));
+function autoReq(c){if(isMyReq(c)&&!reqBusy.has(c.id))reqDone(c)}
+async function reqDone(c){if(reqBusy.has(c.id))return;reqBusy.add(c.id);setTimeout(()=>reqBusy.delete(c.id),10e3);const t=new Date().toISOString();
   const {error}=await sb.from('customers').update({todo:'',todo_at:null,todo_done_at:t,todo_seen_at:c.todoSeenAt||t,updated_at:t}).eq('id',c.id);
   if(error){toast('처리하지 못했어요');return}
   await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'✅ 신규 콜 확인 ('+(c.todo||'')+')'});toast('확인했어요');loadAll()}
@@ -864,7 +868,7 @@ async function vNewSave(){const c=vC,ta=$('vNewT'),b=$('vNewS');const t=(ta.valu
       await sb.from('customers').update(up).eq('id',c.id);c.memo=t;c.updatedAt=up.updated_at;if('todo' in up)c.todo=''}
     ta.value='';vNewShow(false);toast('✓ 기록했어요');await vLoadLogs(c);loadAll()
   }catch(e){toast('저장하지 못했어요. 다시 해 주세요.')}finally{b.disabled=false}}
-async function openView(c){vC=c;const canEd=canEdit(c),ph=(c.phone||'').replace(/[^0-9+]/g,'');
+async function openView(c){vC=c;autoReq(c);const canEd=canEdit(c),ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('vT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+vSiteHtml(c,canEd);
   const rows=[['성명',c.name,'name'],['연락처',c.phone,'phone'],['생년월일',c.birth,'birth'],['거주지',c.addr,'addr'],['문의유형',c.stage+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')],['특이사항',hpNote(c)],
 ['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRow(c.site).side_name,siteRow(c.site).side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',c.sideStatus||'미전달']]:[]),['수수료',(siteRow(c.site)||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]||(r[2]&&canEd));
