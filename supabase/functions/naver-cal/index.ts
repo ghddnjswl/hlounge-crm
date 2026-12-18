@@ -38,38 +38,59 @@ async function dav(method: string, url: string, body?: string, depth = "0", ctyp
 }
 
 // 이 고객의 일정을 캘린더에서 모두 찾아 지움 (날짜 변경·취소 때 예전 일정이 남지 않게)
-// UID로 찾고, 안 되면 최근~앞으로의 일정 중 "이름 님 방문" + 연락처가 같은 것도 찾아 지움
-async function clearUid(href: string, uid: string, name = "", phone = "") {
-  const coll = href.replace(/[^/]+$/, "");
+// 1) UID 검색 2) 기간 검색 3) 목록을 받아 하나씩 열어 보기 — 이 고객 UID 또는 "이름 님 방문"+연락처가 같은 일정만 지움
+async function clearUid(href: string, uid: string, name = "", phone = "", deep = false) {
+  const coll0 = href.replace(/[^/]+$/, "");
   const hrefs = new Set<string>();
+  const diag: string[] = [];
   const unfold = (s: string) => dec(s).replace(/\r?\n[ \t]/g, "");
   const mine = (d: string) => d.includes("UID:" + uid) || (!!name && !!phone && d.includes(name + " 님 방문") && d.includes(phone));
-  const scan = (xml: string) => {
-    for (const m of xml.matchAll(/<(?:[\w-]+:)?response[\s>][\s\S]*?<\/(?:[\w-]+:)?response>/gi)) {
-      if (mine(unfold(m[0]))) { const h = hrefIn(m[0]); if (h && !h.endsWith("/")) hrefs.add(h); }
-    }
-  };
+  const resps = (xml: string) => [...xml.matchAll(/<(?:[\w-]+:)?response[\s>][\s\S]*?<\/(?:[\w-]+:)?response>/gi)].map((m) => m[0]);
   const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "") + "T000000Z";
   const now = Date.now();
   const filters = [
     `<c:comp-filter name="VEVENT"><c:prop-filter name="UID"><c:text-match collation="i;octet">${uid}</c:text-match></c:prop-filter></c:comp-filter>`,
     `<c:comp-filter name="VEVENT"><c:time-range start="${ymd(new Date(now - 90 * 864e5))}" end="${ymd(new Date(now + 240 * 864e5))}"/></c:comp-filter>`,
   ];
-  for (const f of filters) {
+  // 이 캘린더 + 계정의 다른 캘린더까지
+  const colls = [coll0];
+  try { for (const c of await calendars()) { const x = c.href.endsWith("/") ? c.href : c.href + "/"; if (!colls.includes(x)) colls.push(x); } } catch (_) { /* 그대로 */ }
+  for (const coll of colls) {
+    for (const f of filters) {
+      try {
+        const r = await dav("REPORT", abs(coll), `<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR">${f}</c:comp-filter></c:filter></c:calendar-query>`, "1");
+        const rs = resps(r.text);
+        let hit = 0;
+        for (const x of rs) if (mine(unfold(x))) { const h = hrefIn(x); if (h && !h.endsWith("/")) { hrefs.add(h); hit++; } }
+        if (coll === coll0) diag.push("R" + r.status + "/" + rs.length + "/" + hit);
+      } catch (e) { if (coll === coll0) diag.push("RERR"); }
+    }
+  }
+  // 그래도 못 찾으면: 이 캘린더 목록을 받아 최근 바뀐 일정만 하나씩 열어 봄
+  if (!hrefs.size && deep) {
     try {
-      const r = await dav("REPORT", abs(coll), `<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR">${f}</c:comp-filter></c:filter></c:calendar-query>`, "1");
-      scan(r.text);
-    } catch (_) { /* 다음 방법 */ }
+      const r = await dav("PROPFIND", abs(coll0), `<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getlastmodified/><d:getetag/></d:prop></d:propfind>`, "1");
+      const items = resps(r.text).map((x) => ({ h: hrefIn(x), t: Date.parse(dec(tag(x, "getlastmodified")) || "") || 0 }))
+        .filter((x) => x.h && !x.h.endsWith("/"))
+        .sort((a, b) => b.t - a.t).slice(0, 300);
+      let hit = 0;
+      for (let i = 0; i < items.length; i += 10) {
+        await Promise.all(items.slice(i, i + 10).map(async (x) => {
+          try { const g = await dav("GET", abs(x.h)); if (g.status < 300 && mine(unfold(g.text))) { hrefs.add(x.h); hit++; } } catch (_) { /* 다음 */ }
+        }));
+      }
+      diag.push("P" + r.status + "/" + items.length + "/" + hit);
+    } catch (_) { diag.push("PERR"); }
   }
   const found = hrefs.size;
   hrefs.add(href);
   const res: string[] = [];
   let gone = 0;
   for (const h of hrefs) {
-    try { const r = await dav("DELETE", abs(h)); res.push(String(r.status)); if ((r.status >= 200 && r.status < 300)) gone++; }
-    catch (e) { res.push("ERR " + String(e).slice(0, 60)); }
+    try { const r = await dav("DELETE", abs(h)); res.push(String(r.status)); if (r.status >= 200 && r.status < 300) gone++; }
+    catch (e) { res.push("ERR"); }
   }
-  return { found, gone, res };
+  return { found, gone, res: [...res, ...diag] };
 }
 
 async function calendars() {
@@ -153,7 +174,7 @@ Deno.serve(async (req) => {
 
     // 취소·삭제·방문예약 아님 → 이 고객 일정을 모두 지움 (주소가 저장 안 된 일정도 찾아서)
     if (action === "delete" || c.stage !== "방문예약" || !c.visit_date) {
-      const r = await clearUid(href, c.id + "@hlounge-crm", c.name, c.phone);
+      const r = await clearUid(href, c.id + "@hlounge-crm", c.name, c.phone, true);
       await admin.from("customers").update({ naver_href: "", naver_status: "" }).eq("id", c.id);
       return json({ ok: true, removed: r.gone, found: r.found, res: r.res });
     }
