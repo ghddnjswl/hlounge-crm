@@ -61,9 +61,15 @@ async function clearUid(href: string, uid: string, name = "", phone = "") {
       scan(r.text);
     } catch (_) { /* 다음 방법 */ }
   }
+  const found = hrefs.size;
   hrefs.add(href);
-  for (const h of hrefs) { try { await dav("DELETE", abs(h)); } catch (_) { /* 다음 */ } }
-  return hrefs.size;
+  const res: string[] = [];
+  let gone = 0;
+  for (const h of hrefs) {
+    try { const r = await dav("DELETE", abs(h)); res.push(String(r.status)); if ((r.status >= 200 && r.status < 300)) gone++; }
+    catch (e) { res.push("ERR " + String(e).slice(0, 60)); }
+  }
+  return { found, gone, res };
 }
 
 async function calendars() {
@@ -147,9 +153,9 @@ Deno.serve(async (req) => {
 
     // 취소·삭제·방문예약 아님 → 이 고객 일정을 모두 지움 (주소가 저장 안 된 일정도 찾아서)
     if (action === "delete" || c.stage !== "방문예약" || !c.visit_date) {
-      const n = await clearUid(href, c.id + "@hlounge-crm", c.name, c.phone);
+      const r = await clearUid(href, c.id + "@hlounge-crm", c.name, c.phone);
       await admin.from("customers").update({ naver_href: "", naver_status: "" }).eq("id", c.id);
-      return json({ ok: true, removed: n });
+      return json({ ok: true, removed: r.gone, found: r.found, res: r.res });
     }
     const { data: o } = await admin.from("profiles").select("name").eq("id", c.owner_id).single();
     await clearUid(href, c.id + "@hlounge-crm", c.name, c.phone);

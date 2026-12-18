@@ -765,11 +765,16 @@ function openVR(c){vrC=c;$('vrT').textContent=c.name+' 님 방문 여부';
     '<button type="button" class="vrO" data-r="noshow">📞 안 오심 (노쇼)<small>다시 콜 잡기 ›</small></button>'+
     '<button type="button" class="vrO cx" data-r="cancel">✕ 방문 취소<small>미정으로</small></button>';
   show('vr')}
+// 방문 취소·미정 때 네이버 캘린더 정리 결과를 알려 줌
+async function calClear(c){try{const {data,error}=await sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}});
+  if(error){toast('📅 네이버 캘린더 정리 실패 — 앱을 다시 열어 주세요');return}
+  if(data&&data.removed>0)toast('📅 네이버 캘린더 일정도 지웠어요');
+  else if(data&&data.res)toast('📅 캘린더에서 지울 일정을 못 찾았어요 ('+data.found+' · '+data.res.join(',')+')')}catch(_){}}
 async function vrClear(c,body){const t=new Date().toISOString();
   const {error}=await sb.from('customers').update({stage:'관심고객',visit_date:null,visit_time:'',updated_at:t}).eq('id',c.id);
   if(error){toast('저장하지 못했어요');return false}
   await sb.from('notes').insert({customer_id:c.id,kind:'memo',body});
-  sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}}).catch(()=>{});
+  calClear(c);
   c.stage='관심고객';c.nextAt='';c.nextTime='';return true}
 $('vrX').addEventListener('click',()=>close('vr'));
 $('vrBody').addEventListener('click',async e=>{const b=e.target.closest('[data-r]');if(!b||!vrC)return;const c=vrC,r=b.dataset.r;
@@ -1101,7 +1106,7 @@ async function setVisit(c,st){if(visSt(c)===st)return;const on=st==='방문완�
   if(error){toast(/visited_at/.test(error.message||'')?'13 SQL을 먼저 실행해 주세요':'저장하지 못했어요');return}
   await sb.from('notes').insert({customer_id:c.id,kind:on?'visit':'memo',...(on?{created_at:vt}:{}),body:on?'🏠 방문완료':'방문 여부 미정으로 바꿈'+(wasRes?' (예약 취소)':'')});
   c.visitedAt=on?vt:'';c.stage='관심고객';c.nextAt='';toast(on?'방문완료로 체크했어요':'미정으로 바꿨어요');
-  if(wasRes)sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}}).catch(()=>{});openView(c);loadAll()}
+  if(wasRes)calClear(c);openView(c);loadAll()}
 async function setHeatQuick(c,h){const nh=c.heat===h?'':h;const {error}=await sb.from('customers').update({heat:nh,updated_at:new Date().toISOString()}).eq('id',c.id);
   if(error){toast('저장하지 못했어요');return}c.heat=nh;for(const b of $('vHeat').children)b.setAttribute('aria-pressed',b.dataset.vh===nh);toast(nh?'감도 '+nh+' '+HEAT[nh]+'(으)로 바꿨어요':'감도를 지웠어요');loadAll()}
 let csC=null;

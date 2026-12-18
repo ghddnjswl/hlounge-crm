@@ -113,9 +113,15 @@ async function clearUid(href: string, uid: string, name = "", phone = "") {
       scan(r.text);
     } catch (_) { /* 다음 방법 */ }
   }
+  const found = hrefs.size;
   hrefs.add(href);
-  for (const h of hrefs) { try { await dav("DELETE", abs(h)); } catch (_) { /* 다음 */ } }
-  return hrefs.size;
+  const res: string[] = [];
+  let gone = 0;
+  for (const h of hrefs) {
+    try { const r = await dav("DELETE", abs(h)); res.push(String(r.status)); if ((r.status >= 200 && r.status < 300)) gone++; }
+    catch (e) { res.push("ERR " + String(e).slice(0, 60)); }
+  }
+  return { found, gone, res };
 }
 
 async function calendarHref() {
