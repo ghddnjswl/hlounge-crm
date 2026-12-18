@@ -770,12 +770,8 @@ function openVR(c){vrC=c;$('vrT').textContent=c.name+' 님 방문 여부';
     '<button type="button" class="vrO cx" data-r="cancel">✕ 방문 취소<small>미정으로</small></button>';
   show('vr')}
 // 방문 취소·미정 때 네이버 캘린더 정리 결과를 알려 줌
-async function calClear(c){toast('📅 네이버 캘린더 정리 중…');const t0=Date.now();
-  try{const {data,error}=await sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}});
-    let msg;if(error){let d='';try{d=await error.context.text()}catch(_){}msg='실패: '+(error.message||'')+' '+d.slice(0,200)}
-    else msg=(data&&data.removed>0?'지웠다고 응답':'못 지움')+'\n찾음 '+(data&&data.found)+'\n결과 '+((data&&data.res)||[]).join(', ')+'\n응답 '+JSON.stringify(data).slice(0,200);
-    alert('📅 캘린더 정리 결과 ('+Math.round((Date.now()-t0)/1000)+'초)\n'+msg+'\n\n이 화면을 캡처해서 보내 주세요')}
-  catch(e){alert('📅 캘린더 정리 오류\n'+String(e).slice(0,200))}}
+async function calClear(c){try{const {data,error}=await sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}});
+  if(error)toast('📅 네이버 캘린더 정리 실패 — 잠시 뒤 다시 해 주세요');else if(data&&data.removed>0)toast('📅 네이버 캘린더 일정도 지웠어요')}catch(_){}}
 async function vrClear(c,body){const t=new Date().toISOString();
   const {error}=await sb.from('customers').update({stage:'관심고객',visit_date:null,visit_time:'',updated_at:t}).eq('id',c.id);
   if(error){toast('저장하지 못했어요');return false}

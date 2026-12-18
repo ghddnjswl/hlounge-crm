@@ -90,38 +90,71 @@ async function dav(method: string, url: string, body?: string, depth = "0", ctyp
   return { status: r.status, text: await r.text() };
 }
 // 이 고객의 일정을 캘린더에서 모두 찾아 지움 (날짜 변경·취소 때 예전 일정이 남지 않게)
-// UID로 찾고, 안 되면 최근~앞으로의 일정 중 "이름 님 방문" + 연락처가 같은 것도 찾아 지움
-async function clearUid(href: string, uid: string, name = "", phone = "") {
-  const coll = href.replace(/[^/]+$/, "");
+// 1) UID 검색 2) 기간 검색 3) 목록을 받아 하나씩 열어 보기 — 이 고객 UID 또는 "이름 님 방문"+연락처가 같은 일정만 지움
+async function clearUid(href: string, uid: string, name = "", phone = "", deep = false) {
+  const coll0 = href.replace(/[^/]+$/, "");
   const hrefs = new Set<string>();
+  const diag: string[] = [];
   const unfold = (s: string) => dec(s).replace(/\r?\n[ \t]/g, "");
-  const mine = (d: string) => d.includes("UID:" + uid) || (!!name && !!phone && d.includes(name + " 님 방문") && d.includes(phone));
-  const scan = (xml: string) => {
-    for (const m of xml.matchAll(/<(?:[\w-]+:)?response[\s>][\s\S]*?<\/(?:[\w-]+:)?response>/gi)) {
-      if (mine(unfold(m[0]))) { const h = hrefIn(m[0]); if (h && !h.endsWith("/")) hrefs.add(h); }
-    }
-  };
+  const pd = (phone || "").replace(/\D/g, "");
+  // 연락처 숫자가 일정 내용에 들어 있으면 이 고객 일정으로 봄 (네이버가 글자를 바꿔 저장해도 숫자는 남아서)
+  // 이 고객 일정: UID가 같거나, 제목에 "이름 님 방문"이 있고 (연락처가 있으면) 연락처 숫자도 같음
+  const titled = (d: string) => !!name && d.includes(name + " 님 방문");
+  const mine = (d: string) => d.includes("UID:" + uid) || (titled(d) && (pd.length < 9 || d.replace(/\D/g, "").includes(pd)));
+  let sample = "";
+  const peek = (d: string) => { const u = (d.match(/UID:[^\r\n<]{0,60}/) || [""])[0]; const s = (d.match(/SUMMARY:[^\r\n<]{0,40}/) || [""])[0]; return (u + " " + s).trim() || d.replace(/\s+/g, " ").slice(0, 120); };
+  const resps = (xml: string) => [...xml.matchAll(/<(?:[\w-]+:)?response[\s>][\s\S]*?<\/(?:[\w-]+:)?response>/gi)].map((m) => m[0]);
   const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "") + "T000000Z";
   const now = Date.now();
   const filters = [
     `<c:comp-filter name="VEVENT"><c:prop-filter name="UID"><c:text-match collation="i;octet">${uid}</c:text-match></c:prop-filter></c:comp-filter>`,
     `<c:comp-filter name="VEVENT"><c:time-range start="${ymd(new Date(now - 90 * 864e5))}" end="${ymd(new Date(now + 240 * 864e5))}"/></c:comp-filter>`,
   ];
-  for (const f of filters) {
-    try {
-      const r = await dav("REPORT", abs(coll), `<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR">${f}</c:comp-filter></c:filter></c:calendar-query>`, "1");
-      scan(r.text);
-    } catch (_) { /* 다음 방법 */ }
+  // 이 캘린더 + 계정의 다른 캘린더까지
+  const colls = [coll0];
+  for (const coll of colls) {
+    for (const f of filters) {
+      try {
+        const r = await dav("REPORT", abs(coll), `<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR">${f}</c:comp-filter></c:filter></c:calendar-query>`, "1");
+        const rs = resps(r.text);
+        let hit = 0, ev = 0;
+        for (const x of rs) { const d = unfold(x); if (d.includes("BEGIN:VEVENT")) ev++; if (mine(d)) { const h = hrefIn(x); if (h && !h.endsWith("/")) { hrefs.add(h); hit++; if (!sample) sample = "찾은것 " + peek(d); } } }
+        if (coll === coll0) { diag.push("R" + r.status + "/" + rs.length + "/" + hit + "/ev" + ev); if (!sample && rs[0]) sample = "첫일정 " + peek(unfold(rs[0])); }
+      } catch (e) { if (coll === coll0) diag.push("RERR"); }
+    }
+  }
+  // 그래도 못 찾으면: 이 캘린더 목록을 받아 최근 바뀐 일정만 하나씩 열어 봄
+  if (!hrefs.size && deep) {
+    let total = 0, hit = 0, named = 0;
+    for (const coll of colls) {
+      try {
+        const r = await dav("PROPFIND", abs(coll), `<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>`, "1");
+        const items = resps(r.text).map((x) => hrefIn(x)).filter((x) => x && !x.endsWith("/")).slice(0, 1500);
+        total += items.length;
+        for (let i = 0; i < items.length; i += 15) {
+          await Promise.all(items.slice(i, i + 15).map(async (x) => {
+            try {
+              const g = await dav("GET", abs(x));
+              const d = unfold(g.text);
+              if (titled(d)) { named++; if (!sample.startsWith("찾은것")) sample = "이름일치 " + peek(d); }
+              if (g.status < 300 && mine(d)) { hrefs.add(x); hit++; sample = "찾은것 " + peek(d); }
+            } catch (_) { /* 다음 */ }
+          }));
+        }
+      } catch (_) { diag.push("PERR"); }
+      if (hrefs.size) break;
+    }
+    diag.push("P" + colls.length + "캘린더/" + total + "개/이름" + named + "/찾음" + hit);
   }
   const found = hrefs.size;
   hrefs.add(href);
   const res: string[] = [];
   let gone = 0;
   for (const h of hrefs) {
-    try { const r = await dav("DELETE", abs(h)); res.push(String(r.status)); if ((r.status >= 200 && r.status < 300)) gone++; }
-    catch (e) { res.push("ERR " + String(e).slice(0, 60)); }
+    try { const r = await dav("DELETE", abs(h)); res.push(String(r.status)); if (r.status >= 200 && r.status < 300) gone++; }
+    catch (e) { res.push("ERR"); }
   }
-  return { found, gone, res };
+  return { found, gone, res: [...res, ...diag, "번호" + (pd ? "있음" : "없음"), sample.slice(0, 160)] };
 }
 
 async function calendarHref() {
@@ -185,7 +218,7 @@ async function notifyAndCal(admin: Admin, c: Record<string, any>, payload: unkno
       let href = c.naver_href;
       if (!href) { const cal = await calendarHref(); if (cal) href = (cal.endsWith("/") ? cal : cal + "/") + c.id + ".ics"; }
       if (href) {
-        await clearUid(href, c.id + "@hlounge-crm", c.name, c.phone);
+        await clearUid(href, c.id + "@hlounge-crm", c.name, c.phone, true);
         const put = await dav("PUT", abs(href), ics(c), "0", "text/calendar; charset=utf-8");
         await admin.from("customers").update(put.status < 300 ? { naver_href: href, naver_status: "ok" } : { naver_status: "fail" }).eq("id", c.id);
       }

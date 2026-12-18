@@ -192,7 +192,7 @@ Deno.serve(async (req) => {
       return json({ ok: true, removed: r.gone, found: r.found, res: r.res });
     }
     const { data: o } = await admin.from("profiles").select("name").eq("id", c.owner_id).single();
-    await clearUid(href, c.id + "@hlounge-crm", c.name, c.phone);
+    await clearUid(href, c.id + "@hlounge-crm", c.name, c.phone, true);
     const put = await dav("PUT", abs(href), ics(c, o?.name ?? ""), "0", "text/calendar; charset=utf-8");
     if (put.status >= 300) {
       await admin.from("customers").update({ naver_status: "fail" }).eq("id", c.id);
