@@ -772,7 +772,7 @@ function openVR(c){vrC=c;$('vrT').textContent=c.name+' 님 방문 여부';
 // 방문 취소·미정 때 네이버 캘린더 정리 결과를 알려 줌
 async function calClear(c){try{const {data,error}=await sb.functions.invoke('naver-cal',{body:{action:'upsert',customer_id:c.id}});
   if(error){toast('📅 네이버 캘린더 정리 실패 — 앱을 다시 열어 주세요');return}
-  if(data&&data.removed>0)toast('📅 네이버 캘린더 일정도 지웠어요');
+  if(data&&data.removed>0)toast('📅 네이버 캘린더 일정도 지웠어요 ('+data.found+' · '+(data.res||[]).join(',')+')');
   else if(data&&data.res)toast('📅 캘린더에서 지울 일정을 못 찾았어요 ('+data.found+' · '+data.res.join(',')+')')}catch(_){}}
 async function vrClear(c,body){const t=new Date().toISOString();
   const {error}=await sb.from('customers').update({stage:'관심고객',visit_date:null,visit_time:'',updated_at:t}).eq('id',c.id);
