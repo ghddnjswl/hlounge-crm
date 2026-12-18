@@ -265,7 +265,11 @@ function renderTeam(){renderReqs();renderFee();
 }
 $('pendList').addEventListener('click',async e=>{const b=e.target.closest('[data-ok]');if(!b)return;b.disabled=true;const {error}=await sb.from('profiles').update({approved:true}).eq('id',b.dataset.ok);if(error){b.disabled=false;alertMsg('승인하지 못했어요.')}else loadAll()});
 function alertMsg(t){$('sync').textContent=t}
-let toastT=null;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,6000)}
+let toastT=null,dtT=null;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,6000);
+  // 고객 보기 같은 창이 열려 있으면 그 창 아래쪽에도 띄움 (위쪽 알림이 창에 가려져서)
+  const dlg=[...document.querySelectorAll('dialog[open]')].pop();if(!dlg)return;
+  let d=document.getElementById('dToast');if(!d){d=document.createElement('div');d.id='dToast';d.setAttribute('role','status');d.style.cssText='position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99;max-width:90vw;background:#111;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25);text-align:center'}
+  if(d.parentNode!==dlg)dlg.appendChild(d);d.textContent=t;d.hidden=false;clearTimeout(dtT);dtT=setTimeout(()=>{d.hidden=true},6000)}
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)))}
