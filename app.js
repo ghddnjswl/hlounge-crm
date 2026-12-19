@@ -572,7 +572,7 @@ $('siteHchips').addEventListener('click',e=>{const b=e.target.closest('button');
 $('siteCards').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=all.find(x=>x.id===b.closest('[data-id]').dataset.id);if(!c)return;if(b.dataset.a==='sms'){openSms(c);return}if(b.dataset.a==='copy')openCopy(c);else open(c,(canEdit(c))?b.dataset.a:'view')});
 $('delBtn').addEventListener('click',()=>{$('cfmTxt').textContent=(editing?.name||'')+' 님의 정보와 통화 기록이 모두 지워지고 되돌릴 수 없어요.';show('cfm')});
 $('cfmNo').addEventListener('click',()=>close('cfm'));
-$('cfmYes').addEventListener('click',async()=>{if(editing){try{await sb.functions.invoke('naver-cal',{body:{action:'delete',customer_id:editing.id}})}catch(_){}await sb.from('customers').delete().eq('id',editing.id)}close('cfm');close('dlg');loadAll()});
+$('cfmYes').addEventListener('click',async()=>{if(editing){try{await sb.functions.invoke('naver-cal',{body:{action:'delete',customer_id:editing.id}})}catch(_){}await sb.from('customers').delete().eq('id',editing.id);toast('고객을 삭제했어요')}close('cfm');close('dlg');close('vw');loadAll()});
 
 
 // ================= 오늘 할 일 (시간순) =================
@@ -888,7 +888,7 @@ async function openView(c){vC=c;autoReq(c);const canEd=canEdit(c),ph=(c.phone||'
     '<div class="fh">방문 여부'+(c.visitedAt?' <small>'+esc(hm(c.visitedAt))+' 방문</small>':c.stage==='방문예약'&&c.nextAt?' <small>'+esc(fmtDate(c.nextAt))+(c.nextTime?' '+esc(c.nextTime):'')+' 예약</small>':'')+'</div><div class="seg vVis" id="vVis">'+[['0','미정',visSt(c)==='미정'],['r','예약함',visSt(c)==='예약'],['1','방문완료',visSt(c)==='방문완료']].map(([k,l,on])=>'<button type="button" data-vv="'+k+'" aria-pressed="'+on+'"'+(canEd?'':' disabled')+'>'+l+'</button>').join('')+'</div>'+
     ((c.visitedAt||c.deal)?'<div class="fh">계약 단계'+(c.dealAt?' <small>'+esc(hm(c.dealAt))+'</small>':'')+'</div><div class="seg dealSeg" id="vDeal">'+DEALS.map(d=>'<button type="button" data-deal="'+d+'" aria-pressed="'+(c.deal===d)+'"'+(canEd?'':' disabled')+'>'+d+'</button>').join('')+'</div>'+(c.deal==='계약완료'&&canEd?'<button type="button" class="feeEdit" id="vFee">💰 수수료 '+(c.fee!=null?fmtMan(c.fee):'금액 입력')+' · 고치기</button>':''):'')+
     '<div class="fh">추후 통화 스케줄</div><button type="button" class="vCall'+(c.callDate?' on':'')+'" id="vCallS"'+(canEd?'':' disabled')+'>'+(c.callDate?'📞 '+esc(fmtDate(c.callDate))+(c.callTime?' '+esc(c.callTime):' (시간 미정)'):'📅 추후 통화 잡기')+'<i>'+(canEd?(c.callDate?'바꾸기 ›':'누르기 ›'):'')+'</i></button>';
-  $('vFoot').innerHTML='<button type="button" id="vClose">나가기</button>';
+  $('vFoot').innerHTML=((owner||c.ownerId===uid)?'<button type="button" id="vDel" style="flex:0 0 auto;color:#d33">🗑 고객 삭제</button>':'')+'<button type="button" id="vClose">나가기</button>';
   show('vw');
   const {data}=await sb.from('notes').select('*').eq('customer_id',c.id).order('created_at',{ascending:false}).limit(100);
   if(vC!==c)return;
@@ -898,6 +898,7 @@ async function openView(c){vC=c;autoReq(c);const canEd=canEdit(c),ph=(c.phone||'
 $('vX').addEventListener('click',()=>close('vw'));
 $('vw').addEventListener('click',e=>{const t=e.target;if(!vC)return;
   if(t.closest('#vEdit')){close('vw');open(vC,'edit')}
+  if(t.closest('#vDel')){editing=vC;$('cfmTxt').textContent=(vC.name||'')+' 님의 정보와 상담 기록이 모두 지워지고 되돌릴 수 없어요.';show('cfm')}
   else if(t.closest('#vMemo')){close('vw');open(vC,'call')}
   else if(t.closest('#vSms')){close('vw');openSms(vC)}
   else if(t.closest('#vClose'))close('vw');
