@@ -1137,17 +1137,21 @@ $('csOk').addEventListener('click',()=>{const d=$('csDate').value;if(!d){$('csEr
 $('csClr').addEventListener('click',()=>saveCS('',''));
 // ================= 📅 방문 예약 달력 =================
 let calM=null,calSel='';
+const pad2=n=>String(n).padStart(2,'0');
 function renderCal(){if(!$('calGrid'))return;const t=today();if(!calM)calM=t.slice(0,7);if(!calSel)calSel=t;
   const [Y,M]=calM.split('-').map(Number),first=new Date(Y,M-1,1),start=new Date(Y,M-1,1-first.getDay());
   $('calT').textContent=Y+'년 '+M+'월 방문 예약';
-  const by={};for(const c of all){if(c.stage==='방문예약'&&c.nextAt)(by[c.nextAt]=by[c.nextAt]||[]).push(c)}
+  // 예약 + 이미 방문한 고객도 그 날짜에 그대로 남김 (방문 완료 표시)
+  const by={},put=(k,o)=>(by[k]=by[k]||[]).push(o);
+  for(const c of all){if(c.stage==='방문예약'&&c.nextAt)put(c.nextAt,{c,tm:c.nextTime||'',done:false});
+    else if(c.visitedAt){const d=new Date(c.visitedAt);if(!isNaN(d)){const tm=pad2(d.getHours())+':'+pad2(d.getMinutes());put(ymd(d),{c,tm:tm==='12:00'?'':tm,done:true})}}}
   let h=['일','월','화','수','목','금','토'].map((d,i)=>'<span class="wd'+(i===0?' sun':i===6?' sat':'')+'">'+d+'</span>').join('');
   for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=ymd(d),n=(by[k]||[]).length,wd=d.getDay();
     if(i>=35&&d.getMonth()!==M-1)break;
     h+='<button type="button" data-d="'+k+'" class="'+(d.getMonth()!==M-1?'out ':'')+(k===t?'today ':'')+(wd===0?'sun':wd===6?'sat':'')+'" aria-pressed="'+(k===calSel)+'">'+d.getDate()+(n?'<i>'+n+'</i>':'')+'</button>'}
   $('calGrid').innerHTML=h;
-  const L=(by[calSel]||[]).sort((a,b)=>(a.nextTime||'99')<(b.nextTime||'99')?-1:1);
-  $('calDay').innerHTML=L.length?L.map(c=>'<div class="cdi" data-id="'+esc(c.id)+'"><span class="t">'+esc(c.nextTime||'미정')+'</span><span class="n"><b>'+esc(c.name)+'</b>'+esc(c.site||'')+'</span><span class="o">'+esc(nameOf(c.ownerId))+'</span></div>').join(''):'<div class="muted" style="text-align:center;padding:8px 0;font-size:14px">'+esc(fmtDate(calSel))+' 방문 예약이 없어요</div>'}
+  const L=(by[calSel]||[]).sort((a,b)=>(a.tm||'99')<(b.tm||'99')?-1:1);
+  $('calDay').innerHTML=L.length?L.map(({c,tm,done})=>'<div class="cdi'+(done?' vdone':'')+'" data-id="'+esc(c.id)+'"><span class="t">'+esc(tm||'미정')+'</span><span class="n"><b>'+(done?'✅ ':'')+esc(c.name)+'</b>'+esc(c.site||'')+(done?' · 방문 완료':'')+'</span><span class="o">'+esc(nameOf(c.ownerId))+'</span></div>').join(''):'<div class="muted" style="text-align:center;padding:8px 0;font-size:14px">'+esc(fmtDate(calSel))+' 방문 예약이 없어요</div>'}
 $('calGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;calSel=b.dataset.d;if(b.dataset.d.slice(0,7)!==calM)calM=b.dataset.d.slice(0,7);renderCal()});
 $('calPrev').addEventListener('click',()=>{const [y,m]=calM.split('-').map(Number);const d=new Date(y,m-2,1);calM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderCal()});
 $('calNext').addEventListener('click',()=>{const [y,m]=calM.split('-').map(Number);const d=new Date(y,m,1);calM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderCal()});
