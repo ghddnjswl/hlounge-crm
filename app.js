@@ -572,7 +572,11 @@ $('siteHchips').addEventListener('click',e=>{const b=e.target.closest('button');
 $('siteCards').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=all.find(x=>x.id===b.closest('[data-id]').dataset.id);if(!c)return;if(b.dataset.a==='sms'){openSms(c);return}if(b.dataset.a==='copy')openCopy(c);else open(c,(canEdit(c))?b.dataset.a:'view')});
 $('delBtn').addEventListener('click',()=>{$('cfmTxt').textContent=(editing?.name||'')+' 님의 정보와 통화 기록이 모두 지워지고 되돌릴 수 없어요.';show('cfm')});
 $('cfmNo').addEventListener('click',()=>close('cfm'));
-$('cfmYes').addEventListener('click',async()=>{if(editing){try{await sb.functions.invoke('naver-cal',{body:{action:'delete',customer_id:editing.id}})}catch(_){}await sb.from('customers').delete().eq('id',editing.id);toast('고객을 삭제했어요')}close('cfm');close('dlg');close('vw');loadAll()});
+$('cfmYes').addEventListener('click',async()=>{const c=editing;close('cfm');close('dlg');close('vw');if(!c)return;
+  // 화면에서는 바로 지우고, 네이버 캘린더 정리·실제 삭제는 뒤에서 (캘린더 정리에 몇 초 걸려서)
+  all=all.filter(x=>x.id!==c.id);list=list.filter(x=>x.id!==c.id);try{render()}catch(_){}toast('🗑 '+(c.name||'')+' 님을 삭제했어요');
+  try{await sb.functions.invoke('naver-cal',{body:{action:'delete',customer_id:c.id}})}catch(_){}
+  const {error}=await sb.from('customers').delete().eq('id',c.id);if(error)toast('삭제하지 못했어요 — 다시 해 주세요');loadAll()});
 
 
 // ================= 오늘 할 일 (시간순) =================
