@@ -11,6 +11,10 @@ self.addEventListener('push',e=>{
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
-  const url=new URL(e.notification.data?.url||'./',self.registration.scope).href;
-  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(ws=>{for(const w of ws){if(w.url.startsWith(self.registration.scope))w.postMessage({type:'refresh'});return w.focus()}return clients.openWindow(url)}));
+  // 누른 알림의 고객 화면으로 바로 가게: 제목·내용(이름·연락처)을 앱에 넘김
+  const t=e.notification.title||'',b=e.notification.body||'';
+  const u=new URL(e.notification.data?.url||'./',self.registration.scope);u.searchParams.set('n',(t+' | '+b).slice(0,300));
+  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(async ws=>{
+    for(const w of ws){if(w.url.startsWith(self.registration.scope)){w.postMessage({type:'refresh'});w.postMessage({type:'open',title:t,body:b});try{return await w.focus()}catch(_){}}}
+    return clients.openWindow(u.href)}));
 });

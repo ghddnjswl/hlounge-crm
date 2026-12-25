@@ -1208,5 +1208,15 @@ let lastLoad=0;function refreshNow(force){if(!started||!uid)return;if(!force&&Da
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&uid){try{renderToday()}catch(_){}refreshNow();ensurePush()}});
 addEventListener('focus',()=>refreshNow());addEventListener('online',()=>refreshNow(true));
 setInterval(()=>{if(!document.hidden)refreshNow()},60000);
-try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='refresh')refreshNow(true)})}catch(_){}
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='refresh')refreshNow(true);if(e.data&&e.data.type==='open'){pushOpen=(e.data.title||'')+' | '+(e.data.body||'');tryPushOpen(0)}})}catch(_){}
+// ===== 알림을 누르면 그 고객 화면 열기 (연락처 → 이름 순으로 찾음) =====
+let pushOpen='';try{const q=new URLSearchParams(location.search);if(q.get('n')){pushOpen=q.get('n');history.replaceState(null,'',location.pathname)}}catch(_){}
+function findPushCust(s){const digs=(s.match(/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g)||[]).map(x=>x.replace(/\D/g,''));
+  for(const d of digs){const c=all.find(x=>(x.phone||'').replace(/\D/g,'')===d);if(c)return c}
+  // 이름: 긴 이름부터, 제목·내용에 그대로 들어 있는 고객
+  const hits=all.filter(x=>x.name&&x.name.length>=2&&s.includes(x.name)).sort((a,b)=>b.name.length-a.name.length||(b.createdAt||'').localeCompare(a.createdAt||''));return hits[0]||null}
+function tryPushOpen(n){if(!pushOpen)return;const c=all.length?findPushCust(pushOpen):null;
+  if(c){pushOpen='';try{document.querySelectorAll('dialog[open]').forEach(d=>{if(d.id!=='vw')try{d.close()}catch(_){}})}catch(_){}openView(c);return}
+  if(n<10)setTimeout(()=>{if(n%3===2)refreshNow(true);tryPushOpen(n+1)},800);else pushOpen=''}
+setTimeout(()=>tryPushOpen(0),1200);
 }
