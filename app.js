@@ -967,11 +967,12 @@ const SDST=['전달','방문','계약','취소'];
 const sdType={};
 const sdQ={};
 function sideMsg(c,ty){const q=(sdQ[c.id]||'').trim();
-  const head=['현장: '+(c.site||''),'고객명: '+c.name,'연락처: '+(c.phone||'')];
+  const head=['현장: '+(c.site||''),'고객명: '+c.name,'연락처: '+(c.phone||''),...(unitOf(c)?['관심 타입: '+unitOf(c)]:[])];
+  if(ty==='방문완료'){const d=c.visitedAt?new Date(c.visitedAt):null;return ['[방문완료]',...head,...(d&&!isNaN(d)?['방문일: '+(d.getMonth()+1)+'월 '+d.getDate()+'일']:[]),'','방문 완료 고객입니다. 후속 상담 부탁드립니다.'].join('\n')}
   if(ty==='인콜')return ['[인콜]',...head,'','인콜 바로 통화 부탁드립니다.'].join('\n');
   if(ty==='방문예약')return ['[방문예약]',...head,'방문일자: '+(c.nextAt?krDate(c.nextAt):'(미정)'),'방문시간: '+(c.nextTime?krTime(c.nextTime):'(미정)'),...(q?['문의사항: '+q]:[]),'','예약안내 바로 통화·문자 부탁드립니다.'].join('\n');
   return ['[관심고객]',...head,...(q?['문의사항: '+q]:[]),'','바로 통화 부탁드립니다!'].join('\n')}
-const tyOf=c=>sdType[c.id]||(c.stage==='방문예약'?'방문예약':'관심고객');
+const tyOf=c=>sdType[c.id]||(c.stage==='방문예약'?'방문예약':c.visitedAt?'방문완료':'관심고객');
 function renderSide(){
   const csAll=all.filter(c=>isSide(c.site));
   const sc={};for(const c of csAll)sc[c.site]=(sc[c.site]||0)+1;if(sdSite&&!sc[sdSite])sdSite='';
@@ -987,7 +988,7 @@ function renderSide(){
       '<div class="pt">🤝 '+esc(r.side_name||'사이드 담당 미입력')+(r.side_phone?' · '+esc(r.side_phone):'')+(r.side_fee?' · 수수료 '+esc(r.side_fee):'')+(c.sideRate?' · 비율 '+c.sideRate+'%':'')+(c.sideAt?' · '+esc(hm(c.sideAt))+' 전달':'')+'</div>'+
       ((notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>noteHtml(x,false,c)).join('')+'</div>':'')+
       (canEd?'<div class="st">'+SDST.map(s=>'<button type="button" data-st="'+s+'" aria-pressed="'+(c.sideStatus===s)+'">'+s+'</button>').join('')+'</div>'+
-        '<div class="seg sdTy">'+['관심고객','방문예약','인콜'].map(t=>'<button type="button" data-ty="'+t+'" aria-pressed="'+(tyOf(c)===t)+'">'+t+'</button>').join('')+'</div>'+
+        '<div class="seg sdTy">'+['관심고객','방문예약','방문완료','인콜'].map(t=>'<button type="button" data-ty="'+t+'" aria-pressed="'+(tyOf(c)===t)+'">'+t+'</button>').join('')+'</div>'+
         '<div class="seg sdRate"><span class="lb">수수료 비율</span>'+[90,70].map(v=>'<button type="button" data-rate="'+v+'" aria-pressed="'+(c.sideRate===v)+'">'+v+'%</button>').join('')+'</div>'+
         '<div class="go">'+(c.sideStatus?'<button type="button" class="sent" data-copy="1">✅ 전달 완료'+(c.sideAt?' '+esc(hm(c.sideAt)):'')+' · 다시 복사</button>':'<button type="button" class="send" data-copy="1">📤 넘기기 (카톡 복사)</button>')+'</div>':'<div class="pt">상태: '+esc(c.sideStatus||'미전달')+'</div>')+'</div>'}).join('')
     :'<div class="empty">'+(cs.length?'조건에 맞는 고객이 없어요.':'사이드 현장 고객이 없어요. 아래 "현장 구분"에서 사이드 현장을 정해 주세요.')+'</div>';
