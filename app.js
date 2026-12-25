@@ -891,7 +891,7 @@ async function vNewSave(){const c=vC,ta=$('vNewT'),b=$('vNewS');const t=(ta.valu
 async function openView(c){vC=c;autoReq(c);const canEd=canEdit(c),ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('vT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+vSiteHtml(c,canEd);
   const rows=[['성명',c.name,'name'],['연락처',c.phone,'phone'],['생년월일',c.birth,'birth'],['거주지',c.addr,'addr'],['문의유형',inqLabel(c)+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')+(unitOf(c)?' · 관심 타입 '+unitOf(c):'')],['특이사항',hpNote(c)],
-['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRow(c.site).side_name,siteRow(c.site).side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',(c.sideStatus||'미전달')+(c.sideRate?' · 수수료 비율 '+c.sideRate+'%':'')]]:[]),['수수료',(siteRow(c.site)||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]||(r[2]&&canEd));
+['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRow(c.site).side_name,siteRow(c.site).side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',c.sideStatus||'미전달']]:[]),['수수료',(siteRow(c.site)||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]||(r[2]&&canEd));
   const rq=c.todo&&!/배정해 주세요/.test(c.todo)?c.todo:(c.todoLast&&c.todoDoneAt&&Date.now()-new Date(c.todoDoneAt).getTime()<7*864e5?c.todoLast:'');
   $('vBody').innerHTML='<div style="height:12px"></div>'+'<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt>'+(r[2]&&canEd?vedHtml(r[2],r[1]):'<dd>'+esc(r[1])+'</dd>')).join('')+'</dl>'+
     (ph?'<div class="vq"><a class="call" href="tel:'+esc(ph)+'"'+(canEd?' data-cid="'+esc(c.id)+'"':'')+'>📞 전화하기</a>'+(canEd?'<button type="button" id="vSms">💬 문자보내기</button>':'')+'</div>':'')+(false&&rq?'<div class="vReq"><div class="vReqH">📞 신규 콜 '+inqType({...c,todo:rq})+'</div><div class="vReqB">'+esc(String(rq).replace(/^\[[^\]]+\]\s*/,''))+'</div>'+(c.todoAt?'<div class="vReqT">'+esc(hm(c.todoAt))+' · '+esc(nameOf(Object.keys(staff).find(id=>staff[id].role==='owner')||''))+'</div>':'')+'</div>':'')+
@@ -985,11 +985,11 @@ function renderSide(){
   $('sdCount').textContent=cs.length?cs.length+'명':'';
   $('sdList').innerHTML=shown.length?shown.map(c=>{const r=siteRow(c.site)||{},canEd=canEdit(c),pp=(r.side_phone||'').replace(/[^0-9+]/g,'');
     return '<div class="sdc" data-id="'+esc(c.id)+'"><div class="t1"><b>'+esc(c.name)+'</b><span class="tag own">'+esc(nameOf(c.ownerId))+'</span><span class="siteN">'+esc(c.site)+'</span>'+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+'</span>':'')+'</div>'+
-      '<div class="pt">🤝 '+esc(r.side_name||'사이드 담당 미입력')+(r.side_phone?' · '+esc(r.side_phone):'')+(r.side_fee?' · 수수료 '+esc(r.side_fee):'')+(c.sideRate?' · 비율 '+c.sideRate+'%':'')+(c.sideAt?' · '+esc(hm(c.sideAt))+' 전달':'')+'</div>'+
+      '<div class="pt">🤝 '+esc(r.side_name||'사이드 담당 미입력')+(r.side_phone?' · '+esc(r.side_phone):'')+(r.side_fee?' · 수수료 '+esc(r.side_fee):'')+(c.sideAt?' · '+esc(hm(c.sideAt))+' 전달':'')+'</div>'+
       ((notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>noteHtml(x,false,c)).join('')+'</div>':'')+
       (canEd?'<div class="st">'+SDST.map(s=>'<button type="button" data-st="'+s+'" aria-pressed="'+(c.sideStatus===s)+'">'+s+'</button>').join('')+'</div>'+
 
-        '<div class="seg sdRate"><span class="lb">수수료 비율</span>'+[90,70].map(v=>'<button type="button" data-rate="'+v+'" aria-pressed="'+(c.sideRate===v)+'">'+v+'%</button>').join('')+'</div>'+
+
         (c.sideStatus?'':'<div class="go"><button type="button" class="send" data-copy="1">📤 넘기기 (카톡 복사)</button></div>'):'<div class="pt">상태: '+esc(c.sideStatus||'미전달')+'</div>')+'</div>'}).join('')
     :'<div class="empty">'+(cs.length?'조건에 맞는 고객이 없어요.':'사이드 현장 고객이 없어요. 아래 "현장 구분"에서 사이드 현장을 정해 주세요.')+'</div>';
   const pool=SITES.filter(x=>x.g===sdG);
