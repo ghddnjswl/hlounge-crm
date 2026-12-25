@@ -998,7 +998,11 @@ $('sdStat').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('sdGrade').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdG=b.dataset.g;for(const x of $('sdGrade').children)x.setAttribute('aria-pressed',x===b);renderSide()});
 $('sdList').addEventListener('input',e=>{const el=e.target.closest('[data-q]');if(!el)return;const card=el.closest('.sdc');sdQ[card.dataset.id]=el.value});
 $('sdList').addEventListener('click',e=>{const card=e.target.closest('.sdc');if(!card)return;const c=all.find(x=>x.id===card.dataset.id);if(!c)return;
-  const st=e.target.closest('[data-st]');if(st){setSideStatus(c,st.dataset.st);return}
+  const st=e.target.closest('[data-st]');if(st){const s=st.dataset.st;
+    // 잘못 눌러서 바뀌지 않게: 방문·계약·취소는 한 번 더 물어봄
+    if(c.sideStatus!==s&&s!=='전달'&&!confirm((c.name||'')+' 님 사이드 상태를 "'+s+'"(으)로 바꿀까요?'))return;
+    if(c.sideStatus===s&&!confirm('"'+s+'" 표시를 지울까요?'))return;
+    setSideStatus(c,s);return}
   const ty=e.target.closest('[data-ty]');if(ty){sdType[c.id]=ty.dataset.ty;renderSide();return}
   if(e.target.closest('[data-copy]')){const tx=sideMsg(c,tyOf(c));try{navigator.clipboard.writeText(tx)}catch(_){const ta=document.createElement('textarea');ta.value=tx;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(__){}ta.remove()}toast('복사했어요! 카톡에 붙여넣어 주세요');if(!c.sideStatus)setSideStatus(c,'전달');return}
   if(e.target.closest('a,button'))return;openView(c)});
