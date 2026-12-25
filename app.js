@@ -370,7 +370,7 @@ function open(c,mode,preTo){
   $('memoGo').hidden=!(afterCall&&!visited);
   if(afterCall&&!visited)setTimeout(()=>$('fMemo').focus(),250);
   $('pasteGrp').hidden=!!c||mode==='view'||owner;
-  if(ownerAdd){for(const x of $('fInq').children)x.setAttribute('aria-pressed',x.dataset.q==='인콜');$('dTitle').textContent='고객 추가 · 담당자 지정';$('fTodo').value='바로 콜 부탁해요'}$('pasteBox').open=false;$('pasteTxt').value='';$('pasteMsg').textContent='';
+  if(ownerAdd){for(const x of $('fInq').children)x.setAttribute('aria-pressed',x.dataset.q==='인콜');$('dTitle').textContent='고객 추가 · 담당자 지정';$('fTodo').value=''}$('pasteBox').open=false;$('pasteTxt').value='';$('pasteMsg').textContent='';
   loadNotes(c);
   // 담당자가 대표 요청 고객을 처음 열면 '확인'으로 표시
   autoReq(c);
@@ -390,7 +390,7 @@ async function save(e){
   const wasAssign=assignMode;assignMode=reassign;
   const afterCall=!!$('form').dataset.call,memo=$('fMemo').value.trim(),prev=editing||{};
   const inqSel=$('fInq').querySelector('[aria-pressed=true]')?.dataset.q||'';
-  const todoTxt=assignMode?((inqSel?'['+inqSel+'] ':'')+$('fTodo').value.trim().replace(/^\[[^\]]+\]\s*/,'')):'';
+  const todoTxt=assignMode?((inqSel?'['+inqSel+'] ':'')+($('fTodo').value.trim().replace(/^\[[^\]]+\]\s*/,'')||'콜 부탁해요')):'';
   const clearTodo=!wasAssign&&!!memo&&!!prev.todo&&!/배정해 주세요/.test(prev.todo)&&prev.ownerId===uid;
   const row={name,phone:fmtPhone($('fPhone').value),grade:gradeOf($('fSite').value.trim())||grade,site:$('fSite').value.trim(),birth:fmtBirth($('fBirth').value),addr:$('fAddr').value.trim(),heat,
     stage:ctype,visit_date:ctype==='방문예약'?$('fDate').value:null,visit_time:ctype==='방문예약'?($('fTime').value||''):'',
@@ -552,7 +552,7 @@ function setView(v){const sameV=started&&v===curView;curView=v;
   for(const x of $('bnav').children)x.setAttribute('aria-pressed',x.dataset.v===v);
   const me=v==='today'||v==='mine';document.body.classList.toggle('v-mine',v==='mine'||v==='side'||v==='pin');
   $('meView').hidden=!me;$('secToday').hidden=v!=='today';$('secMine').hidden=v!=='mine';
-  $('teamView').hidden=v!=='team';$('siteView').hidden=v!=='site';$('sideView').hidden=v!=='side';$('pinView').hidden=v!=='pin';if(v==='pin')renderPins();if(v==='side')renderSide();$('myStats').hidden=!me;$('addBtn').hidden=!me;
+  $('teamView').hidden=v!=='team';$('siteView').hidden=v!=='site';$('sideView').hidden=v!=='side';$('pinView').hidden=v!=='pin';if(v==='pin')renderPins();if(v==='side')renderSide();$('myStats').hidden=!me;$('addBtn').hidden=false;
   $('hTitle').textContent=v==='team'?'팀 고객관리 현황':v==='side'?'사이드 관리':v==='pin'?'할일':v==='site'?'현장별 고객관리':v==='mine'?scopeTitle():'고객관리';
   renderTeam();renderSites();if(!sameV)window.scrollTo(0,0)}
 // 다른 앱(카톡 등) 갔다 와도 보던 자리 그대로: 스크롤 위치 기억 → 앱이 새로 켜져도 복원
