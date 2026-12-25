@@ -1224,6 +1224,18 @@ function tryPushOpen(n){if(!pushOpen)return;const c=all.length?findPushCust(push
   if(c){pushOpen='';try{document.querySelectorAll('dialog[open]').forEach(d=>{if(d.id!=='vw')try{d.close()}catch(_){}})}catch(_){}openView(c);return}
   if(n<10)setTimeout(()=>{if(n%3===2)refreshNow(true);tryPushOpen(n+1)},800);else pushOpen=''}
 setTimeout(()=>tryPushOpen(0),1200);
+// ===== 휴대폰 뒤로가기(<): 앱이 꺼지지 않고 열린 창 닫기 → 첫 화면(오늘) → 두 번 누르면 종료 =====
+let backArm=false,backExitAt=0;
+function armBack(){try{if(!backArm){history.pushState({crmBack:1},'');backArm=true}}catch(_){}}
+addEventListener('popstate',()=>{backArm=false;
+  const ds=[...document.querySelectorAll('dialog[open]')];
+  if(!$('lockScr').hidden){armBack();return}
+  if(ds.length){const d=ds.pop();try{d.close()}catch(_){d.removeAttribute('open')}armBack();return}
+  const cn=document.querySelector('.cNew');if(cn){cn.remove();renderHeld&&render();armBack();return}
+  if(curView!=='today'){setView('today');armBack();return}
+  // 첫 화면: 안내만 하고 다시 잡지 않음 → 한 번 더 누르면 앱이 닫힘 (화면을 누르면 다시 잡힘)
+  backExitAt=Date.now();toast('한 번 더 누르면 앱이 닫혀요')});
+document.addEventListener('pointerdown',()=>{if(Date.now()-backExitAt>1500)armBack()},{capture:true,passive:true});
 // ===== 새 버전 자동 반영: 앱을 다시 볼 때·5분마다 확인해서, 아무 창도 안 열려 있으면 새로고침 =====
 const myV=(()=>{try{return +((document.querySelector('script[src*="app.js?v="]')||{}).src||'').match(/v=(\d+)/)[1]||0}catch(_){return 0}})();
 let verAt=0;async function checkVer(){if(!myV||Date.now()-verAt<60e3)return;verAt=Date.now();
