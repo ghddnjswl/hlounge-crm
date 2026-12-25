@@ -983,14 +983,12 @@ function renderSide(){
   $('sdStat').innerHTML=[['','전체',cs.length],['미전달','미전달',cnt['']],...SDST.map(s=>[s,s,cnt[s]])].map(([k,l,n])=>'<button type="button" data-f="'+k+'" aria-pressed="'+(sdF===k)+'">'+l+' '+n+'</button>').join('');
   const shown=cs.filter(c=>!sdF||(sdF==='미전달'?!c.sideStatus:c.sideStatus===sdF)).sort((a,b)=>(a.sideStatus?1:0)-(b.sideStatus?1:0)||((b.updatedAt||'')>(a.updatedAt||'')?1:-1));
   $('sdCount').textContent=cs.length?cs.length+'명':'';
-  $('sdList').innerHTML=shown.length?shown.map(c=>{const r=siteRow(c.site)||{},canEd=canEdit(c),pp=(r.side_phone||'').replace(/[^0-9+]/g,'');
-    return '<div class="sdc" data-id="'+esc(c.id)+'"><div class="t1"><b>'+esc(c.name)+'</b><span class="tag own">'+esc(nameOf(c.ownerId))+'</span><span class="siteN">'+esc(c.site)+'</span>'+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+'</span>':'')+'</div>'+
-      '<div class="pt">🤝 '+esc(r.side_name||'사이드 담당 미입력')+(r.side_phone?' · '+esc(r.side_phone):'')+(r.side_fee?' · 수수료 '+esc(r.side_fee):'')+(c.sideAt?' · '+esc(hm(c.sideAt))+' 전달':'')+'</div>'+
-      ((notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>noteHtml(x,false,c)).join('')+'</div>':'')+
+  // 고객 탭과 같은 카드 + 아래에 사이드 줄(담당·상태·넘기기)
+  $('sdList').innerHTML=shown.length?shown.map(c=>{const r=siteRow(c.site)||{},canEd=canEdit(c);
+    return '<div class="sdc" data-id="'+esc(c.id)+'">'+card(c,false,!canEd,true)+
+      '<div class="sdBar"><div class="pt">🤝 '+esc(r.side_name||'사이드 담당 미입력')+(r.side_phone?' · '+esc(r.side_phone):'')+(r.side_fee?' · 수수료 '+esc(r.side_fee):'')+(c.sideAt?' · '+esc(hm(c.sideAt))+' 전달':'')+'</div>'+
       (canEd?'<div class="st">'+SDST.map(s=>'<button type="button" data-st="'+s+'" aria-pressed="'+(c.sideStatus===s)+'">'+s+'</button>').join('')+'</div>'+
-
-
-        (c.sideStatus?'':'<div class="go"><button type="button" class="send" data-copy="1">📤 넘기기 (카톡 복사)</button></div>'):'<div class="pt">상태: '+esc(c.sideStatus||'미전달')+'</div>')+'</div>'}).join('')
+        (c.sideStatus?'':'<div class="go"><button type="button" class="send" data-copy="1">📤 넘기기 (카톡 복사)</button></div>'):'')+'</div></div>'}).join('')
     :'<div class="empty">'+(cs.length?'조건에 맞는 고객이 없어요.':'사이드 현장 고객이 없어요. 아래 "현장 구분"에서 사이드 현장을 정해 주세요.')+'</div>';
   const pool=SITES.filter(x=>x.g===sdG);
   
@@ -1015,7 +1013,7 @@ $('sdSiteF').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('sdStat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdF=b.dataset.f;renderSide()});
 $('sdGrade').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdG=b.dataset.g;for(const x of $('sdGrade').children)x.setAttribute('aria-pressed',x===b);renderSide()});
 $('sdList').addEventListener('input',e=>{const el=e.target.closest('[data-q]');if(!el)return;const card=el.closest('.sdc');sdQ[card.dataset.id]=el.value});
-$('sdList').addEventListener('click',e=>{const card=e.target.closest('.sdc');if(!card)return;const c=all.find(x=>x.id===card.dataset.id);if(!c)return;
+$('sdList').addEventListener('click',e=>{if(e.target.closest('article [data-a]')){cardClick(()=>all)(e);return}const card=e.target.closest('.sdc');if(!card)return;const c=all.find(x=>x.id===card.dataset.id);if(!c)return;
   const rt=e.target.closest('[data-rate]');if(rt){setSideRate(c,+rt.dataset.rate);return}
   const st=e.target.closest('[data-st]');if(st){const s=st.dataset.st;
     // 잘못 눌러서 바뀌지 않게: 방문·계약·취소는 한 번 더 물어봄
