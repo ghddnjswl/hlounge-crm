@@ -1219,4 +1219,10 @@ function tryPushOpen(n){if(!pushOpen)return;const c=all.length?findPushCust(push
   if(c){pushOpen='';try{document.querySelectorAll('dialog[open]').forEach(d=>{if(d.id!=='vw')try{d.close()}catch(_){}})}catch(_){}openView(c);return}
   if(n<10)setTimeout(()=>{if(n%3===2)refreshNow(true);tryPushOpen(n+1)},800);else pushOpen=''}
 setTimeout(()=>tryPushOpen(0),1200);
+// ===== 새 버전 자동 반영: 앱을 다시 볼 때·5분마다 확인해서, 아무 창도 안 열려 있으면 새로고침 =====
+const myV=(()=>{try{return +((document.querySelector('script[src*="app.js?v="]')||{}).src||'').match(/v=(\d+)/)[1]||0}catch(_){return 0}})();
+let verAt=0;async function checkVer(){if(!myV||Date.now()-verAt<60e3)return;verAt=Date.now();
+  try{const r=await fetch('index.html?ts='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/app\.js\?v=(\d+)/);
+    if(m&&+m[1]>myV){if(!document.querySelector('dialog[open]')&&!document.querySelector('.cNew')){try{sessionStorage.setItem('crmPos',JSON.stringify({y:scrollY,v:curView,t:Date.now()}))}catch(_){}location.reload()}else verAt=0}}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});setInterval(()=>{if(!document.hidden)checkVer()},5*60e3);setTimeout(checkVer,5000);
 }
