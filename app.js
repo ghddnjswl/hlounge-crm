@@ -55,7 +55,7 @@ const ASSIGN_USERS=['이능화'];
 const canAsg=()=>owner||!!(meP&&ASSIGN_USERS.includes((meP.name||'').trim()));
 const pinOn=()=>!!(meP&&PIN_USERS.includes((meP.name||'').trim()));
 function fromRow(r){if('visited_at' in r)colVisited=true;return{visitedAt:r.visited_at||'',createdAt:r.created_at||'',id:r.id,ownerId:r.owner_id,name:r.name,phone:r.phone,grade:r.grade,site:r.site,birth:r.birth,addr:r.addr,stage:r.stage,
-  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||'',callDate:r.call_date||'',callTime:r.call_time||'',todoSeenAt:r.todo_seen_at||'',todoDoneAt:r.todo_done_at||'',todoLast:r.todo_last||'',callMiss:r.call_miss||0,deal:r.deal||'',dealAt:r.deal_at||'',fee:r.fee_amount==null?null:+r.fee_amount,sideStatus:r.side_status||'',sideAt:r.side_at||'',sideRate:r.side_rate??null,bookToken:r.book_token||''}}
+  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||'',callDate:r.call_date||'',callTime:r.call_time||'',todoSeenAt:r.todo_seen_at||'',todoDoneAt:r.todo_done_at||'',todoLast:r.todo_last||'',callMiss:r.call_miss||0,deal:r.deal||'',dealAt:r.deal_at||'',fee:r.fee_amount==null?null:+r.fee_amount,sideStatus:r.side_status||'',sideAt:r.side_at||'',sideRate:r.side_rate??null,interest:r.interest||'',bookToken:r.book_token||''}}
 
 function whenText(c){
   if(!c.nextAt)return'';
@@ -172,7 +172,9 @@ function reqStatus(c){
   if(!c.todo&&c.todoDoneAt&&Date.now()-new Date(c.todoDoneAt).getTime()<3*864e5)return'<span class="rs done">✅ 처리</span>';
   return'';
 }
-function inqType(c){const m=/^\[([^\]]+)\]/.exec(c.todo||'');const t=(m?m[1]+' ':'')+[c.memo,noteTxt[c.id]||'',c.todoLast||''].join(' ');
+function inqType(c){const u=unitOf(c);return inqType0(c).replace(/<\/span>$/,u?' · '+esc(u)+' 관심</span>':'</span>')}
+function inqLabel(c){return (inqType0(c).match(/>([^<]+)</)||['',c.stage])[1].replace(/\s\d.*$/,'')}
+function inqType0(c){const m=/^\[([^\]]+)\]/.exec(c.todo||'');const t=(m?m[1]+' ':'')+[c.memo,noteTxt[c.id]||'',c.todoLast||''].join(' ');
   if(m&&m[1]==='인콜'||!m&&/인콜/.test(t))return '<span class="it it4">인콜</span>';
   if(m&&m[1]==='관심등록')return '<span class="it it1">관심 등록</span>';
   if(/선착순/.test(t))return '<span class="it it2">선착순 등록</span>';
@@ -354,7 +356,7 @@ function open(c,mode,preTo){
   editing=ro?null:(c||null);$('err').textContent='';
   $('dTitle').textContent=assignMode&&!c?'고객 배정':mode==='assign'&&c?c.name+' 님 담당자 배정':c?(afterCall?c.name+' 님 상담기록 추가':(ro?c.name+' 님 (보기 전용)':'고객 정보')):'고객 추가';
   $('todoGrp').hidden=!assignMode;{const m=/^\[([^\]]+)\]/.exec(c&&c.todo||'');for(const x of $('fInq').children)x.setAttribute('aria-pressed',!!m&&x.dataset.q===m[1])}$('fTodo').value=assignMode?(c&&c.todo&&!/배정해 주세요/.test(c.todo)?String(c.todo).replace(/^\[[^\]]+\]\s*/,''):'콜 부탁해요'):'';
-  setGrade(c?.grade||'');closeList();$('fName').value=c?.name||'';$('fPhone').value=c?.phone||'';syncCall();$('fSite').value=c?.site||'';$('fBirth').value=fmtBirth(c?.birth);setHeat(c?.heat||'');$('fAddr').value=c?.addr||'';
+  setGrade(c?.grade||'');closeList();$('fName').value=c?.name||'';$('fPhone').value=c?.phone||'';syncCall();$('fSite').value=c?.site||'';$('fUnit').value=unitOf(c)||'';$('fBirth').value=fmtBirth(c?.birth);setHeat(c?.heat||'');$('fAddr').value=c?.addr||'';
   setType(STAGES.includes(c?.stage)?c.stage:'관심고객');
   $('fDate').value=c?.nextAt||'';setTimeOpt(c?.nextTime||'');
   $('fCallDate').value=visited?'':(c?.callDate||'');fillTimes($('fCallTime'),visited?'':(c?.callTime||''),'시간 미정');
@@ -396,6 +398,7 @@ async function save(e){
     stage:ctype,visit_date:ctype==='방문예약'?$('fDate').value:null,visit_time:ctype==='방문예약'?($('fTime').value||''):'',
     last_memo:memo||prev.memo||'',updated_at:new Date().toISOString(),
     call_date:$('fCallDate').value||null,call_time:$('fCallDate').value?($('fCallTime').value||''):''};
+  {const u=$('fUnit').value.trim();if(u!==(prev.interest||''))row.interest=u}
   if((afterCall&&$('form').dataset.visited)||(row.call_date||'')!==(prev.callDate||'')||row.call_time!==(prev.callTime||'')){row.call_notified_at=null;row.call_alerts=0}
   if($('form').dataset.visited&&colVisited&&!prev.visitedAt)row.visited_at=resvISO(prev);
   if(assignMode){row.todo=todoTxt;row.todo_at=new Date().toISOString();row.todo_last=todoTxt;row.todo_seen_at=null;row.todo_done_at=null}
@@ -403,8 +406,10 @@ async function save(e){
   $('save').disabled=true;
   try{
     let id=prev.id;
-    if(editing){if(assignMode)row.owner_id=assignTo;const {error}=await sb.from('customers').update(row).eq('id',id);if(error)throw error}
-    else{row.owner_id=assignMode?assignTo:uid;row.created_by=uid;const {data,error}=await sb.from('customers').insert(row).select('id').single();if(error)throw error;id=data.id}
+    // 관심 타입 칸(20 SQL)이 아직 없으면 그 값만 빼고 저장
+    const noInt=e=>e&&/interest/.test(e.message||'')&&('interest' in row)&&(delete row.interest,toast('관심 타입은 20 SQL을 실행해야 저장돼요'),true);
+    if(editing){if(assignMode)row.owner_id=assignTo;let {error}=await sb.from('customers').update(row).eq('id',id);if(noInt(error))({error}=await sb.from('customers').update(row).eq('id',id));if(error)throw error}
+    else{row.owner_id=assignMode?assignTo:uid;row.created_by=uid;let {data,error}=await sb.from('customers').insert(row).select('id').single();if(noInt(error))({data,error}=await sb.from('customers').insert(row).select('id').single());if(error)throw error;id=data.id}
     const notes=[];
     if(assignMode)notes.push({customer_id:id,kind:'request',body:'→ '+nameOf(assignTo)+' · '+todoTxt});
     const wasVisit=!!$('form').dataset.visited;
@@ -746,6 +751,7 @@ $('pasteGo').addEventListener('click',()=>{const r=parsePaste($('pasteTxt').valu
   if(r.birth){$('fBirth').value=r.birth;got.push('생년월일')}
   if(r.addr){$('fAddr').value=r.addr;got.push('거주지')}
   if(r.site){$('fSite').value=r.site;setGrade(r.grade);got.push('현장')}
+  {const m=/(?:^|[\s,\/])(\d{2,3}\s?[A-Za-z]{1,2}|\d{2,3}\s?(?:타입|㎡)|펜트하우스)(?=$|[\s,\/])/.exec($('pasteTxt').value);if(m&&!$('fUnit').value){$('fUnit').value=m[1].replace(/\s/g,'');got.push('관심 타입')}}
   if(r.date){setType('방문예약');$('fDate').value=r.date;if(r.time)setTimeOpt(r.time);got.push('방문일')}
   if(r.memo){$('fMemo').value=r.memo;got.push('메모')}
   $('pasteMsg').textContent=got.length?'✓ '+got.join(' · ')+' 채웠어요. 확인하고 저장하세요.':'알아볼 수 있는 내용이 없어요. 이름·번호를 같이 붙여넣어 주세요.';
@@ -831,10 +837,13 @@ $('qv').addEventListener('click',e=>{const t=e.target;if(!qC)return;
   else if(t.closest('#qMore')){close('qv');openView(qC)}
   else if(t.closest('#qAdd')){close('qv');canEdit(qC)?open(qC,'call'):openCmt(qC)}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a="quick"]');if(!b)return;const r=b.closest('[data-id]');const c=r&&all.find(x=>x.id===r.dataset.id);if(!c)return;e.preventDefault();e.stopPropagation();openView(c)},true);
+// 관심 타입: 직접 적은 값, 없으면 홈페이지 신청서의 관심평형
+function hpSrc(c){return [...allNotes.filter(n=>n.customer_id===c.id).map(n=>n.body),c.memo||''].find(t=>/^\s*\[홈페이지/.test(String(t||'')))||''}
+function unitOf(c){if(!c)return'';if(c.interest)return c.interest;const m=/·\s*관심평형\s+([^·]+)/.exec(hpSrc(c));const v=m?m[1].trim():'';return v&&v!=='-'?v:''}
 // 홈페이지 신청 때 남긴 관심평형·방문목적·문의사항 → 특이사항 한 줄
 function hpNote(c){const src=[...allNotes.filter(n=>n.customer_id===c.id).map(n=>n.body),c.memo||''].find(t=>/^\s*\[홈페이지/.test(String(t||'')));if(!src)return'';
   const out=[];for(const seg of String(src).split(' · ').slice(1)){const m=/^(관심평형|목적|문의)\s+([\s\S]+)$/.exec(seg.trim());if(!m)continue;const v=m[2].trim();if(!v||v==='-')continue;
-    out.push(m[1]==='목적'?'방문목적 '+v:m[1]==='관심평형'?'관심평형 '+v:'문의 "'+v+'"')}
+    if(m[1]==='관심평형')continue;out.push(m[1]==='목적'?'방문목적 '+v:'문의 "'+v+'"')}
   return out.join(' · ')}
 // 보기 화면: 이름·연락처·생년월일·거주지를 그 자리에서 입력/수정 (A안)
 const VED={name:['이름','이름'],phone:['연락처','010-0000-0000'],birth:['생년월일','6자리 (예: 750315)'],addr:['거주지','예: 중랑구 상봉동']};
@@ -881,7 +890,7 @@ async function vNewSave(){const c=vC,ta=$('vNewT'),b=$('vNewS');const t=(ta.valu
   }catch(e){toast('저장하지 못했어요. 다시 해 주세요.')}finally{b.disabled=false}}
 async function openView(c){vC=c;autoReq(c);const canEd=canEdit(c),ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('vT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+vSiteHtml(c,canEd);
-  const rows=[['성명',c.name,'name'],['연락처',c.phone,'phone'],['생년월일',c.birth,'birth'],['거주지',c.addr,'addr'],['문의유형',c.stage+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')],['특이사항',hpNote(c)],
+  const rows=[['성명',c.name,'name'],['연락처',c.phone,'phone'],['생년월일',c.birth,'birth'],['거주지',c.addr,'addr'],['문의유형',inqLabel(c)+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')+(unitOf(c)?' · 관심 타입 '+unitOf(c):'')],['특이사항',hpNote(c)],
 ['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRow(c.site).side_name,siteRow(c.site).side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',(c.sideStatus||'미전달')+(c.sideRate?' · 수수료 비율 '+c.sideRate+'%':'')]]:[]),['수수료',(siteRow(c.site)||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]||(r[2]&&canEd));
   const rq=c.todo&&!/배정해 주세요/.test(c.todo)?c.todo:(c.todoLast&&c.todoDoneAt&&Date.now()-new Date(c.todoDoneAt).getTime()<7*864e5?c.todoLast:'');
   $('vBody').innerHTML='<div style="height:12px"></div>'+'<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt>'+(r[2]&&canEd?vedHtml(r[2],r[1]):'<dd>'+esc(r[1])+'</dd>')).join('')+'</dl>'+
