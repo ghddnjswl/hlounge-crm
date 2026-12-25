@@ -55,7 +55,7 @@ const ASSIGN_USERS=['이능화'];
 const canAsg=()=>owner||!!(meP&&ASSIGN_USERS.includes((meP.name||'').trim()));
 const pinOn=()=>!!(meP&&PIN_USERS.includes((meP.name||'').trim()));
 function fromRow(r){if('visited_at' in r)colVisited=true;return{visitedAt:r.visited_at||'',createdAt:r.created_at||'',id:r.id,ownerId:r.owner_id,name:r.name,phone:r.phone,grade:r.grade,site:r.site,birth:r.birth,addr:r.addr,stage:r.stage,
-  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||'',callDate:r.call_date||'',callTime:r.call_time||'',todoSeenAt:r.todo_seen_at||'',todoDoneAt:r.todo_done_at||'',todoLast:r.todo_last||'',callMiss:r.call_miss||0,deal:r.deal||'',dealAt:r.deal_at||'',fee:r.fee_amount==null?null:+r.fee_amount,sideStatus:r.side_status||'',sideAt:r.side_at||'',bookToken:r.book_token||''}}
+  nextAt:r.stage==='방문예약'&&r.visit_date?r.visit_date:'',nextTime:r.stage==='방문예약'?r.visit_time:'',heat:r.heat,memo:r.last_memo,todo:r.todo,todoAt:r.todo_at||'',updatedAt:r.updated_at,naverStatus:r.naver_status||'',naverHref:r.naver_href||'',callDate:r.call_date||'',callTime:r.call_time||'',todoSeenAt:r.todo_seen_at||'',todoDoneAt:r.todo_done_at||'',todoLast:r.todo_last||'',callMiss:r.call_miss||0,deal:r.deal||'',dealAt:r.deal_at||'',fee:r.fee_amount==null?null:+r.fee_amount,sideStatus:r.side_status||'',sideAt:r.side_at||'',sideRate:r.side_rate??null,bookToken:r.book_token||''}}
 
 function whenText(c){
   if(!c.nextAt)return'';
@@ -882,7 +882,7 @@ async function vNewSave(){const c=vC,ta=$('vNewT'),b=$('vNewS');const t=(ta.valu
 async function openView(c){vC=c;autoReq(c);const canEd=canEdit(c),ph=(c.phone||'').replace(/[^0-9+]/g,'');
   $('vT').innerHTML='<span class="vtn">'+esc(c.name)+' 님</span>'+vSiteHtml(c,canEd);
   const rows=[['성명',c.name,'name'],['연락처',c.phone,'phone'],['생년월일',c.birth,'birth'],['거주지',c.addr,'addr'],['문의유형',c.stage+(c.stage==='방문예약'&&c.nextAt?' · '+fmtDate(c.nextAt)+(c.nextTime?' '+c.nextTime:''):'')],['특이사항',hpNote(c)],
-['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRow(c.site).side_name,siteRow(c.site).side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',c.sideStatus||'미전달']]:[]),['수수료',(siteRow(c.site)||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]||(r[2]&&canEd));
+['담당자',nameOf(c.ownerId)],...(isSide(c.site)?[['사이드 담당',[siteRow(c.site).side_name,siteRow(c.site).side_phone].filter(Boolean).join(' ')||'(미입력)'],['사이드 상태',(c.sideStatus||'미전달')+(c.sideRate?' · 수수료 비율 '+c.sideRate+'%':'')]]:[]),['수수료',(siteRow(c.site)||{}).side_fee||''],['등록일',c.createdAt?hm(c.createdAt):'']].filter(r=>r[1]||(r[2]&&canEd));
   const rq=c.todo&&!/배정해 주세요/.test(c.todo)?c.todo:(c.todoLast&&c.todoDoneAt&&Date.now()-new Date(c.todoDoneAt).getTime()<7*864e5?c.todoLast:'');
   $('vBody').innerHTML='<div style="height:12px"></div>'+'<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt>'+(r[2]&&canEd?vedHtml(r[2],r[1]):'<dd>'+esc(r[1])+'</dd>')).join('')+'</dl>'+
     (ph?'<div class="vq"><a class="call" href="tel:'+esc(ph)+'"'+(canEd?' data-cid="'+esc(c.id)+'"':'')+'>📞 전화하기</a>'+(canEd?'<button type="button" id="vSms">💬 문자보내기</button>':'')+'</div>':'')+(false&&rq?'<div class="vReq"><div class="vReqH">📞 신규 콜 '+inqType({...c,todo:rq})+'</div><div class="vReqB">'+esc(String(rq).replace(/^\[[^\]]+\]\s*/,''))+'</div>'+(c.todoAt?'<div class="vReqT">'+esc(hm(c.todoAt))+' · '+esc(nameOf(Object.keys(staff).find(id=>staff[id].role==='owner')||''))+'</div>':'')+'</div>':'')+
@@ -974,11 +974,12 @@ function renderSide(){
   const shown=cs.filter(c=>!sdF||(sdF==='미전달'?!c.sideStatus:c.sideStatus===sdF)).sort((a,b)=>(a.sideStatus?1:0)-(b.sideStatus?1:0)||((b.updatedAt||'')>(a.updatedAt||'')?1:-1));
   $('sdCount').textContent=cs.length?cs.length+'명':'';
   $('sdList').innerHTML=shown.length?shown.map(c=>{const r=siteRow(c.site)||{},canEd=canEdit(c),pp=(r.side_phone||'').replace(/[^0-9+]/g,'');
-    return '<div class="sdc" data-id="'+esc(c.id)+'"><div class="t1"><b>'+esc(c.name)+'</b><span class="siteN">'+esc(c.site)+'</span>'+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+'</span>':'')+'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span></div>'+
-      '<div class="pt">🤝 '+esc(r.side_name||'사이드 담당 미입력')+(r.side_phone?' · '+esc(r.side_phone):'')+(r.side_fee?' · 수수료 '+esc(r.side_fee):'')+(c.sideAt?' · '+esc(hm(c.sideAt))+' 전달':'')+'</div>'+
+    return '<div class="sdc" data-id="'+esc(c.id)+'"><div class="t1"><b>'+esc(c.name)+'</b><span class="tag own">'+esc(nameOf(c.ownerId))+'</span><span class="siteN">'+esc(c.site)+'</span>'+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+'</span>':'')+'</div>'+
+      '<div class="pt">🤝 '+esc(r.side_name||'사이드 담당 미입력')+(r.side_phone?' · '+esc(r.side_phone):'')+(r.side_fee?' · 수수료 '+esc(r.side_fee):'')+(c.sideRate?' · 비율 '+c.sideRate+'%':'')+(c.sideAt?' · '+esc(hm(c.sideAt))+' 전달':'')+'</div>'+
+      ((notesBy[c.id]||[]).length?'<div class="nts">'+notesBy[c.id].map(x=>noteHtml(x,false,c)).join('')+'</div>':'')+
       (canEd?'<div class="st">'+SDST.map(s=>'<button type="button" data-st="'+s+'" aria-pressed="'+(c.sideStatus===s)+'">'+s+'</button>').join('')+'</div>'+
         '<div class="seg sdTy">'+['관심고객','방문예약','인콜'].map(t=>'<button type="button" data-ty="'+t+'" aria-pressed="'+(tyOf(c)===t)+'">'+t+'</button>').join('')+'</div>'+
-        (tyOf(c)==='인콜'?'':'<input class="sdQ" data-q="1" value="'+esc(sdQ[c.id]||'')+'" placeholder="문의사항 (있으면 적어 주세요)" autocomplete="off">')+
+        '<div class="seg sdRate"><span class="lb">수수료 비율</span>'+[90,70].map(v=>'<button type="button" data-rate="'+v+'" aria-pressed="'+(c.sideRate===v)+'">'+v+'%</button>').join('')+'</div>'+
         '<div class="go">'+(c.sideStatus?'<button type="button" class="sent" data-copy="1">✅ 전달 완료'+(c.sideAt?' '+esc(hm(c.sideAt)):'')+' · 다시 복사</button>':'<button type="button" class="send" data-copy="1">📤 넘기기 (카톡 복사)</button>')+'</div>':'<div class="pt">상태: '+esc(c.sideStatus||'미전달')+'</div>')+'</div>'}).join('')
     :'<div class="empty">'+(cs.length?'조건에 맞는 고객이 없어요.':'사이드 현장 고객이 없어요. 아래 "현장 구분"에서 사이드 현장을 정해 주세요.')+'</div>';
   const pool=SITES.filter(x=>x.g===sdG);
@@ -986,6 +987,12 @@ function renderSide(){
   $('sdSites').innerHTML=pool.map(x=>{const r=siteRows[x.n]||{},sd=r.kind==='side';
     return '<div class="sdRow" data-site="'+esc(x.n)+'"><div class="nm2">'+esc(x.n)+((sd||r.side_fee)?'<small>'+esc([sd?r.side_name:'',sd?r.side_phone:'',r.side_fee?'수수료 '+r.side_fee:''].filter(Boolean).join(' · ')||'담당자 정보 없음')+'</small>':'')+'</div><span class="k '+(sd?'side':'direct')+'">'+(sd?'🤝 사이드':'직접')+'</span></div>'}).join('');
 }
+// 사이드 수수료 비율 (90% / 70%) — 같은 걸 다시 누르면 지움
+async function setSideRate(c,v){const nv=c.sideRate===v?null:v;
+  const {error}=await sb.from('customers').update({side_rate:nv}).eq('id',c.id);
+  if(error){toast(/side_rate/.test(error.message||'')?'19 SQL을 먼저 실행해 주세요':'저장하지 못했어요');return}
+  c.sideRate=nv;await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'🤝 수수료 비율 '+(nv?nv+'%':'지움')+(meP&&meP.name?' · '+meP.name:'')});
+  toast(nv?'수수료 비율 '+nv+'%로 정했어요':'수수료 비율을 지웠어요');loadAll()}
 async function setSideStatus(c,st){const t=new Date().toISOString();const ns=c.sideStatus===st?'':st;
   // 사이드 전달은 고객이 들어온(인입) 시각으로 기록 (방문완료처럼, 코멘트 위로 튀지 않게)
   const inAt=(()=>{const d=new Date(c.createdAt||'');return isNaN(d)||d>new Date()?t:d.toISOString()})();
@@ -999,6 +1006,7 @@ $('sdStat').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('sdGrade').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdG=b.dataset.g;for(const x of $('sdGrade').children)x.setAttribute('aria-pressed',x===b);renderSide()});
 $('sdList').addEventListener('input',e=>{const el=e.target.closest('[data-q]');if(!el)return;const card=el.closest('.sdc');sdQ[card.dataset.id]=el.value});
 $('sdList').addEventListener('click',e=>{const card=e.target.closest('.sdc');if(!card)return;const c=all.find(x=>x.id===card.dataset.id);if(!c)return;
+  const rt=e.target.closest('[data-rate]');if(rt){setSideRate(c,+rt.dataset.rate);return}
   const st=e.target.closest('[data-st]');if(st){const s=st.dataset.st;
     // 잘못 눌러서 바뀌지 않게: 방문·계약·취소는 한 번 더 물어봄
     if(c.sideStatus!==s&&s!=='전달'&&!confirm((c.name||'')+' 님 사이드 상태를 "'+s+'"(으)로 바꿀까요?'))return;
