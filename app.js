@@ -991,7 +991,8 @@ async function setSideStatus(c,st){const t=new Date().toISOString();const ns=c.s
   const inAt=(()=>{const d=new Date(c.createdAt||'');return isNaN(d)||d>new Date()?t:d.toISOString()})();
   const row={side_status:ns,updated_at:t};if(ns==='전달'&&!c.sideAt)row.side_at=inAt;
   const {error}=await sb.from('customers').update(row).eq('id',c.id);if(error){toast('저장하지 못했어요 (09 SQL 실행 필요)');return}
-  if(ns)await sb.from('notes').insert({customer_id:c.id,kind:'memo',...(ns==='전달'?{created_at:c.sideAt||inAt}:{}),body:'🤝 사이드 '+ns+((siteRow(c.site)||{}).side_name?' ('+siteRow(c.site).side_name+')':'')});
+  if(ns){const {error:ne}=await sb.from('notes').insert({customer_id:c.id,kind:'memo',...(ns==='전달'?{created_at:c.sideAt||inAt}:{}),body:'🤝 사이드 '+ns+((siteRow(c.site)||{}).side_name?' ('+siteRow(c.site).side_name+')':'')+(meP&&meP.name?' · '+meP.name:'')});if(ne)toast('상태는 바꿨지만 기록을 남기지 못했어요')}
+  else await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'🤝 사이드 상태 지움 ('+(c.sideStatus||'')+')'});
   toast(ns?'사이드 '+ns+'(으)로 바꿨어요':'사이드 상태를 지웠어요');loadAll()}
 $('sdSiteF').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdSite=b.dataset.s;renderSide()});
 $('sdStat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sdF=b.dataset.f;renderSide()});
