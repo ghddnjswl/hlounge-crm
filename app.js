@@ -1008,9 +1008,9 @@ function sideSend(c){const tx=sideMsg(c,tyOf(c));try{navigator.clipboard.writeTe
 // 복사 완료 안내 팝업 (카톡 열기 / 확인)
 function sdOkPop(tx){let d=document.getElementById('sdOk');
   if(!d){d=document.createElement('dialog');d.id='sdOk';d.style.cssText='border:0;border-radius:18px;padding:22px 20px 18px;max-width:340px;width:calc(100% - 40px)';
-    d.innerHTML='<div style="font-size:40px;text-align:center">📋</div><h3 style="margin:6px 0 6px;text-align:center;font-size:18px">문구가 복사되었어요</h3><p style="margin:0 0 12px;text-align:center;color:#666;font-size:15px">사이드 담당자 카톡에 붙여넣기 해 주세요</p><pre id="sdOkTx" style="white-space:pre-wrap;background:#f6f6f6;border-radius:10px;padding:10px;font:13px/1.5 inherit;max-height:30vh;overflow:auto;margin:0 0 14px"></pre><div style="display:flex;gap:8px"><a id="sdOkKa" href="kakaotalk://launch" style="flex:1;text-align:center;padding:13px 0;border-radius:12px;background:#fee500;color:#191919;font-weight:800;text-decoration:none">💬 카톡 열기</a><button type="button" id="sdOkX" style="flex:1;padding:13px 0;border-radius:12px;border:0;background:#111;color:#fff;font-weight:800;font-size:15px">확인</button></div>';
+    d.innerHTML='<div style="font-size:40px;text-align:center">📋</div><h3 style="margin:6px 0 6px;text-align:center;font-size:18px">문구가 복사되었습니다</h3><p style="margin:0 0 16px;text-align:center;color:#666;font-size:15px">사이드 담당자 카톡에 붙여넣기 해 주세요</p><div style="display:flex;gap:8px"><a id="sdOkKa" href="kakaotalk://launch" style="flex:1;text-align:center;padding:13px 0;border-radius:12px;background:#fee500;color:#191919;font-weight:800;text-decoration:none">💬 카톡 열기</a><button type="button" id="sdOkX" style="flex:1;padding:13px 0;border-radius:12px;border:0;background:#111;color:#fff;font-weight:800;font-size:15px">확인</button></div>';
     document.body.appendChild(d);d.querySelector('#sdOkX').onclick=()=>d.close();d.querySelector('#sdOkKa').onclick=()=>setTimeout(()=>{try{d.close()}catch(_){}},300)}
-  d.querySelector('#sdOkTx').textContent=tx;try{d.showModal()}catch(_){d.setAttribute('open','')}}
+  try{d.showModal()}catch(_){d.setAttribute('open','')}}
 async function setSideStatus(c,st){const t=new Date().toISOString();const ns=c.sideStatus===st?'':st;
   // 사이드 전달은 고객이 들어온(인입) 시각으로 기록 (방문완료처럼, 코멘트 위로 튀지 않게)
   const inAt=(()=>{const d=new Date(c.createdAt||'');return isNaN(d)||d>new Date()?t:d.toISOString()})();
