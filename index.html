@@ -34,7 +34,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .muted{color:var(--mut);font-size:14px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.sdRate{display:flex;align-items:center;gap:6px;margin-top:8px}.sdRate .lb{font-size:13px;color:var(--mut);margin-right:4px;white-space:nowrap}.sdRate button{flex:0 0 auto;min-width:64px}.sdc .nts{margin-top:8px}#sdList .sdc{padding:0;border:0;background:none;box-shadow:none;margin-bottom:14px}#sdList .sdc>article{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}.sdBar{border:1px solid var(--line);border-top:0;border-radius:0 0 16px 16px;padding:10px 14px 12px;background:color-mix(in srgb,#f5b400 8%,var(--card))}.sdBar .pt{font-size:13px;color:var(--mut)}.sdBar .st{margin-top:8px}.sdBar .go{margin-top:8px}</style>
+.sdRate{display:flex;align-items:center;gap:6px;margin-top:8px}.sdRate .lb{font-size:13px;color:var(--mut);margin-right:4px;white-space:nowrap}.sdRate button{flex:0 0 auto;min-width:64px}.sdc .nts{margin-top:8px}#sdList .sdc{padding:0;border:0;background:none;box-shadow:none;margin-bottom:14px}#sdList .sdc>article{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}.sdBar{border:1px solid var(--line);border-top:0;border-radius:0 0 16px 16px;padding:10px 14px 12px;background:color-mix(in srgb,#f5b400 8%,var(--card))}.sdBar .pt{font-size:13px;color:var(--mut)}.sdBar .st{margin-top:8px}.sdBar .go{margin-top:8px}.tag.sdGo{border:0;cursor:pointer;background:#f5b041;color:#3b2a00;font-weight:800}</style>
 </head>
 <body>
 
@@ -91,7 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <p id="today"></p>
     <div class="stats" id="myStats"><span class="stat" id="sToday">오늘 방문 0명</span><span class="stat" id="sCall">콜 0명</span><span class="stat" id="sLate">지난 예약 0명</span><span class="stat" id="sTodo" hidden>요청 0건</span><span class="stat" id="sAll">전체 0명</span></div>
     <div class="tabs" id="tabs" hidden><button type="button" data-v="today" aria-pressed="true">오늘 스케줄</button><button type="button" data-v="mine" aria-pressed="false">고객</button><button type="button" data-v="side" aria-pressed="false">사이드</button><button type="button" data-v="team" aria-pressed="false">팀 현황</button></div>
-    <div id="sync">불러오는 중…</div><div class="ver">버전 12.26-0040<span id="pwaTag"></span></div>
+    <div id="sync">불러오는 중…</div><div class="ver">버전 12.26-1815<span id="pwaTag"></span></div>
     <div class="me"><span id="meName"></span><button type="button" id="pushBtn">알림 켜기</button><button type="button" id="lockBtn" hidden aria-pressed="false">🔒 잠금</button><button type="button" id="logout">로그아웃</button></div>
     <div class="toast" id="toast" role="status" hidden></div>
   </div>
@@ -207,7 +207,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:var(--soft)}
 <main class="band" id="sideView" hidden>
   <section class="sec">
     <h2>사이드 고객 <span class="muted" id="sdCount" style="font-size:15px;font-weight:600"></span></h2>
-    <p class="muted" style="margin:0 0 10px">사이드 현장 고객이에요. 유형(관심고객·방문예약·인콜)을 고르고 📤 넘기기를 누르면 카톡용 문구가 복사되고 '전달'로 바뀌어요.</p>
+    <p class="muted" style="margin:0 0 10px">사이드 현장 고객이에요. 이름 옆 📤 사이드 넘기기를 누르면 카톡용 문구가 복사되고 '전달'로 바뀌어요.</p>
     <div class="fh" style="margin-top:4px">현장</div>
     <div class="chips sdSiteChips" id="sdSiteF"></div>
     <div class="fh">상태</div>
@@ -847,6 +847,6 @@ html.ios-pwa dialog.sheet .sf{padding-bottom:28px}
 <style>#lockScr{position:fixed;inset:0;z-index:9999;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}#lockScr[hidden]{display:none}.lkBox{text-align:center;max-width:320px;width:100%}.lkIc{font-size:56px;margin-bottom:8px}.lkBox h2{font-size:20px;margin:0 0 6px}.lkBox p{opacity:.7;margin:0 0 24px;font-size:15px}#lkGo{width:100%;min-height:54px;border-radius:14px;border:0;background:#fff;color:#111;font-size:17px;font-weight:700}#lkErr{min-height:22px;margin:12px 0;color:#ff9aa8;font-size:14px}.lkOut{background:none;border:0;color:#bbb;text-decoration:underline;font-size:14px;min-height:40px}#lockBtn[aria-pressed=true]{background:#fff;color:#111}</style>
 <script>try{if(localStorage.getItem('crmLockId'))document.getElementById('lockScr').hidden=false}catch(_){}</script>
 <script src="supabase.js"></script>
-<script src="app.js?v=170"></script>
+<script src="app.js?v=171"></script>
 </body>
 </html>

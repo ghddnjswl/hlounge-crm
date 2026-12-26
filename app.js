@@ -201,7 +201,7 @@ function card(c,dueView,ro,showOwner){
     '<div class="acts">'+acts+'</div></article>';
   const pinB=pinOn()&&!isNewCall?'<button type="button" class="pinChk" data-pin="'+esc(c.id)+'" aria-pressed="'+pins.has(c.id)+'" aria-label="할일로 보내기">✓</button>':'';
   return '<article class="'+cls+(pinB?' hasPin':'')+'" data-id="'+esc(c.id)+'">'+pinB+
-    '<div class="row"><span class="nm" data-a="quick">'+esc(c.name)+'</span>'+(showOwner?'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span>':'')+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.visitedAt?'<span class="tag vis">🏠 방문완료</span>':'')+(c.deal?'<span class="tag deal">📝 '+esc(c.deal)+'</span>':'')+(isSide(c.site)?'<span class="tag side">🤝 사이드'+(c.sideStatus?' · '+esc(c.sideStatus):'')+'</span>':'')+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+'</div>'+
+    '<div class="row"><span class="nm" data-a="quick">'+esc(c.name)+'</span>'+(showOwner?'<span class="tag own">'+esc(nameOf(c.ownerId))+'</span>':'')+(c.site?'<span class="siteN">'+esc(c.site)+'</span>':'')+(c.visitedAt?'<span class="tag vis">🏠 방문완료</span>':'')+(c.deal?'<span class="tag deal">📝 '+esc(c.deal)+'</span>':'')+(isSide(c.site)?(!c.sideStatus&&canEdit(c)?'<button type="button" class="tag side sdGo" data-a="sidego">📤 사이드 넘기기</button>':'<span class="tag side">🤝 사이드'+(c.sideStatus?' · '+esc(c.sideStatus):'')+'</span>'):'')+(HEAT[c.heat]?'<span class="tag h'+c.heat+'">'+c.heat+' '+HEAT[c.heat]+'</span>':'')+'</div>'+
     ((whenB||callB)?'<div class="row">'+whenB+callB+'</div>':'')+
     '<div class="row">'+tel+(sub?'<span class="muted" style="font-size:14px">'+sub+'</span>':'')+(c.naverStatus==='ok'?'<span class="nv">✓ 네이버</span>':c.naverStatus==='fail'?'<span class="nv" style="color:#c0254a">네이버 실패</span>':'')+'</div>'+
     (c.todo?'<div class="todoB'+(/배정해 주세요/.test(c.todo)?'':' newCall')+'">'+(/배정해 주세요/.test(c.todo)?'📥 홈페이지 신청 · 담당자를 배정해 주세요':'📞 신규 (미확인 콜) · '+esc(String(c.todo).replace(/^\[[^\]]+\]\s*/,''))+(c.ownerId!==uid?' '+reqStatus(c):''))+'</div>':(c.ownerId!==uid&&reqStatus(c)?'<div class="todoB" style="background:#e3f6ec;color:#05502f">'+esc(c.todoLast||'요청')+' '+reqStatus(c)+'</div>':''))+
@@ -505,7 +505,7 @@ $('assignTop').addEventListener('click',()=>open(null,'assign'));
 $('fWho').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||!b.dataset.sid)return;assignTo=b.dataset.sid;for(const x of $('fWho').children)x.setAttribute('aria-checked',x===b)});
 $('fInq').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';for(const x of $('fInq').children)x.setAttribute('aria-pressed',on&&x===b)});
 $('todoQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('fTodo').value=b.textContent});
-const cardClick=src=>e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=src().find(x=>x.id===b.closest('[data-id]').dataset.id);if(!c)return;if(b.dataset.a==='copy')openCopy(c);else if(b.dataset.a==='sms')openSms(c);else if(b.dataset.a==='reqdone')reqDone(c);else if(b.dataset.a==='reqopen'){openView(c)}else if(b.dataset.a==='cmt')openCmt(c);else open(c,b.dataset.a)};
+const cardClick=src=>e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=src().find(x=>x.id===b.closest('[data-id]').dataset.id);if(!c)return;if(b.dataset.a==='copy')openCopy(c);else if(b.dataset.a==='sms')openSms(c);else if(b.dataset.a==='reqdone')reqDone(c);else if(b.dataset.a==='reqopen'){openView(c)}else if(b.dataset.a==='cmt')openCmt(c);else if(b.dataset.a==='sidego')sideSend(c);else open(c,b.dataset.a)};
 $('todoList').addEventListener('click',e=>{e.stopPropagation();cardClick(()=>list)(e)});
 $('meView').addEventListener('click',e=>{if(e.target.closest('#todoList,#tl,#tlDone'))return;cardClick(()=>all)(e)});
 // 고객 탭 범위: 담당자별(이능화 / 홍지훈 …) 또는 전체
@@ -836,6 +836,7 @@ $('qv').addEventListener('click',e=>{const t=e.target;if(!qC)return;
   if(t.closest('#qClose'))close('qv');
   else if(t.closest('#qMore')){close('qv');openView(qC)}
   else if(t.closest('#qAdd')){close('qv');canEdit(qC)?open(qC,'call'):openCmt(qC)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a="sidego"]');if(!b)return;const r=b.closest('[data-id]');const c=r&&all.find(x=>x.id===r.dataset.id);if(!c)return;e.preventDefault();e.stopPropagation();sideSend(c)},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a="quick"]');if(!b)return;const r=b.closest('[data-id]');const c=r&&all.find(x=>x.id===r.dataset.id);if(!c)return;e.preventDefault();e.stopPropagation();openView(c)},true);
 // 관심 타입: 직접 적은 값, 없으면 홈페이지 신청서의 관심평형
 function hpSrc(c){return [...allNotes.filter(n=>n.customer_id===c.id).map(n=>n.body),c.memo||''].find(t=>/^\s*\[홈페이지/.test(String(t||'')))||''}
@@ -1001,6 +1002,8 @@ async function setSideRate(c,v){const nv=c.sideRate===v?null:v;
   if(error){toast(/side_rate/.test(error.message||'')?'19 SQL을 먼저 실행해 주세요':'저장하지 못했어요');return}
   c.sideRate=nv;await sb.from('notes').insert({customer_id:c.id,kind:'memo',body:'🤝 수수료 비율 '+(nv?nv+'%':'지움')+(meP&&meP.name?' · '+meP.name:'')});
   toast(nv?'수수료 비율 '+nv+'%로 정했어요':'수수료 비율을 지웠어요');loadAll()}
+// 사이드 넘기기: 카톡 문구 복사 + '전달'로
+function sideSend(c){const tx=sideMsg(c,tyOf(c));try{navigator.clipboard.writeText(tx)}catch(_){const ta=document.createElement('textarea');ta.value=tx;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(__){}ta.remove()}toast('복사했어요! 카톡에 붙여넣어 주세요');if(!c.sideStatus)setSideStatus(c,'전달')}
 async function setSideStatus(c,st){const t=new Date().toISOString();const ns=c.sideStatus===st?'':st;
   // 사이드 전달은 고객이 들어온(인입) 시각으로 기록 (방문완료처럼, 코멘트 위로 튀지 않게)
   const inAt=(()=>{const d=new Date(c.createdAt||'');return isNaN(d)||d>new Date()?t:d.toISOString()})();
@@ -1021,7 +1024,7 @@ $('sdList').addEventListener('click',e=>{if(e.target.closest('article [data-a]')
     if(c.sideStatus===s&&!confirm('"'+s+'" 표시를 지울까요?'))return;
     setSideStatus(c,s);return}
   const ty=e.target.closest('[data-ty]');if(ty){sdType[c.id]=ty.dataset.ty;renderSide();return}
-  if(e.target.closest('[data-copy]')){const tx=sideMsg(c,tyOf(c));try{navigator.clipboard.writeText(tx)}catch(_){const ta=document.createElement('textarea');ta.value=tx;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(__){}ta.remove()}toast('복사했어요! 카톡에 붙여넣어 주세요');if(!c.sideStatus)setSideStatus(c,'전달');return}
+  if(e.target.closest('[data-copy]')){sideSend(c);return}
   if(e.target.closest('a,button'))return;openView(c)});
 let sdKind='direct';
 function setSdKind(k){sdKind=k;for(const x of $('sdKind').children)x.setAttribute('aria-pressed',x.dataset.k===k);$('sdSideBox').hidden=k!=='side'}
