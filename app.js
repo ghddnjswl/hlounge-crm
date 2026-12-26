@@ -897,6 +897,7 @@ async function openView(c){vC=c;autoReq(c);const canEd=canEdit(c),ph=(c.phone||'
   $('vBody').innerHTML='<div style="height:12px"></div>'+'<dl class="vinfo">'+rows.map(r=>'<dt>'+r[0]+'</dt>'+(r[2]&&canEd?vedHtml(r[2],r[1]):'<dd>'+esc(r[1])+'</dd>')).join('')+'</dl>'+
     (ph?'<div class="vq"><a class="call" href="tel:'+esc(ph)+'"'+(canEd?' data-cid="'+esc(c.id)+'"':'')+'>📞 전화하기</a>'+(canEd?'<button type="button" id="vSms">💬 문자보내기</button>':'')+'</div>':'')+(false&&rq?'<div class="vReq"><div class="vReqH">📞 신규 콜 '+inqType({...c,todo:rq})+'</div><div class="vReqB">'+esc(String(rq).replace(/^\[[^\]]+\]\s*/,''))+'</div>'+(c.todoAt?'<div class="vReqT">'+esc(hm(c.todoAt))+' · '+esc(nameOf(Object.keys(staff).find(id=>staff[id].role==='owner')||''))+'</div>':'')+'</div>':'')+
     (/배정해 주세요/.test(c.todo||'')?'<div class="todoB">📥 홈페이지 신청 · 담당자를 배정해 주세요</div>':'')+
+    (isSide(c.site)&&canEd?'<h3 class="vh">사이드 상태</h3><div class="seg vSdSt">'+SDST.map(s=>'<button type="button" data-vst="'+s+'" aria-pressed="'+(c.sideStatus===s)+'">'+s+'</button>').join('')+'</div>':'')+
     '<h3 class="vh vhRow">상담 기록'+'<span class="vAddW"><button type="button" class="vAdd" id="vAddT">+ 코멘트 추가</button><button type="button" class="vAddX" id="vNewX" hidden>취소</button><button type="button" class="vAddS" id="vNewS" hidden>저장</button></span></h3><div class="vNew" id="vNew" hidden><textarea id="vNewT" rows="3" placeholder="상담 내용을 적어 주세요. 저장하면 지금 시각으로 기록돼요."></textarea></div><div id="vLogs"><div class="muted">불러오는 중…</div></div>'+
     '<div class="fh">고객 감도</div><div class="seg vHeat" id="vHeat">'+['A','B','C','D'].map(h=>'<button type="button" data-vh="'+h+'" data-h="'+h+'" aria-pressed="'+(c.heat===h)+'"'+(canEd?'':' disabled')+'>'+h+' '+HEAT[h]+'</button>').join('')+'</div>'+
     '<div class="fh">방문 여부'+(c.visitedAt?' <small>'+esc(hm(c.visitedAt))+' 방문</small>':c.stage==='방문예약'&&c.nextAt?' <small>'+esc(fmtDate(c.nextAt))+(c.nextTime?' '+esc(c.nextTime):'')+' 예약</small>':'')+'</div><div class="seg vVis" id="vVis">'+[['0','미정',visSt(c)==='미정'],['r','예약함',visSt(c)==='예약'],['1','방문완료',visSt(c)==='방문완료']].map(([k,l,on])=>'<button type="button" data-vv="'+k+'" aria-pressed="'+on+'"'+(canEd?'':' disabled')+'>'+l+'</button>').join('')+'</div>'+
@@ -912,6 +913,10 @@ async function openView(c){vC=c;autoReq(c);const canEd=canEdit(c),ph=(c.phone||'
 $('vX').addEventListener('click',()=>close('vw'));
 $('vw').addEventListener('click',e=>{const t=e.target;if(!vC)return;
   if(t.closest('#vEdit')){close('vw');open(vC,'edit')}
+  {const vs=t.closest('[data-vst]');if(vs){const s=vs.dataset.vst,c=vC;
+    if(c.sideStatus!==s&&s!=='전달'&&!confirm((c.name||'')+' 님 사이드 상태를 "'+s+'"(으)로 바꿀까요?'))return;
+    if(c.sideStatus===s&&!confirm('"'+s+'" 표시를 지울까요?'))return;
+    const nv=c.sideStatus===s?'':s;setSideStatus(c,s).then(()=>{c.sideStatus=nv;if(vC===c)openView(c)});return}}
   if(t.closest('#vDel')){editing=vC;$('cfmTxt').textContent=(vC.name||'')+' 님의 정보와 상담 기록이 모두 지워지고 되돌릴 수 없어요.';show('cfm')}
   else if(t.closest('#vMemo')){close('vw');open(vC,'call')}
   else if(t.closest('#vSms')){close('vw');openSms(vC)}
@@ -984,12 +989,8 @@ function renderSide(){
   $('sdStat').innerHTML=[['','전체',cs.length],['미전달','미전달',cnt['']],...SDST.map(s=>[s,s,cnt[s]])].map(([k,l,n])=>'<button type="button" data-f="'+k+'" aria-pressed="'+(sdF===k)+'">'+l+' '+n+'</button>').join('');
   const shown=cs.filter(c=>!sdF||(sdF==='미전달'?!c.sideStatus:c.sideStatus===sdF)).sort((a,b)=>(a.sideStatus?1:0)-(b.sideStatus?1:0)||((b.updatedAt||'')>(a.updatedAt||'')?1:-1));
   $('sdCount').textContent=cs.length?cs.length+'명':'';
-  // 고객 탭과 같은 카드 + 아래에 사이드 줄(담당·상태·넘기기)
-  $('sdList').innerHTML=shown.length?shown.map(c=>{const r=siteRow(c.site)||{},canEd=canEdit(c);
-    return '<div class="sdc" data-id="'+esc(c.id)+'">'+card(c,false,!canEd,true)+
-      '<div class="sdBar"><div class="pt">🤝 '+esc(r.side_name||'사이드 담당 미입력')+(r.side_phone?' · '+esc(r.side_phone):'')+(r.side_fee?' · 수수료 '+esc(r.side_fee):'')+(c.sideAt?' · '+esc(hm(c.sideAt))+' 전달':'')+'</div>'+
-      (canEd?'<div class="st">'+SDST.map(s=>'<button type="button" data-st="'+s+'" aria-pressed="'+(c.sideStatus===s)+'">'+s+'</button>').join('')+'</div>'+
-        (c.sideStatus?'':'<div class="go"><button type="button" class="send" data-copy="1">📤 넘기기 (카톡 복사)</button></div>'):'')+'</div></div>'}).join('')
+  // 고객 탭과 같은 카드 (넘기기는 이름 옆 버튼, 상태는 보기 화면에서)
+  $('sdList').innerHTML=shown.length?shown.map(c=>'<div class="sdc" data-id="'+esc(c.id)+'">'+card(c,false,!canEdit(c),true)+'</div>').join('')
     :'<div class="empty">'+(cs.length?'조건에 맞는 고객이 없어요.':'사이드 현장 고객이 없어요. 아래 "현장 구분"에서 사이드 현장을 정해 주세요.')+'</div>';
   const pool=SITES.filter(x=>x.g===sdG);
   
