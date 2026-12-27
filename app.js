@@ -1250,6 +1250,10 @@ function tryPushOpen(n){if(!pushOpen)return;const c=all.length?findPushCust(push
   if(c){pushOpen='';try{document.querySelectorAll('dialog[open]').forEach(d=>{if(d.id!=='vw')try{d.close()}catch(_){}})}catch(_){}openView(c);return}
   if(n<10)setTimeout(()=>{if(n%3===2)refreshNow(true);tryPushOpen(n+1)},800);else pushOpen=''}
 setTimeout(()=>tryPushOpen(0),1200);
+// ===== 네이버 캘린더에서 바꾼 방문 일정 가져오기 (양방향) — 앱을 볼 때·10분마다 =====
+let pullAt=0;async function naverPull(){if(!uid||document.hidden||Date.now()-pullAt<10*60e3)return;pullAt=Date.now();
+  try{const {data}=await sb.functions.invoke('naver-cal',{body:{action:'pull'}});if(data&&data.changed>0){toast('📅 네이버 캘린더에서 바꾼 일정 '+data.changed+'건을 반영했어요');loadAll()}}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(naverPull,3000)});setInterval(naverPull,60e3);setTimeout(naverPull,8000);
 // ===== 휴대폰 뒤로가기(<): 앱이 꺼지지 않고 열린 창 닫기 → 첫 화면(오늘) → 두 번 누르면 종료 =====
 let backArm=false,backExitAt=0;
 function armBack(){try{if(!backArm){history.pushState({crmBack:1},'');backArm=true}}catch(_){}}

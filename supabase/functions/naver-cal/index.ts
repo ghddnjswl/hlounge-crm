@@ -174,6 +174,61 @@ Deno.serve(async (req) => {
     const { action, customer_id } = await req.json();
     if (action === "list") return json({ calendars: await calendars() });
 
+    // 네이버 캘린더에서 직접 바꾼 방문 일정 → 고객관리에 반영 (양방향)
+    if (action === "pull") {
+      const cals = await calendars();
+      const cal = cals.find((x) => x.name.replace(/\s/g, "").includes(CAL_NAME.replace(/\s/g, "")));
+      if (!cal) return json({ error: "calendar" }, 404);
+      const coll = cal.href.endsWith("/") ? cal.href : cal.href + "/";
+      const pf = await dav("PROPFIND", abs(coll), `<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>`, "1");
+      const items = [...pf.text.matchAll(/<(?:[\w-]+:)?response[\s>][\s\S]*?<\/(?:[\w-]+:)?response>/gi)].map((m) => hrefIn(m[0])).filter((x) => x && !x.endsWith("/")).slice(0, 1500);
+      const unfold = (s: string) => dec(s).replace(/\r?\n[ \t]/g, "");
+      const p2 = (n: number) => String(n).padStart(2, "0");
+      type Ev = { href: string; date: string; time: string; mod: number; dup?: boolean };
+      const evs = new Map<string, Ev>();
+      for (let i = 0; i < items.length; i += 15) {
+        await Promise.all(items.slice(i, i + 15).map(async (h) => {
+          try {
+            const g = await dav("GET", abs(h));
+            if (g.status >= 300) return;
+            const d = unfold(g.text);
+            const um = d.match(/UID:([0-9a-f-]{36})@hlounge-crm/i);
+            if (!um) return;
+            const sm = d.match(/DTSTART([^:\r\n]*):(\d{8})(?:T(\d{2})(\d{2})\d{0,2}(Z?))?/);
+            if (!sm) return;
+            let date = sm[2].slice(0, 4) + "-" + sm[2].slice(4, 6) + "-" + sm[2].slice(6, 8), time = "";
+            if (sm[3]) {
+              if (sm[5] === "Z") { // UTC → 한국 시간
+                const t = new Date(Date.UTC(+sm[2].slice(0, 4), +sm[2].slice(4, 6) - 1, +sm[2].slice(6, 8), +sm[3], +sm[4]) + 9 * 3600e3);
+                date = t.getUTCFullYear() + "-" + p2(t.getUTCMonth() + 1) + "-" + p2(t.getUTCDate()); time = p2(t.getUTCHours()) + ":" + p2(t.getUTCMinutes());
+              } else time = sm[3] + ":" + sm[4];
+            }
+            const lm = d.match(/LAST-MODIFIED:(\d{8})T(\d{6})Z/);
+            const mod = lm ? Date.UTC(+lm[1].slice(0, 4), +lm[1].slice(4, 6) - 1, +lm[1].slice(6, 8), +lm[2].slice(0, 2), +lm[2].slice(2, 4), +lm[2].slice(4, 6)) : 0;
+            const id = um[1].toLowerCase(), prev = evs.get(id);
+            // 같은 고객 일정이 여러 개면(날짜가 다르면) 어느 게 맞는지 몰라서 건너뜀
+            if (prev && (prev.date !== date || prev.time !== time) && !(mod && prev.mod && mod !== prev.mod)) { prev.dup = true; return; }
+            if (!prev || mod > prev.mod) evs.set(id, { href: h, date, time, mod, dup: prev?.dup });
+          } catch (_) { /* 다음 */ }
+        }));
+      }
+      if (!evs.size) return json({ ok: true, changed: 0, seen: 0 });
+      const { data: cs } = await admin.from("customers").select("id,name,stage,visit_date,visit_time,updated_at").in("id", [...evs.keys()]);
+      let changed = 0;
+      for (const c of cs ?? []) {
+        const e = evs.get(c.id)!;
+        if (c.stage !== "방문예약" || e.dup) continue;
+        if ((c.visit_date || "") === e.date && (c.visit_time || "") === e.time) continue;
+        const up = Date.parse(c.updated_at || "") || 0;
+        if (Date.now() - up < 5 * 60e3) continue; // 방금 앱에서 바꾼 고객은 건드리지 않음
+        if (e.mod && e.mod < up) continue; // 앱 쪽이 더 최근
+        await admin.from("customers").update({ visit_date: e.date, visit_time: e.time, naver_href: e.href, naver_status: "ok" }).eq("id", c.id);
+        await admin.from("notes").insert({ customer_id: c.id, kind: "memo", body: "📅 네이버 캘린더에서 일정 변경: " + (c.visit_date || "미정") + (c.visit_time ? " " + c.visit_time : "") + " → " + e.date + (e.time ? " " + e.time : "") });
+        changed++;
+      }
+      return json({ ok: true, changed, seen: evs.size });
+    }
+
     const { data: c } = await admin.from("customers").select("*").eq("id", customer_id).single();
     if (!c) return json({ error: "customer" }, 404);
 
