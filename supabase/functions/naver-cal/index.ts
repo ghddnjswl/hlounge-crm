@@ -151,7 +151,8 @@ function ics(c: Record<string, string>, owner: string) {
     L.push("DTSTART;VALUE=DATE:" + c.visit_date.replace(/-/g, ""),
       "DTEND;VALUE=DATE:" + n.getUTCFullYear() + pad(n.getUTCMonth() + 1) + pad(n.getUTCDate()));
   }
-  const title = "🏠 " + c.name + " 님 방문" + (c.site ? " · " + c.site : "");
+  const done = !!c.visited_at && c.stage !== "방문예약";
+  const title = (done ? "✅ " : "🏠 ") + c.name + (done ? " 님 방문완료" : " 님 방문") + (c.site ? " · " + c.site : "");
   const desc = [c.phone && "연락처 " + c.phone, c.grade && "분류 " + c.grade, c.heat && "감도 " + c.heat, owner && "담당 " + owner,
     c.last_memo && "메모 " + c.last_memo].filter(Boolean).join("\n");
   L.push("SUMMARY:" + esc(title), "DESCRIPTION:" + esc(desc), c.site ? "LOCATION:" + esc(c.site + " 견본주택") : "", "END:VEVENT", "END:VCALENDAR");
@@ -241,7 +242,10 @@ Deno.serve(async (req) => {
     }
 
     // 취소·삭제·방문예약 아님 → 이 고객 일정을 모두 지움 (주소가 저장 안 된 일정도 찾아서)
-    if (action === "delete" || c.stage !== "방문예약" || !c.visit_date) {
+    // 방문 완료한 고객은 캘린더에 그대로 남김 (✅ 방문완료로 표시)
+    const done = !!c.visited_at && c.stage !== "방문예약";
+    if (done && !c.visit_date) return json({ ok: true, kept: true });
+    if (action === "delete" || (!done && (c.stage !== "방문예약" || !c.visit_date))) {
       const r = await clearUid(href, c.id + "@hlounge-crm", c.name, c.phone, true);
       await admin.from("customers").update({ naver_href: "", naver_status: "" }).eq("id", c.id);
       return json({ ok: true, removed: r.gone, found: r.found, res: r.res });

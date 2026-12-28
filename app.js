@@ -1139,12 +1139,12 @@ $('feeRange').addEventListener('click',e=>{const b=e.target.closest('button');if
 // 방문 완료 시각 = 예약 날짜·시간 (지났으면). 예약이 없거나 아직 미래면 지금
 function resvISO(c){if(!c||!c.nextAt)return new Date().toISOString();const d=new Date(c.nextAt+'T'+(/^\d{1,2}:\d{2}/.test(c.nextTime||'')?c.nextTime.slice(0,5).padStart(5,'0'):'12:00')+':00+09:00');return isNaN(d)||d>new Date()?new Date().toISOString():d.toISOString()}
 const visSt=c=>c.visitedAt?'방문완료':c.stage==='방문예약'?'예약':'미정';
-async function setVisit(c,st){if(visSt(c)===st)return;const on=st==='방문완료',t=new Date().toISOString();const wasRes=c.stage==='방문예약';const vt=on&&wasRes?resvISO(c):t;
+async function setVisit(c,st){if(visSt(c)===st)return;const on=st==='방문완료',t=new Date().toISOString();const wasRes=c.stage==='방문예약',wasVis=!!c.visitedAt;const vt=on&&wasRes?resvISO(c):t;
   const {error}=await sb.from('customers').update({visited_at:on?vt:null,stage:'관심고객',updated_at:t}).eq('id',c.id);
   if(error){toast(/visited_at/.test(error.message||'')?'13 SQL을 먼저 실행해 주세요':'저장하지 못했어요');return}
   await sb.from('notes').insert({customer_id:c.id,kind:on?'visit':'memo',...(on?{created_at:vt}:{}),body:on?'🏠 방문완료':'방문 여부 미정으로 바꿈'+(wasRes?' (예약 취소)':'')});
   c.visitedAt=on?vt:'';c.stage='관심고객';c.nextAt='';toast(on?'방문완료로 체크했어요':'미정으로 바꿨어요');
-  if(wasRes)calClear(c);openView(c);loadAll()}
+  if(wasRes||wasVis)calClear(c);openView(c);loadAll()}
 async function setHeatQuick(c,h){const nh=c.heat===h?'':h;const {error}=await sb.from('customers').update({heat:nh,updated_at:new Date().toISOString()}).eq('id',c.id);
   if(error){toast('저장하지 못했어요');return}c.heat=nh;for(const b of $('vHeat').children)b.setAttribute('aria-pressed',b.dataset.vh===nh);toast(nh?'감도 '+nh+' '+HEAT[nh]+'(으)로 바꿨어요':'감도를 지웠어요');loadAll()}
 let csC=null;
